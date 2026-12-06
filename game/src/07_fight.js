@@ -86,7 +86,7 @@ class Fighter {
 class FightScene {
   constructor(cfg) {
     this.cfg = cfg; this.pausable = true; this.quitLabel = cfg.mode === 'quick' ? 'QUIT FIGHT' : (cfg.canQuit === false ? null : 'FORFEIT');
-    const D = this.D = DIFF[cfg.difficulty == null ? Settings.data.difficulty : cfg.difficulty];
+    const D = this.D = Object.assign({}, DIFF[cfg.difficulty == null ? Settings.data.difficulty : cfg.difficulty], cfg.dOver || {});
     this.diffIdx = cfg.difficulty == null ? Settings.data.difficulty : cfg.difficulty;
     const R = RIVALS[cfg.rival] || RIVALS.moreno;
     this.rival = R;

@@ -283,7 +283,7 @@ class QuizScene {
 }
 
 class TrainScene {
-  leave() { G.go(this.hub.menu ? new TitleScene() : new HubScene(this.hub.n)); }
+  leave() { G.go(this.hub.toLadder ? new LadderScene() : this.hub.menu ? new TitleScene() : new HubScene(this.hub.n)); }
   quickTrain(k) { // one tap: train it, +1, done
     const c = Game.c();
     this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
@@ -337,7 +337,7 @@ class TrainScene {
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
       Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
       if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
-      if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, 'MAIN MENU')) this.leave();
+      if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, this.hub.toLadder ? 'BACK TO LADDER' : 'MAIN MENU')) this.leave();
       return;
     }
     if (UI.anyTap()) {
@@ -458,7 +458,7 @@ class TapeScene extends Cutscene {
 // ------------------------------------------------------------------ Credits & chapter select
 class CreditsScene {
   constructor(n) { this.t = 0; this.n = n || 5; }
-  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = this.n >= 7 ? 'complete' : 'done'; } Game.S.chapterSelect = true; Game.saveAll(); }
+  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = this.n >= 7 ? 'complete' : 'done'; } Game.S.chapterSelect = true; Game.S.ladderOpen = true; Game.saveAll(); }
   update(dt) { this.t += dt; }
   draw(ctx) {
     const W = G.W;
@@ -491,6 +491,62 @@ class CreditsScene {
     if (this.n < 7 && (end || this.t > 4) && UI.btn(ctx, 8 + G.safe.l, 6 + G.safe.t, 116, 18, 'CHAPTER 6 ▶', { color: '#3a2e18' })) Story.go('card:6');
   }
 }
+// ------------------------------------------------------------------ The Ladder: harder fights after the career
+const Ladder = {
+  order: ['moreno', 'grady', 'kit', 'bram', 'sora', 'jett', 'moreno2', 'kit2', 'jett2', 'bram'],
+  names: ['Back Room', 'Ferry Shed', 'Pier Lights', 'Fish Market', 'Undertow', 'Title Card', 'Hometown Pride', 'Second Wind', 'Golden Kid', 'The Lighthouse'],
+  open() { const S = Game.S, st = S.career && S.career.stage; return !!(S.ladderOpen || S.maxed || st === 'done' || st === 'credits' || st === 'complete' || (S.career && S.career.chapter >= 6)); },
+  data() { const S = Game.S; S.ladder = S.ladder || { rung: 1, best: 0, wins: 0 }; return S.ladder; },
+  // rung n: a known face, stronger each step; past 10 it keeps climbing
+  rung(n) {
+    const r = this.order[(n - 1) % this.order.length], R = RIVALS[r], add = Math.ceil(n / 2), stats = {};
+    for (const k of ['str', 'kick', 'wres', 'cardio']) stats[k] = R.stats[k] + add;
+    const t = Math.min(1, (n - 1) / 9);
+    const dOver = { react: .3 - .14 * t, think: .22 - .12 * t, habit: .7 - .45 * t, aggro: .8 + .35 * t, read: true, odmg: Math.min(2, 1.05 + .045 * n), pdmg: Math.max(.82, 1 - .015 * n) };
+    return { r, R, stats, dOver, name: n <= 10 ? this.names[n - 1] : 'Endless ' + (n - 10), venue: n >= 9 ? 'title' : n >= 6 ? 'defense' : n >= 3 ? 'tv' : 'terminal', rounds: n >= 6 ? 5 : 3, pay: 40 + 15 * n };
+  },
+};
+class LadderScene {
+  enter() { Audio_.play('title'); Audio_.ambience(['crowd']); }
+  draw(ctx) {
+    const W = G.W, s = G.safe, L = Ladder.data(), n = L.rung, info = Ladder.rung(n), C = CAST[info.R.cast], c = Game.c();
+    BG.terminal(ctx, G.t, { chapter: 5, crowd: true }); ctx.fillStyle = 'rgba(5,6,10,.8)'; ctx.fillRect(0, 0, W, G.H);
+    UI.title(ctx, 'THE LADDER');
+    Font.draw(ctx, 'Harder every rung. Win to climb.  Best: ' + (L.best ? 'rung ' + L.best : '-') + '   $' + c.money, W / 2, 20 + s.t, '#8a90a8', { align: 'center' });
+    // rungs
+    const lx = 12 + s.l, top = Math.max(1, Math.min(n - 4, 1000));
+    for (let i = 0; i < 10; i++) {
+      const k = top + i, y = 34 + i * 13, cur = k === n, done = k < n;
+      Gfx.rect(ctx, lx, y, 118, 11, cur ? '#5a3a14' : done ? '#1d3326' : '#141826');
+      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + Ladder.rung(k).name, lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : '#6a7090');
+    }
+    // opponent card
+    const px = 146 + s.l, pw = W - px - 10 - s.r;
+    Gfx.rect(ctx, px - 1, 33, pw + 2, 132, '#3b4466'); Gfx.rect(ctx, px, 34, pw, 130, '#10131e');
+    ctx.drawImage(Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
+    Font.draw(ctx, 'RUNG ' + n + '  -  ' + info.name.toUpperCase(), px + 50, 42, '#ffe27a');
+    Font.draw(ctx, C.name, px + 50, 54, '#f4efe1');
+    Font.draw(ctx, STYLES[info.R.style].n + '   ' + info.rounds + ' rounds   pays $' + info.pay, px + 50, 66, '#8a90a8');
+    [['STR', 'str'], ['KICK', 'kick'], ['WRES', 'wres'], ['CARDIO', 'cardio']].forEach(([lab, k], i) => {
+      const y = 92 + i * 11; Font.draw(ctx, lab, px + 8, y, '#c9c2b2');
+      Font.draw(ctx, String(info.stats[k]), px + 54, y, '#ff9a8a', { align: 'center' });
+      Font.draw(ctx, String(c.stats[k]), px + 80, y, '#9fd3ff', { align: 'center' });
+    });
+    Font.draw(ctx, 'THEM', px + 54, 81, '#ff9a8a', { align: 'center' }); Font.draw(ctx, 'YOU', px + 80, 81, '#9fd3ff', { align: 'center' });
+    Font.wrap('Smarter, faster and hitting harder than in the story. Train up from the menu between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
+    if (UI.btn(ctx, px + pw - 96, 140, 88, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
+      Story.fight({ rival: info.r, venue: info.venue, rounds: info.rounds, label: 'Ladder ' + n, exhibition: true, cornerName: 'soap', oStats: info.stats, dOver: info.dOver, after: res => {
+        const L2 = Ladder.data();
+        if (res.win) { c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1; G.toast('Rung ' + n + ' cleared! +$' + info.pay, 3.5); if (n === 10) Game.unlock('ladderTop', 'Top of the Ladder'); }
+        else G.toast('Rung ' + n + ' holds. Train and try again.', 3.5);
+        Game.saveAll(); G.go(new LadderScene());
+      } });
+    }
+    if (UI.btn(ctx, px + 8, 140, 70, 20, 'TRAIN', { color: '#1d3326' })) G.go(new TrainScene({ n: 5, menu: true, toLadder: true, useSlot() { Game.saveAll(); } }));
+    if (UI.back(ctx)) G.go(new TitleScene());
+  }
+}
+
 class ChapterSelectScene {
   draw(ctx) {
     const W = G.W, s = G.safe;
@@ -507,6 +563,7 @@ class ChapterSelectScene {
         }, () => G.go(new ChapterSelectScene()), 'REPLAY', 'BACK'), { instant: true });
       }
     }
+    if (Ladder.open() && UI.btn(ctx, W - 112 - s.r, 144, 100, 18, 'THE LADDER ★', { color: '#3a1e2a' })) G.go(new LadderScene());
     if (UI.btn(ctx, W / 2 - 60, 144, 120, 18, 'REPLAY PROLOGUE')) G.go(new ConfirmScene('Replay the first morning at the gym? Career moves back to the prologue.', () => { Game.S.career = Game.S.career || Game.newCareerObj(); Story.go('prologue'); }, () => G.go(new ChapterSelectScene())), { instant: true });
     if (UI.back(ctx)) G.go(new TitleScene());
   }

@@ -49,3 +49,13 @@ sets cash to $9999, unlocks and buys every outfit piece, and opens chapter
 select with all 7 chapters. It sticks to the save, and new careers start maxed too.
 
 Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up by 1. TRAINING is also on the main menu (once you have a career); training there costs no days.
+
+## The Ladder
+
+Once you finish the original ending (or use the cheat code), **THE LADDER ★**
+appears on the main menu and in chapter select. Each rung is a familiar face who
+is stronger, smarter and hits harder than in the story. Win to climb and get
+paid. After rung 10 it keeps going ("Endless"). The TRAIN button on the ladder
+screen raises your stats between rungs.
+
+The title screen shows the version number in the bottom-right corner (now v1.10).

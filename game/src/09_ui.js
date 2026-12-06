@@ -31,11 +31,12 @@ const Game = {
     const S = this.S;
     for (const cat of Object.keys(ITEMS)) for (const it of ITEMS[cat]) { if (it.lock) S.unlocks[it.lock] = true; if (it.price) S.bought[cat + ':' + it.id] = true; }
     OUTFIT_SETS.forEach(o => { if (o.lock) S.unlocks[o.lock] = true; });
-    S.chapterSelect = true; S.ext = true; S.maxed = true;
+    S.chapterSelect = true; S.ext = true; S.maxed = true; S.ladderOpen = true;
     this.maxCareer(S.career);
     this.saveAll();
   },
 };
+const GAME_VER = '1.10';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -85,15 +86,20 @@ class TitleScene {
       if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
       else Story.newCareer();
     }]);
-    if (hasCareer) items.push(['TRAINING', () => G.go(new TrainScene({ n: Math.max(1, Math.min(5, S.career.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } }))]);
+    items.push(['TRAINING', () => {
+      if (!hasCareer) return G.go(new ConfirmScene('Training raises your career fighter. Start a career first?', () => Story.newCareer(), () => G.go(new TitleScene()), 'START', 'BACK'), { instant: true });
+      G.go(new TrainScene({ n: Math.max(1, Math.min(5, S.career.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } }));
+    }]);
+    if (Ladder.open()) items.push(['THE LADDER ★', () => G.go(new LadderScene())]);
     items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
     items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
     if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
+    Font.draw(ctx, 'v' + GAME_VER, G.W - 4 - G.safe.r, G.H - 10 - G.safe.b, '#4a5070', { align: 'right' });
     if (items.length > 7) { // two columns so the logo keeps its room
       const bw = 116, bh = 16, gap = 4, cx = G.W / 2, rows = Math.ceil(items.length / 2), y0 = 64 + G.safe.t;
-      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
+      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : l.startsWith('THE LADDER') ? '#3a1e2a' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
       if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, y0 + rows * (bh + gap) + 2, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
       return;
     }
