@@ -83,6 +83,7 @@ const G = {
       else if (this.fade <= 0 && this.fadeDir < 0) { this.fade = 0; this.fadeDir = 0; }
     }
     const sc = this.scene;
+    ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, this.W, this.H); // never let an old frame show through
     ctx.save();
     if (this.shakeT > 0) { this.shakeT -= dt; ctx.translate(Math.round(rnd(-1, 1) * this.shakeMag), Math.round(rnd(-1, 1) * this.shakeMag)); if (this.shakeT <= 0) this.shakeMag = 0; }
     if (sc) {

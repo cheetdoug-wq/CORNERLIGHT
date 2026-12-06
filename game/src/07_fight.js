@@ -76,6 +76,9 @@ const RIVALS = {
 class Fighter {
   constructor(o) {
     Object.assign(this, { look: o.look, side: o.side, name: o.look.name || 'Fighter', style: o.style || o.look.style || 'counter', stats: Object.assign({ str: 0, kick: 0, wres: 0, cardio: 0 }, o.stats || {}), isPlayer: !!o.isPlayer, x: o.x, facing: o.side === 0 ? 1 : -1 });
+    if (this.isPlayer) for (const k in this.stats) this.stats[k] = effStat(this.stats[k]); // levels past 5 count a bit less each
+    this.perk = Object.assign({ pdmg: 1, kdmg: 1, wres: 0, regen: 1, heal: 0, armor: 1 }, o.perk || {});
+    this.stats.wres += this.perk.wres;
     this.maxHp = 100; this.hp = 100; this.st = 100; this.stun = 0;
     this.act = null; this.hitT = 0; this.blockT = 0; this.guarding = false; this.guardT = 0; this.counterT = 0; this.sprawlT = 0;
     this.moveIn = 0; this.vx = 0; this.walkPh = 0; this.lastAtkT = -9; this.regenDelay = 0; this.state = 'idle';
@@ -96,7 +99,7 @@ class FightScene {
     const R = RIVALS[cfg.rival] || RIVALS.moreno;
     this.rival = R;
     const oppLook = cfg.oppLook || CAST[R.cast].look;
-    this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
+    this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, perk: cfg.scout || cfg.noPerks ? null : Game.perks(), style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
     this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: cfg.oStats || R.stats, style: R.style, headgear: R.headgear });
     this.p.opp = this.o; this.o.opp = this.p;
     this.o.ai = new AIBrain(this.o, this, D, R.habit, R.style, cfg.scout ? 1 : 0);
@@ -111,6 +114,8 @@ class FightScene {
     this.venue = cfg.venue || R.venue || 'local';
     this.cornerName = cfg.cornerName || 'ada';
     this.kdCount = 0;
+    this.rule = cfg.rule || null; this.rec = []; this.recStop = -1;
+    if (this.rule === 'lowHp') { this.p.hp = this.p.dmgTrail = 50; }
     // pick a signature finisher before the bell; a FINISH button shows up once they're hurt
     this.pickFin = SIGS[Game.S.finPick] ? Game.S.finPick : 'ferry';
     if (!cfg.scout && !cfg.noFinisher && !cfg.noPick && cfg.mode !== 'drill') { this.afterPick = this.phase; this.phase = 'pick'; }
@@ -143,6 +148,7 @@ class FightScene {
     };
   }
   pointer(type, p) {
+    if (this.phase === 'sub') { if (type === 'down') this.subTap(); return; }
     if (this.phase !== 'fight' && this.phase !== 'finTiming' && this.phase !== 'knockdown') { return; }
     const c = this.ctrl, L = this.layout();
     if (type === 'down') {
@@ -187,13 +193,15 @@ class FightScene {
   }
   press(b, down, cancelled) {
     const c = this.ctrl, f = this.p;
+    if (this.phase === 'sub') { if (down) this.subTap(); else c.btn[b] = null; return; }
     if (this.phase === 'sig' || this.phase === 'finisher' || this.phase === 'over' || this.done) { if (!down) c.btn[b] = null; f.charging = null; return; }
     if (this.phase === 'knockdown' && f.state === 'down' && down) { f.getUp = (f.getUp || 0) + 1; return; }
     if (this.phase === 'finTiming') { if (down && b === this.finBtn) this.finTap(); return; }
     if (down) {
       c.btn[b] = { t: G.t };
       if (this.sigReady && b === SIGS[this.sigReady].btn && this.phase === 'fight') { c.btn[b] = null; this.beginSig(this.sigReady); return; }
-      if (b === 'elbow') { c.btn[b] = null; if (this.ground) this.groundButton(f, 'strike'); else this.intentAttack(f, 'elbow'); return; }
+      if (b === 'elbow') { c.btn[b] = null; if (this.ground) this.trySub(f); else this.intentAttack(f, 'elbow'); return; }
+      if (b === 'guard' && this.rule === 'noGuard') { this.floatText(f, 'NO GUARD TODAY', '#ff9a8a'); c.btn[b] = null; return; }
       if (b === 'guard') this.intentGuard(f, true);
       if (b === 'grapple') this.intentGrapple(f);
       if ((b === 'strike' || b === 'kick') && this.finReady(f) && b === this.finBtnFor(f)) { this.beginFinisher(); c.btn[b] = null; return; }
@@ -284,6 +292,7 @@ class FightScene {
       while (this.acc >= step && n < 6) { this.sim(step); this.acc -= step; n++; }
     }
     this.keepInside(dt);
+    this.recFrame();
     if (this.cfg.boss && !this.rage && this.phase === 'fight' && this.o.hp < 40 && this.o.state !== 'down') { // boss second wind
       this.rage = true; this.D.aggro *= 1.3; this.D.think *= .7; this.D.react *= .8;
       this.floatText(this.o, 'ENRAGED', '#ff5a4a'); Audio_.sfx('sting'); this.cornerShout("They're angry now. Stay calm, pick your shots.", 'vulnerable', 2.4);
@@ -314,6 +323,7 @@ class FightScene {
     this.simT = (this.simT || 0) + dt;
     const P = this.phase;
     if (P === 'pick') { this.animate(dt); return; }
+    if (P === 'sub') { this.updSub(dt); this.animate(dt); return; }
     if (P === 'intro') { this.updIntro(dt); this.animate(dt); return; }
     if (P === 'ready') { this.updReady(dt); this.animate(dt); return; }
     if (P === 'knockdown') { this.updKnockdown(dt); this.animate(dt); return; }
@@ -384,6 +394,7 @@ class FightScene {
     if (f.regenDelay <= 0) {
       let rg = 9 * (1 + S.cardio * .06);
       if (f.guarding) rg = 2.5; else if (Math.abs(f.vx) > 5) rg *= .7;
+      rg *= f.perk.regen;
       f.st = Math.min(100 - (100 - f.hp) * .25, f.st + rg * dt);
     }
     if (f.guarding) f.st = Math.max(0, f.st - dt * 1.5);
@@ -466,6 +477,8 @@ class FightScene {
     else if (def.act && def.act.ph === 'st') { dmg *= 1.3; stun *= 1.3; tag = 'CAUGHT!'; def.act = null; }
     if (def.act && def.act.ph !== 'st') def.act = null;
     dmg *= (att.isPlayer ? D.pdmg : D.odmg) * DMG_SCALE; stun *= STUN_SCALE;
+    dmg *= (A.kind === 'kick' ? att.perk.kdmg : att.perk.pdmg) * def.perk.armor;
+    if (this.rule === 'kicksOnly' && att.isPlayer && A.kind !== 'kick') { dmg *= .2; stun *= .3; }
     def.hp -= dmg; def.stun += stun; def.hitT = A.heavy ? .42 : A.snap ? .32 : .22; def.flash = .08;
     def.hitPose = A.hitPose || 'recoil'; def.caughtT = 0;
     def.x -= att.facing * (A.heavy ? 9 : A.snap ? 6 : 3);
@@ -583,6 +596,11 @@ class FightScene {
   updGround(dt) {
     const g = this.ground; g.t += dt; g.idle += dt;
     const { top, bot } = g;
+    const aiF = top.ai ? top : bot.ai ? bot : null;
+    if (aiF && aiF.free && !this.cfg.scout) {
+      const rate = aiF === top ? (g.pos >= 1 && aiF.opp.hp < 60 ? .22 + (g.pos === 2 ? .12 : 0) : 0) : (aiF.opp.hp < 40 ? .05 : 0);
+      if (rate && Math.random() < rate * dt * [.5, 1, 1.4][this.diffIdx]) { this.trySub(aiF); if (this.phase === 'sub') return; }
+    }
     g.top.r.ctrl += dt;
     // positions
     const dir = top.x < bot.x ? 1 : -1; // top's side relative to bottom
@@ -600,6 +618,7 @@ class FightScene {
       const other = f === top ? bot : top;
       if (a.type === 'pound') {
         let dmg = ACT.pound.dmg * (1 + g.pos * .35) * (1 + f.stats.str * .04) * (f.isPlayer ? this.D.pdmg : this.D.odmg) * DMG_SCALE;
+        dmg *= f.perk.pdmg * bot.perk.armor; if (this.rule === 'kicksOnly' && f.isPlayer) dmg *= .2;
         if (bot.guarding) { dmg *= .25; Audio_.sfx('block'); bot.r.blocked++; g.streak = 0; }
         else { Audio_.sfx('jab'); this.spark(bot, '#fff', 4); g.streak++; f.r.landed++; f.r.dmg += dmg; bot.r.absorbed += dmg; bot.stun += ACT.pound.stun * STUN_SCALE; bot.flash = .06; }
         bot.hp -= dmg; g.idle = 0;
@@ -611,7 +630,7 @@ class FightScene {
         if (!blocked && g.pos < 2) { g.pos++; g.idle = 0; this.floatText(bot, g.pos === 2 ? 'MOUNT' : 'SIDE', '#e8b923'); Audio_.sfx('step'); if (g.pos === 2) top.fin.mounted = true; }
         else this.floatText(bot, 'HELD', '#c9d6e6');
       }
-      if (a.type === 'punchup') { if (!top.guarding) { const dmg = ACT.punchup.dmg * DMG_SCALE; top.hp -= dmg; f.r.landed++; f.r.dmg += dmg; Audio_.sfx('jab', .5); g.streak = 0; } else Audio_.sfx('block'); }
+      if (a.type === 'punchup') { if (!top.guarding) { const dmg = ACT.punchup.dmg * DMG_SCALE * f.perk.pdmg * top.perk.armor; top.hp -= dmg; f.r.landed++; f.r.dmg += dmg; Audio_.sfx('jab', .5); g.streak = 0; } else Audio_.sfx('block'); }
       if (a.type === 'kickoff') { g.standP += top.guarding ? 14 : 34; g.streak = 0; Audio_.sfx('step'); if (g.pos > 0 && !top.guarding && Math.random() < .5) { g.pos--; this.floatText(bot, 'SPACE', '#9fd3ff'); } }
       if (a.type === 'sweep') {
         const open = top.act && top.act.ph === 'rc' || (!top.guarding && Math.random() < .32 + bot.stats.wres * .05 - top.stats.wres * .03);
@@ -634,7 +653,7 @@ class FightScene {
   }
   // ------------------------------------------------------------ knockdowns / stoppages
   knockdown(f, ko) {
-    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.flash = 0; // no white silhouette - just the fighter, out cold f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
+    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.flash = 0; f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null; // no white silhouette - just the fighter, out cold
     f.getUp = 0; f.downT = 0;
     if (this.ground) { this.ground = null; f.opp.state = 'idle'; }
     Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2);
@@ -671,6 +690,7 @@ class FightScene {
     if (this.count >= 10) this.stoppage(f.opp, f, 'KO');
   }
   stoppage(w, l, method) {
+    if (this.recStop < 0) this.recStop = this.rec.length;
     l.state = 'down'; l.act = null; this.ground = null; w.state = 'idle'; w.act = null;
     this.ref.tx = l.x; this.ref.wave = 2.5;
     this.phase = 'over'; this.phaseT = 0;
@@ -718,7 +738,7 @@ class FightScene {
   }
   nextRound() {
     this.round++; this.clock = this.roundLen;
-    for (const f of [this.p, this.o]) { f.st = Math.min(100, f.st + 45); f.hp = Math.min(100, f.hp + 6); f.stun = 0; f.newRound(); }
+    for (const f of [this.p, this.o]) { f.st = Math.min(100, f.st + 45); f.hp = Math.min(100, f.hp + 6 + f.perk.heal); f.stun = 0; f.newRound(); }
     this.p.x = WORLD_W / 2 - 46; this.o.x = WORLD_W / 2 + 46;
     this.startReady();
   }
@@ -751,17 +771,77 @@ class FightScene {
     if (this.cfg.scout) { this.finish({ win, method }); return; }
     this.finish({ win, method, round: this.rounds, decision: true, cards: this.cards, totals: tot, close });
   }
+  // ------------------------------------------------------------ submissions: tap race
+  trySub(f) {
+    const g = this.ground; if (!g || this.phase !== 'fight' || !f.free) return;
+    const top = g.top === f;
+    if (top && g.pos < 1) { if (f.isPlayer) this.floatText(f.opp, 'GET SIDE OR MOUNT FIRST', '#c9d6e6'); return; }
+    if (f.st < 20) { if (f.isPlayer) this.floatText(f, 'TOO TIRED', '#ff9a8a'); return; }
+    const kinds = top ? (g.pos === 2 ? ['ARMBAR', 'AMERICANA'] : ['KIMURA', 'ARM TRIANGLE']) : ['TRIANGLE', 'GUILLOTINE'];
+    f.st -= 15; f.act = null; f.opp.act = null; f.opp.guarding = false;
+    this.sub = { att: f, def: f.opp, prog: top ? 38 : 28, t: 0, kind: kinds[Math.random() * kinds.length | 0], top, shake: 0, taps: 0 };
+    this.phase = 'sub'; this.phaseT = 0; this.ctrl.buffer = null;
+    Audio_.sfx('sting'); this.floatText(f.opp, this.sub.kind + '!', '#ffe27a');
+    this.log.push({ r: this.round, who: f.side, ev: 'sub' });
+    if (!f.isPlayer) this.cornerShout('Hands! Fight the hands - tap tap tap!', 'angry', 2.5);
+  }
+  subTap() { const s = this.sub; if (!s) return; s.taps++; s.prog += s.att.isPlayer ? 6.5 : -7; s.shake = .1; Audio_.sfx('step', .4); }
+  updSub(dt) {
+    const s = this.sub, a = s.att, d = s.def, g = this.ground; s.t += dt; s.shake = Math.max(0, s.shake - dt);
+    this.clock -= dt;
+    if (this.clock <= 0) { this.clock = 0; this.sub = null; this.phase = 'fight'; this.floatText(d, 'SAVED BY THE BELL', '#9fd3ff'); this.endRound(); return; }
+    const skill = (a.stats.wres - d.stats.wres) * 1.5, pos = g && g.pos === 2 ? 5 : 0;
+    if (a.isPlayer) s.prog -= dt * Math.max(6, (14 + d.hp * .14 + d.st * .04 - skill - pos - (s.top ? 3 : 0)) * [.7, 1, 1.15][this.diffIdx]);
+    else s.prog += dt * Math.max(8, 9 + (100 - d.hp) * .28 + skill + pos) * [.7, 1, 1.25][this.diffIdx];
+    if (s.prog >= 100) {
+      this.sub = null; this.floatText(d, 'TAP!', '#ff6a6a'); Audio_.sfx('ko'); a.fin.subs = (a.fin.subs || 0) + 1;
+      this.stoppage(a, d, 'SUBMISSION'); return;
+    }
+    if (s.prog <= 0 || s.t > 7) {
+      this.sub = null; this.phase = 'fight'; a.st = Math.max(0, a.st - 12);
+      this.floatText(d, 'ESCAPED', '#9fd3ff'); Audio_.sfx('whiff');
+      if (this.ground) this.endGround('stand');
+    }
+  }
+  drawSub(ctx) {
+    const s = this.sub; if (!s) return;
+    const W = G.W, bw = Math.min(200, W - 80), x = W / 2 - bw / 2, y = 46, mine = s.att.isPlayer;
+    UI.panel(ctx, x - 4, y - 14, bw + 8, 34, '#1a1020', mine ? '#e8b923' : '#c23b3b');
+    Font.draw(ctx, (mine ? 'YOUR ' : 'THEIR ') + s.kind, W / 2, y - 11, mine ? '#ffe27a' : '#ff8a7a', { align: 'center' });
+    Gfx.rect(ctx, x, y, bw, 8, '#05060a'); Gfx.rect(ctx, x, y, Math.round(bw * clamp(s.prog, 0, 100) / 100), 8, mine ? '#e8b923' : '#c23b3b');
+    Gfx.rect(ctx, x + bw - 2, y - 2, 2, 12, '#f4efe1');
+    if (Math.sin(G.t * 16) > -.3) Font.draw(ctx, mine ? 'TAP FAST TO LOCK IT IN!' : 'TAP FAST TO ESCAPE!', W / 2, y + 11, '#f4efe1', { align: 'center', outline: OUTL });
+  }
+  drawTaunt(ctx) {
+    const tt = this.cfg.taunt; if (!tt) return;
+    const show = this.phase === 'intro' || this.phase === 'ready' || (this.phase === 'fight' && this.round === 1 && this.roundLen - this.clock < 2.5);
+    if (!show) return;
+    const W = G.W, w = Math.min(200, W - 150), lines = Font.wrap('"' + tt + '"', w - 10), h = 14 + lines.length * 9, x = W / 2 - w / 2, y = 46;
+    UI.panel(ctx, x, y, w, h, '#1a1016', '#c23b3b');
+    Font.draw(ctx, (this.o.look.name || '').toUpperCase() + (this.cfg.rematch ? '  -  REMATCH' : ''), x + 6, y + 3, '#ff8a7a');
+    lines.forEach((l, i) => Font.draw(ctx, l, x + 6, y + 12 + i * 9, '#f4efe1'));
+  }
+  // ------------------------------------------------------------ replay recording (last few seconds, for the KO replay)
+  recFrame() {
+    if (!['fight', 'knockdown', 'over', 'finTiming', 'sub'].includes(this.phase)) return;
+    if (this.recStop >= 0 && this.rec.length - this.recStop > 80) return;
+    const sn = f => ({ x: f.x, dy: f.dy || 0, pose: Object.assign({}, f.pose), face: f.drawFace || f.facing, rot: f.rot || 0, state: f.state, hp: f.hp, tired: f.tired, hitT: f.hitT });
+    this.rec.push({ cam: this.camX, p: sn(this.p), o: sn(this.o), rx: this.ref.x, parts: this.parts.slice(-60).map(q => [q.x, q.y, q.c, q.s || 1]), slow: this.timeScale < 1 });
+    if (this.recStop < 0 && this.rec.length > 300) this.rec.shift();
+  }
   finish(res) {
     if (this.done) return; this.done = true;
     res.explain = res.win ? this.explainWin(res) : this.explainLoss(res);
     res.stats = { landed: this.p.rs.reduce((s, r) => s + r.landed, 0), oLanded: this.o.rs.reduce((s, r) => s + r.landed, 0), counters: this.p.fin.counters, tds: this.p.fin.tds };
-    res.rival = this.cfg.rival; res.oppName = this.o.name;
+    res.rival = this.cfg.rival; res.oppName = this.o.name; res.rematch = !!this.cfg.rematch;
     res.time = res.time || (this.roundLen - this.clock);
     if (this.cfg.scout) { this.cfg.onEnd && this.cfg.onEnd(res); return; }
+    if ((res.method === 'KO' || res.method === 'TKO') && !this.sigK && this.recStop > 20 && !Settings.data.reducedMotion) return G.go(new ReplayScene(this, res));
     G.go(new ResultScene(this, res));
   }
   explainLoss(res) {
     if (res.forfeit) return 'You walked away from this one.';
+    if (res.method === 'SUBMISSION') return 'They caught you on the ground. Tap fast to escape, and Kick off your back to stand up.';
     const all = this.p.rs, last = all[all.length - 1] || this.p.r;
     const oKdHeavy = this.log.filter(e => e.ev === 'kd' && e.who === 1);
     const read = this.log.find(e => e.ev === 'read');
@@ -783,6 +863,7 @@ class FightScene {
     return `They out-landed you ${b} to ${a}; more guard-and-counter would have flipped it.`;
   }
   explainWin(res) {
+    if (res.method === 'SUBMISSION') return 'Tapped them out. On the ground, it was your fight.';
     if (res.finisher) return 'You built that finish one piece at a time.';
     const p = this.p.rs.reduce((s, r) => ({ c: s.c + r.counters, k: s.k + r.kicksLanded, t: s.t + r.tds, l: s.l + r.landed }), { c: 0, k: 0, t: 0, l: 0 });
     if (p.c >= 3) return `${p.c} clean counters. They kept walking into it.`;
@@ -1117,6 +1198,7 @@ class FightScene {
       const mx = (this.p.x + this.o.x) / 2 - cam, my = st === 'grapple' ? FLOOR_Y - 10 : FLOOR_Y - 40;
       zx = mx; zy = my;
     }
+    if (this.phase === 'sub' && this.sub) { const a = this.sub.att; zoom = 1.5; zx = (a.x + a.opp.x) / 2 - cam; zy = FLOOR_Y - 14; }
     if (this.phase === 'sig') {
       const T = this.sigT, K = this.sigK;
       zoom = K === 'ferry' ? 1.45 : K === 'breakwater' ? 1.55 : 1.3;
@@ -1132,6 +1214,8 @@ class FightScene {
     } else this.drawWorld(ctx, cam);
     this.drawFinisherFX(ctx);
     this.drawHUD(ctx);
+    if (this.phase === 'sub') this.drawSub(ctx);
+    this.drawTaunt(ctx);
   }
   drawWorld(ctx, cam) {
     BG.venue(ctx, cam, G.t, this.venue, WORLD_W);
@@ -1300,7 +1384,7 @@ class FightScene {
       kick: g ? (top ? '-' : 'KICK OFF') : (f.charging && f.charging.b === 'kick' && f.charging.t > .22 ? 'HEAVY' : 'KICK'),
       guard: g ? (top ? 'BASE' : 'COVER') : 'GUARD',
       grapple: this.grappleLabel(f),
-      elbow: 'ELBOW',
+      elbow: g ? 'SUBMIT' : 'ELBOW',
     };
     const finB = this.sigReady ? SIGS[this.sigReady].btn : this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
     if (finB) lab[finB] = 'FINISH';

@@ -287,7 +287,8 @@ class TrainScene {
   quickTrain(k) { // one tap: train it, +1, done
     const c = Game.c();
     this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
-    c.stats[k] = Math.min(5, c.stats[k] + 1); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
+    this.gain = Math.random() < .12 * Game.coachLv('ada') ? 2 : 1; // a well-paid Ada squeezes out extra
+    c.stats[k] = Math.min(STAT_CAP, c.stats[k] + this.gain); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
     Audio_.sfx('chime');
     this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[k]);
   }
@@ -312,13 +313,19 @@ class TrainScene {
     if (!this.focus) {
       ctx.fillStyle = 'rgba(5,6,10,.75)'; ctx.fillRect(0, 0, W, G.H);
       UI.title(ctx, 'TRAINING - TAP ONE TO TRAIN IT (+1)');
-      const opts = [['str', 'STRIKING', 'Harder punches. Suits counter and pressure styles.'], ['kick', 'KICKING', 'Harder, cheaper kicks. Suits long kickers.'], ['wres', 'WRESTLING', 'Better takedowns, sweeps and ground control.'], ['cardio', 'CARDIO', 'Faster stamina recovery for every style.']];
+      Font.draw(ctx, '$' + c.money, W - 8 - s.r, 8 + s.t, '#9fffb0', { align: 'right' });
+      const opts = [['str', 'STRIKING', 'Harder punches.'], ['kick', 'KICKING', 'Harder, cheaper kicks.'], ['wres', 'WRESTLING', 'Takedowns, sweeps, submissions.'], ['cardio', 'CARDIO', 'Faster stamina recovery.']];
       opts.forEach(([k, n, d], i) => {
-        const y = 28 + i * 30, lvl = c.stats[k];
-        if (UI.btn(ctx, 30 + s.l, y, 110, 24, n, { disabled: lvl >= 5 })) this.quickTrain(k);
-        for (let j = 0; j < 5; j++) Gfx.rect(ctx, 150 + s.l + j * 8, y + 8, 6, 8, j < lvl ? '#f2c14e' : '#2a3350');
-        Font.draw(ctx, d, 200 + s.l, y + 9, '#c9c2b2');
+        const y = 26 + i * 30, lvl = c.stats[k], full = lvl >= STAT_CAP, cost = 40 + 30 * lvl;
+        if (UI.btn(ctx, 24 + s.l, y, 96, 24, full ? n + ' MAX' : n, { disabled: full })) this.quickTrain(k);
+        for (let j = 0; j < STAT_CAP; j++) Gfx.rect(ctx, 126 + s.l + j * 6, y + 2, 5, 8, j < lvl ? (j >= 5 ? '#ff9a4a' : '#f2c14e') : '#2a3350');
+        Font.draw(ctx, d, 126 + s.l, y + 14, '#c9c2b2');
+        // pro session: costs money, +2, never uses up a day of the week
+        if (UI.btn(ctx, W - 84 - s.r, y, 72, 24, full ? 'PRO' : 'PRO $' + cost, { disabled: full, color: '#3a2e18' })) {
+          if (Game.spend(cost)) { this.focus = k; this.quick = true; this.pro = true; this.done = true; this.hits = 6; this.gain = Math.min(2, STAT_CAP - lvl); this.anim = 0; c.stats[k] = Math.min(STAT_CAP, lvl + 2); Audio_.sfx('chime'); Game.saveAll(); }
+        }
       });
+      Font.draw(ctx, 'PRO = paid private session: +2 and it does not use up your day.', W / 2, 146, '#8a90a8', { align: 'center' });
       if (UI.back(ctx, this.hub.menu ? 'BACK' : 'CANCEL')) this.leave();
       return;
     }
@@ -335,8 +342,9 @@ class TrainScene {
       const up = this.gain > 0;
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
-      Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
-      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      Font.draw(ctx, this.pro ? 'Ada: "Private session. Worth every dollar."' : this.quick && this.gain > 1 ? 'Ada: "Extra rounds today. You earned it."' : this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
+      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu || this.pro ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu || this.pro) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      if (this.pro && !this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, 'BACK TO WEEK')) this.leave();
       if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, this.hub.toLadder ? 'BACK TO LADDER' : 'MAIN MENU')) this.leave();
       return;
     }
@@ -348,7 +356,7 @@ class TrainScene {
         this.done = true;
         const c = Game.c();
         this.gain = this.hits >= 5 ? 2 : this.hits >= 2 ? 1 : 0;
-        c.stats[this.focus] = Math.min(5, c.stats[this.focus] + this.gain);
+        c.stats[this.focus] = Math.min(STAT_CAP, c.stats[this.focus] + this.gain);
         if (this.hits === 6) Game.rel('ada', 1);
         this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[this.focus]);
       }
@@ -531,34 +539,40 @@ class LadderScene {
     const lx = 12 + s.l, top = Math.max(1, Math.min(n - 4, 1000));
     for (let i = 0; i < 10; i++) {
       const k = top + i, y = 34 + i * 13, cur = k === n, done = k < n;
-      const boss = k % 5 === 0;
-      Gfx.rect(ctx, lx, y, 118, 11, cur ? (boss ? '#6a1a14' : '#5a3a14') : done ? '#1d3326' : boss ? '#2a1016' : '#141826');
-      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + (boss ? 'BOSS' : Ladder.rung(k).name), lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : boss ? '#ff6a5a' : '#6a7090');
+      const boss = k % 5 === 0, fin = k === Ladder.FINAL;
+      Gfx.rect(ctx, lx, y, 118, 11, cur ? (boss ? '#6a1a14' : '#5a3a14') : done ? '#1d3326' : fin ? '#1a1030' : boss ? '#2a1016' : '#141826');
+      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + (fin ? (n >= k ? 'FINAL BOSS' : '???') : boss ? 'BOSS' : Ladder.rung(k).name), lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : fin ? '#c08aff' : boss ? '#ff6a5a' : '#6a7090');
     }
     // opponent card
     const px = 146 + s.l, pw = W - px - 10 - s.r;
     Gfx.rect(ctx, px - 1, 33, pw + 2, 132, '#3b4466'); Gfx.rect(ctx, px, 34, pw, 130, '#10131e');
-    ctx.drawImage(Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
+    ctx.drawImage(info.final ? Portrait.get('player', info.look, 'angry') : Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
+    const rm = !info.final && Rematch.get(info.r); if (rm) { Gfx.rect(ctx, px + 6, 86, 36, 9, '#5a2a14'); Font.draw(ctx, 'REMATCH', px + 24, 87, '#ffd2a0', { align: 'center' }); }
     if (info.boss) { Gfx.rect(ctx, px + 6, 76, 36, 9, '#8a1a14'); Font.draw(ctx, 'BOSS', px + 24, 77, '#ffe27a', { align: 'center' }); }
     Font.draw(ctx, 'RUNG ' + n + '  -  ' + (info.boss ? info.boss : info.name.toUpperCase()), px + 50, 42, info.boss ? '#ff6a5a' : '#ffe27a');
     Font.draw(ctx, info.look ? info.look.name + ' "' + info.look.nick + '"' : C.name, px + 50, 54, '#f4efe1');
-    Font.draw(ctx, STYLES[info.R.style].n + '   ' + info.rounds + ' rounds   pays $' + info.pay, px + 50, 66, '#8a90a8');
+    Font.draw(ctx, STYLES[info.R.style].n.split(' ')[0] + '  ' + info.rounds + ' rds  $' + info.pay, px + 50, 66, '#8a90a8');
     [['STR', 'str'], ['KICK', 'kick'], ['WRES', 'wres'], ['CARDIO', 'cardio']].forEach(([lab, k], i) => {
       const y = 92 + i * 11; Font.draw(ctx, lab, px + 8, y, '#c9c2b2');
       Font.draw(ctx, String(info.stats[k]), px + 54, y, '#ff9a8a', { align: 'center' });
       Font.draw(ctx, String(c.stats[k]), px + 80, y, '#9fd3ff', { align: 'center' });
     });
     Font.draw(ctx, 'THEM', px + 54, 81, '#ff9a8a', { align: 'center' }); Font.draw(ctx, 'YOU', px + 80, 81, '#9fd3ff', { align: 'center' });
-    Font.wrap('Smarter, faster and hitting harder than in the story. Train up from the menu between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
-    if (UI.btn(ctx, px + pw - 96, 140, 88, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
-      Story.fight({ rival: info.r, venue: info.venue, rounds: info.rounds, label: 'Ladder ' + n, exhibition: true, cornerName: info.r === 'bossSoap' ? 'ada' : 'soap', oStats: info.stats, dOver: info.dOver, oppLook: info.look, boss: info.boss, after: res => {
-        const L2 = Ladder.data();
-        if (res.win) { c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1; G.toast('Rung ' + n + ' cleared! +$' + info.pay, 3.5); if (info.boss) G.toast('BOSS DOWN: ' + info.boss + '!  +$' + info.pay, 4); }
-        else G.toast('Rung ' + n + ' holds. Train and try again.', 3.5);
-        Game.saveAll(); G.go(new LadderScene());
-      } });
+    Font.wrap(info.final ? 'Nobody has ever beaten him. Nobody even knows where he trains.' : rm ? '"' + rm.taunt + '"' : 'Smarter, faster and hitting harder than in the story. Train up between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
+    const nb = Game.S.maxed ? 4 : 3, bw2 = Math.floor((pw - 8 - (nb - 1) * 4) / nb), bxx = i => px + 4 + i * (bw2 + 4);
+    if (Game.S.maxed && UI.btn(ctx, bxx(2), 140, bw2, 20, 'SKIP +5', { color: '#2a2a40' })) { L.rung += 5; Game.saveAll(); }
+    if (UI.btn(ctx, bxx(nb - 1), 140, bw2, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
+      Story.fight(Ladder.fightCfg(info, 'Ladder ' + n, res => Ladder.after(info, n, res)));
     }
-    if (UI.btn(ctx, px + 8, 140, 70, 20, 'TRAIN', { color: '#1d3326' })) G.go(new TrainScene({ n: 5, menu: true, toLadder: true, useSlot() { Game.saveAll(); } }));
+    // title belt: unlocked once you clear rung 10
+    const B = Ladder.belt();
+    if (L.best >= 10) {
+      const tf = Ladder.titleFight();
+      if (UI.btn(ctx, lx, 166 - 2, 118, 14, B.held ? 'DEFEND BELT ($' + tf.pay + ')' : 'TITLE SHOT ($' + tf.pay + ')', { color: B.held ? '#5a4a14' : '#3a1e2a' })) Story.fight(Ladder.fightCfg(tf, tf.name, res => Ladder.afterTitle(tf, res)));
+    } else Font.draw(ctx, 'Clear rung 10 for a title shot', lx + 59, 167, '#6a7090', { align: 'center' });
+    if (B.held) Font.draw(ctx, 'CHAMPION - ' + B.def + ' DEF', W - 8 - s.r, 6 + s.t, '#f2c14e', { align: 'right' });
+    if (UI.btn(ctx, bxx(1), 140, bw2, 20, 'GYM', { color: '#2a2440' })) G.go(new GymScene(() => G.go(new LadderScene())));
+    if (UI.btn(ctx, bxx(0), 140, bw2, 20, 'TRAIN', { color: '#1d3326' })) G.go(new TrainScene({ n: 5, menu: true, toLadder: true, useSlot() { Game.saveAll(); } }));
     if (UI.back(ctx)) G.go(new TitleScene());
   }
 }

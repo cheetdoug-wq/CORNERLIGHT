@@ -355,7 +355,11 @@ const BG = {
         c.fillStyle = shade(V.crowd, -r * .12 + ((x * 7) % 3) * .03);
         c.fillRect(x, y, 3, 12); c.fillRect(x + 1, y - 3, 2, 3);
       }
-      if (V.banner) { c.fillStyle = V.bannerC; c.fillRect(w / 2 - 80, 20, 160, 12); Font.draw(c, V.banner, w / 2, 22, '#f4efe1', { align: 'center' }); }
+      if (V.banner) { c.fillStyle = V.bannerC; c.fillRect(w / 2 - 80, 40, 160, 12); Font.draw(c, V.banner, w / 2, 42, '#f4efe1', { align: 'center' }); }
+      // ad boards under the crowd: fills the strip between the stands and the mat
+      Gfx.vgrad(c, 0, 104, w, 30, shade(V.crowd, -.35), shade(V.floor, -.45), 4);
+      const ads = ['CORNERLIGHT', 'GREYHAVEN', 'SECOND ROUND', 'FERRY CO', 'JUNE\'S DINER'];
+      for (let i = 0, x = 6; x < w; i++) { const t = ads[i % ads.length], tw = Font.width(t) + 10; c.fillStyle = i % 2 ? shade(V.floor, -.2) : shade(V.crowd, -.1); c.fillRect(x, 110, tw, 12); Font.draw(c, t, x + 5, 112, i % 2 ? '#c9c2b2' : '#e8b923'); x += tw + 6; }
     });
     ctx.drawImage(back, Math.round(-camX * .3 - 10), 0);
     // crowd bobbing heads
@@ -380,6 +384,8 @@ const BG = {
   outdoor(ctx, camX, t, kind, worldW) {
     const W = G.W, fy = 140, px = Math.round(-camX * .3 - 10), mx = Math.round(-camX * .6 - 20);
     const wet = this.rainy(), dim = this.weather === 'rain' ? .3 : this.weather === 'fog' ? .18 : this.weather === 'snow' ? .1 : 0;
+    // base fill so no gap in a layer can ever show an old frame
+    Gfx.vgrad(ctx, 0, 0, W, 140, ...({ coast: ['#3a2050', '#1e2a5a'], rooftop: ['#06061a', '#14142a'], docks: ['#1a2440', '#141c30'], cliff: ['#020414', '#060a1c'], ferry: ['#0a1430', '#1a2a50'], market: ['#0c0a1a', '#1e1412'], garage: ['#26282e', '#3a3c44'], forest: ['#0a1a24', '#14302a'] }[kind] || ['#0a0f22', '#1f2a4c']), 6);
     if (kind === 'coast') {
       ctx.drawImage(this.layer('o_coast', W + 80, 180, (c, w) => {
         Gfx.vgrad(c, 0, 0, w, 96, '#3a2050', '#ff9a4a', 12);
@@ -444,7 +450,7 @@ const BG = {
         const r = seeded(21); for (let i = 0; i < 40; i++) { c.fillStyle = '#9aa8d0'; c.fillRect(Math.floor(r() * w), Math.floor(r() * 60), 1, 1); }
         c.fillStyle = '#141a30'; Gfx.poly(c, [[0, 100], [w * .3, 92], [w * .5, 98], [w * .8, 90], [w, 96], [w, 104], [0, 104]], '#121a34');
         for (let i = 0; i < 14; i++) { c.fillStyle = '#e8c060'; c.fillRect(Math.floor(w * .15 + i * 22), 97, 2, 2); }
-      }), px, Math.round(sway));
+      }), px, Math.round(sway) - 3);
       for (let x = 0; x < W; x += 2) { const y = 104 + Math.round(sway + Math.sin(x / 13 + t * 2.2) * 2); Gfx.rect(ctx, x, y, 2, 30, x % 6 ? '#1a2a50' : '#22346a'); }
       const sx = Math.round(W * .55 + px * .2); Gfx.rect(ctx, sx, 54, 16, 50, '#c23b3b'); Gfx.rect(ctx, sx, 60, 16, 4, '#f4efe1'); Gfx.rect(ctx, sx - 2, 50, 20, 4, '#2a2a33');
       for (let i = 0; i < 4; i++) { const k = (t * .4 + i * .25) % 1; ctx.globalAlpha = .3 * (1 - k); Gfx.circle(ctx, sx + 8 - k * 30, 46 - k * 30, 4 + k * 10, '#8a90a0'); } ctx.globalAlpha = 1;
@@ -490,7 +496,7 @@ const BG = {
     this.rainDraw(ctx, 0, 0, W, 180, t, .55, 'rgba(170,190,230,.45)');
   },
   outdoorFront(ctx, camX, worldW, kind) {
-    for (const wx of [30, worldW - 30]) {
+    for (const wx of [18, worldW - 18]) { // props sit outside the fighting area so they never cover a fighter
       const x = Math.round(wx - camX), d = wx < 100 ? -1 : 1, bx = d < 0 ? x - 22 : x;
       if (kind === 'coast') { Gfx.rect(ctx, x - 2, 120, 5, 32, '#6a4a2a'); Gfx.rect(ctx, x - 1, 120, 1, 32, '#8a6a4a'); Gfx.rect(ctx, bx, 128, 24, 2, '#c9b08a'); Gfx.rect(ctx, bx, 138, 24, 2, '#c9b08a'); }
       else if (kind === 'rooftop') { Gfx.rect(ctx, bx, 118, 24, 34, '#5a5a66'); Gfx.rect(ctx, bx, 118, 24, 2, '#7a7a86'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 3, 124 + k * 6, 18, 1, '#3a3a44'); }

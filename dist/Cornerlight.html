@@ -299,6 +299,7 @@ const G = {
       else if (this.fade <= 0 && this.fadeDir < 0) { this.fade = 0; this.fadeDir = 0; }
     }
     const sc = this.scene;
+    ctx.fillStyle = '#05060a'; ctx.fillRect(0, 0, this.W, this.H); // never let an old frame show through
     ctx.save();
     if (this.shakeT > 0) { this.shakeT -= dt; ctx.translate(Math.round(rnd(-1, 1) * this.shakeMag), Math.round(rnd(-1, 1) * this.shakeMag)); if (this.shakeT <= 0) this.shakeMag = 0; }
     if (sc) {
@@ -1866,7 +1867,11 @@ const BG = {
         c.fillStyle = shade(V.crowd, -r * .12 + ((x * 7) % 3) * .03);
         c.fillRect(x, y, 3, 12); c.fillRect(x + 1, y - 3, 2, 3);
       }
-      if (V.banner) { c.fillStyle = V.bannerC; c.fillRect(w / 2 - 80, 20, 160, 12); Font.draw(c, V.banner, w / 2, 22, '#f4efe1', { align: 'center' }); }
+      if (V.banner) { c.fillStyle = V.bannerC; c.fillRect(w / 2 - 80, 40, 160, 12); Font.draw(c, V.banner, w / 2, 42, '#f4efe1', { align: 'center' }); }
+      // ad boards under the crowd: fills the strip between the stands and the mat
+      Gfx.vgrad(c, 0, 104, w, 30, shade(V.crowd, -.35), shade(V.floor, -.45), 4);
+      const ads = ['CORNERLIGHT', 'GREYHAVEN', 'SECOND ROUND', 'FERRY CO', 'JUNE\'S DINER'];
+      for (let i = 0, x = 6; x < w; i++) { const t = ads[i % ads.length], tw = Font.width(t) + 10; c.fillStyle = i % 2 ? shade(V.floor, -.2) : shade(V.crowd, -.1); c.fillRect(x, 110, tw, 12); Font.draw(c, t, x + 5, 112, i % 2 ? '#c9c2b2' : '#e8b923'); x += tw + 6; }
     });
     ctx.drawImage(back, Math.round(-camX * .3 - 10), 0);
     // crowd bobbing heads
@@ -1891,6 +1896,8 @@ const BG = {
   outdoor(ctx, camX, t, kind, worldW) {
     const W = G.W, fy = 140, px = Math.round(-camX * .3 - 10), mx = Math.round(-camX * .6 - 20);
     const wet = this.rainy(), dim = this.weather === 'rain' ? .3 : this.weather === 'fog' ? .18 : this.weather === 'snow' ? .1 : 0;
+    // base fill so no gap in a layer can ever show an old frame
+    Gfx.vgrad(ctx, 0, 0, W, 140, ...({ coast: ['#3a2050', '#1e2a5a'], rooftop: ['#06061a', '#14142a'], docks: ['#1a2440', '#141c30'], cliff: ['#020414', '#060a1c'], ferry: ['#0a1430', '#1a2a50'], market: ['#0c0a1a', '#1e1412'], garage: ['#26282e', '#3a3c44'], forest: ['#0a1a24', '#14302a'] }[kind] || ['#0a0f22', '#1f2a4c']), 6);
     if (kind === 'coast') {
       ctx.drawImage(this.layer('o_coast', W + 80, 180, (c, w) => {
         Gfx.vgrad(c, 0, 0, w, 96, '#3a2050', '#ff9a4a', 12);
@@ -1955,7 +1962,7 @@ const BG = {
         const r = seeded(21); for (let i = 0; i < 40; i++) { c.fillStyle = '#9aa8d0'; c.fillRect(Math.floor(r() * w), Math.floor(r() * 60), 1, 1); }
         c.fillStyle = '#141a30'; Gfx.poly(c, [[0, 100], [w * .3, 92], [w * .5, 98], [w * .8, 90], [w, 96], [w, 104], [0, 104]], '#121a34');
         for (let i = 0; i < 14; i++) { c.fillStyle = '#e8c060'; c.fillRect(Math.floor(w * .15 + i * 22), 97, 2, 2); }
-      }), px, Math.round(sway));
+      }), px, Math.round(sway) - 3);
       for (let x = 0; x < W; x += 2) { const y = 104 + Math.round(sway + Math.sin(x / 13 + t * 2.2) * 2); Gfx.rect(ctx, x, y, 2, 30, x % 6 ? '#1a2a50' : '#22346a'); }
       const sx = Math.round(W * .55 + px * .2); Gfx.rect(ctx, sx, 54, 16, 50, '#c23b3b'); Gfx.rect(ctx, sx, 60, 16, 4, '#f4efe1'); Gfx.rect(ctx, sx - 2, 50, 20, 4, '#2a2a33');
       for (let i = 0; i < 4; i++) { const k = (t * .4 + i * .25) % 1; ctx.globalAlpha = .3 * (1 - k); Gfx.circle(ctx, sx + 8 - k * 30, 46 - k * 30, 4 + k * 10, '#8a90a0'); } ctx.globalAlpha = 1;
@@ -2001,7 +2008,7 @@ const BG = {
     this.rainDraw(ctx, 0, 0, W, 180, t, .55, 'rgba(170,190,230,.45)');
   },
   outdoorFront(ctx, camX, worldW, kind) {
-    for (const wx of [30, worldW - 30]) {
+    for (const wx of [18, worldW - 18]) { // props sit outside the fighting area so they never cover a fighter
       const x = Math.round(wx - camX), d = wx < 100 ? -1 : 1, bx = d < 0 ? x - 22 : x;
       if (kind === 'coast') { Gfx.rect(ctx, x - 2, 120, 5, 32, '#6a4a2a'); Gfx.rect(ctx, x - 1, 120, 1, 32, '#8a6a4a'); Gfx.rect(ctx, bx, 128, 24, 2, '#c9b08a'); Gfx.rect(ctx, bx, 138, 24, 2, '#c9b08a'); }
       else if (kind === 'rooftop') { Gfx.rect(ctx, bx, 118, 24, 34, '#5a5a66'); Gfx.rect(ctx, bx, 118, 24, 2, '#7a7a86'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 3, 124 + k * 6, 18, 1, '#3a3a44'); }
@@ -2125,6 +2132,9 @@ const RIVALS = {
 class Fighter {
   constructor(o) {
     Object.assign(this, { look: o.look, side: o.side, name: o.look.name || 'Fighter', style: o.style || o.look.style || 'counter', stats: Object.assign({ str: 0, kick: 0, wres: 0, cardio: 0 }, o.stats || {}), isPlayer: !!o.isPlayer, x: o.x, facing: o.side === 0 ? 1 : -1 });
+    if (this.isPlayer) for (const k in this.stats) this.stats[k] = effStat(this.stats[k]); // levels past 5 count a bit less each
+    this.perk = Object.assign({ pdmg: 1, kdmg: 1, wres: 0, regen: 1, heal: 0, armor: 1 }, o.perk || {});
+    this.stats.wres += this.perk.wres;
     this.maxHp = 100; this.hp = 100; this.st = 100; this.stun = 0;
     this.act = null; this.hitT = 0; this.blockT = 0; this.guarding = false; this.guardT = 0; this.counterT = 0; this.sprawlT = 0;
     this.moveIn = 0; this.vx = 0; this.walkPh = 0; this.lastAtkT = -9; this.regenDelay = 0; this.state = 'idle';
@@ -2145,7 +2155,7 @@ class FightScene {
     const R = RIVALS[cfg.rival] || RIVALS.moreno;
     this.rival = R;
     const oppLook = cfg.oppLook || CAST[R.cast].look;
-    this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
+    this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, perk: cfg.scout || cfg.noPerks ? null : Game.perks(), style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
     this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: cfg.oStats || R.stats, style: R.style, headgear: R.headgear });
     this.p.opp = this.o; this.o.opp = this.p;
     this.o.ai = new AIBrain(this.o, this, D, R.habit, R.style, cfg.scout ? 1 : 0);
@@ -2160,6 +2170,8 @@ class FightScene {
     this.venue = cfg.venue || R.venue || 'local';
     this.cornerName = cfg.cornerName || 'ada';
     this.kdCount = 0;
+    this.rule = cfg.rule || null; this.rec = []; this.recStop = -1;
+    if (this.rule === 'lowHp') { this.p.hp = this.p.dmgTrail = 50; }
     // pick a signature finisher before the bell; a FINISH button shows up once they're hurt
     this.pickFin = SIGS[Game.S.finPick] ? Game.S.finPick : 'ferry';
     if (!cfg.scout && !cfg.noFinisher && !cfg.noPick && cfg.mode !== 'drill') { this.afterPick = this.phase; this.phase = 'pick'; }
@@ -2192,6 +2204,7 @@ class FightScene {
     };
   }
   pointer(type, p) {
+    if (this.phase === 'sub') { if (type === 'down') this.subTap(); return; }
     if (this.phase !== 'fight' && this.phase !== 'finTiming' && this.phase !== 'knockdown') { return; }
     const c = this.ctrl, L = this.layout();
     if (type === 'down') {
@@ -2236,13 +2249,15 @@ class FightScene {
   }
   press(b, down, cancelled) {
     const c = this.ctrl, f = this.p;
+    if (this.phase === 'sub') { if (down) this.subTap(); else c.btn[b] = null; return; }
     if (this.phase === 'sig' || this.phase === 'finisher' || this.phase === 'over' || this.done) { if (!down) c.btn[b] = null; f.charging = null; return; }
     if (this.phase === 'knockdown' && f.state === 'down' && down) { f.getUp = (f.getUp || 0) + 1; return; }
     if (this.phase === 'finTiming') { if (down && b === this.finBtn) this.finTap(); return; }
     if (down) {
       c.btn[b] = { t: G.t };
       if (this.sigReady && b === SIGS[this.sigReady].btn && this.phase === 'fight') { c.btn[b] = null; this.beginSig(this.sigReady); return; }
-      if (b === 'elbow') { c.btn[b] = null; if (this.ground) this.groundButton(f, 'strike'); else this.intentAttack(f, 'elbow'); return; }
+      if (b === 'elbow') { c.btn[b] = null; if (this.ground) this.trySub(f); else this.intentAttack(f, 'elbow'); return; }
+      if (b === 'guard' && this.rule === 'noGuard') { this.floatText(f, 'NO GUARD TODAY', '#ff9a8a'); c.btn[b] = null; return; }
       if (b === 'guard') this.intentGuard(f, true);
       if (b === 'grapple') this.intentGrapple(f);
       if ((b === 'strike' || b === 'kick') && this.finReady(f) && b === this.finBtnFor(f)) { this.beginFinisher(); c.btn[b] = null; return; }
@@ -2333,6 +2348,7 @@ class FightScene {
       while (this.acc >= step && n < 6) { this.sim(step); this.acc -= step; n++; }
     }
     this.keepInside(dt);
+    this.recFrame();
     if (this.cfg.boss && !this.rage && this.phase === 'fight' && this.o.hp < 40 && this.o.state !== 'down') { // boss second wind
       this.rage = true; this.D.aggro *= 1.3; this.D.think *= .7; this.D.react *= .8;
       this.floatText(this.o, 'ENRAGED', '#ff5a4a'); Audio_.sfx('sting'); this.cornerShout("They're angry now. Stay calm, pick your shots.", 'vulnerable', 2.4);
@@ -2363,6 +2379,7 @@ class FightScene {
     this.simT = (this.simT || 0) + dt;
     const P = this.phase;
     if (P === 'pick') { this.animate(dt); return; }
+    if (P === 'sub') { this.updSub(dt); this.animate(dt); return; }
     if (P === 'intro') { this.updIntro(dt); this.animate(dt); return; }
     if (P === 'ready') { this.updReady(dt); this.animate(dt); return; }
     if (P === 'knockdown') { this.updKnockdown(dt); this.animate(dt); return; }
@@ -2433,6 +2450,7 @@ class FightScene {
     if (f.regenDelay <= 0) {
       let rg = 9 * (1 + S.cardio * .06);
       if (f.guarding) rg = 2.5; else if (Math.abs(f.vx) > 5) rg *= .7;
+      rg *= f.perk.regen;
       f.st = Math.min(100 - (100 - f.hp) * .25, f.st + rg * dt);
     }
     if (f.guarding) f.st = Math.max(0, f.st - dt * 1.5);
@@ -2515,6 +2533,8 @@ class FightScene {
     else if (def.act && def.act.ph === 'st') { dmg *= 1.3; stun *= 1.3; tag = 'CAUGHT!'; def.act = null; }
     if (def.act && def.act.ph !== 'st') def.act = null;
     dmg *= (att.isPlayer ? D.pdmg : D.odmg) * DMG_SCALE; stun *= STUN_SCALE;
+    dmg *= (A.kind === 'kick' ? att.perk.kdmg : att.perk.pdmg) * def.perk.armor;
+    if (this.rule === 'kicksOnly' && att.isPlayer && A.kind !== 'kick') { dmg *= .2; stun *= .3; }
     def.hp -= dmg; def.stun += stun; def.hitT = A.heavy ? .42 : A.snap ? .32 : .22; def.flash = .08;
     def.hitPose = A.hitPose || 'recoil'; def.caughtT = 0;
     def.x -= att.facing * (A.heavy ? 9 : A.snap ? 6 : 3);
@@ -2632,6 +2652,11 @@ class FightScene {
   updGround(dt) {
     const g = this.ground; g.t += dt; g.idle += dt;
     const { top, bot } = g;
+    const aiF = top.ai ? top : bot.ai ? bot : null;
+    if (aiF && aiF.free && !this.cfg.scout) {
+      const rate = aiF === top ? (g.pos >= 1 && aiF.opp.hp < 60 ? .22 + (g.pos === 2 ? .12 : 0) : 0) : (aiF.opp.hp < 40 ? .05 : 0);
+      if (rate && Math.random() < rate * dt * [.5, 1, 1.4][this.diffIdx]) { this.trySub(aiF); if (this.phase === 'sub') return; }
+    }
     g.top.r.ctrl += dt;
     // positions
     const dir = top.x < bot.x ? 1 : -1; // top's side relative to bottom
@@ -2649,6 +2674,7 @@ class FightScene {
       const other = f === top ? bot : top;
       if (a.type === 'pound') {
         let dmg = ACT.pound.dmg * (1 + g.pos * .35) * (1 + f.stats.str * .04) * (f.isPlayer ? this.D.pdmg : this.D.odmg) * DMG_SCALE;
+        dmg *= f.perk.pdmg * bot.perk.armor; if (this.rule === 'kicksOnly' && f.isPlayer) dmg *= .2;
         if (bot.guarding) { dmg *= .25; Audio_.sfx('block'); bot.r.blocked++; g.streak = 0; }
         else { Audio_.sfx('jab'); this.spark(bot, '#fff', 4); g.streak++; f.r.landed++; f.r.dmg += dmg; bot.r.absorbed += dmg; bot.stun += ACT.pound.stun * STUN_SCALE; bot.flash = .06; }
         bot.hp -= dmg; g.idle = 0;
@@ -2660,7 +2686,7 @@ class FightScene {
         if (!blocked && g.pos < 2) { g.pos++; g.idle = 0; this.floatText(bot, g.pos === 2 ? 'MOUNT' : 'SIDE', '#e8b923'); Audio_.sfx('step'); if (g.pos === 2) top.fin.mounted = true; }
         else this.floatText(bot, 'HELD', '#c9d6e6');
       }
-      if (a.type === 'punchup') { if (!top.guarding) { const dmg = ACT.punchup.dmg * DMG_SCALE; top.hp -= dmg; f.r.landed++; f.r.dmg += dmg; Audio_.sfx('jab', .5); g.streak = 0; } else Audio_.sfx('block'); }
+      if (a.type === 'punchup') { if (!top.guarding) { const dmg = ACT.punchup.dmg * DMG_SCALE * f.perk.pdmg * top.perk.armor; top.hp -= dmg; f.r.landed++; f.r.dmg += dmg; Audio_.sfx('jab', .5); g.streak = 0; } else Audio_.sfx('block'); }
       if (a.type === 'kickoff') { g.standP += top.guarding ? 14 : 34; g.streak = 0; Audio_.sfx('step'); if (g.pos > 0 && !top.guarding && Math.random() < .5) { g.pos--; this.floatText(bot, 'SPACE', '#9fd3ff'); } }
       if (a.type === 'sweep') {
         const open = top.act && top.act.ph === 'rc' || (!top.guarding && Math.random() < .32 + bot.stats.wres * .05 - top.stats.wres * .03);
@@ -2683,7 +2709,7 @@ class FightScene {
   }
   // ------------------------------------------------------------ knockdowns / stoppages
   knockdown(f, ko) {
-    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.flash = 0; // no white silhouette - just the fighter, out cold f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
+    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.flash = 0; f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null; // no white silhouette - just the fighter, out cold
     f.getUp = 0; f.downT = 0;
     if (this.ground) { this.ground = null; f.opp.state = 'idle'; }
     Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2);
@@ -2720,6 +2746,7 @@ class FightScene {
     if (this.count >= 10) this.stoppage(f.opp, f, 'KO');
   }
   stoppage(w, l, method) {
+    if (this.recStop < 0) this.recStop = this.rec.length;
     l.state = 'down'; l.act = null; this.ground = null; w.state = 'idle'; w.act = null;
     this.ref.tx = l.x; this.ref.wave = 2.5;
     this.phase = 'over'; this.phaseT = 0;
@@ -2767,7 +2794,7 @@ class FightScene {
   }
   nextRound() {
     this.round++; this.clock = this.roundLen;
-    for (const f of [this.p, this.o]) { f.st = Math.min(100, f.st + 45); f.hp = Math.min(100, f.hp + 6); f.stun = 0; f.newRound(); }
+    for (const f of [this.p, this.o]) { f.st = Math.min(100, f.st + 45); f.hp = Math.min(100, f.hp + 6 + f.perk.heal); f.stun = 0; f.newRound(); }
     this.p.x = WORLD_W / 2 - 46; this.o.x = WORLD_W / 2 + 46;
     this.startReady();
   }
@@ -2800,17 +2827,77 @@ class FightScene {
     if (this.cfg.scout) { this.finish({ win, method }); return; }
     this.finish({ win, method, round: this.rounds, decision: true, cards: this.cards, totals: tot, close });
   }
+  // ------------------------------------------------------------ submissions: tap race
+  trySub(f) {
+    const g = this.ground; if (!g || this.phase !== 'fight' || !f.free) return;
+    const top = g.top === f;
+    if (top && g.pos < 1) { if (f.isPlayer) this.floatText(f.opp, 'GET SIDE OR MOUNT FIRST', '#c9d6e6'); return; }
+    if (f.st < 20) { if (f.isPlayer) this.floatText(f, 'TOO TIRED', '#ff9a8a'); return; }
+    const kinds = top ? (g.pos === 2 ? ['ARMBAR', 'AMERICANA'] : ['KIMURA', 'ARM TRIANGLE']) : ['TRIANGLE', 'GUILLOTINE'];
+    f.st -= 15; f.act = null; f.opp.act = null; f.opp.guarding = false;
+    this.sub = { att: f, def: f.opp, prog: top ? 38 : 28, t: 0, kind: kinds[Math.random() * kinds.length | 0], top, shake: 0, taps: 0 };
+    this.phase = 'sub'; this.phaseT = 0; this.ctrl.buffer = null;
+    Audio_.sfx('sting'); this.floatText(f.opp, this.sub.kind + '!', '#ffe27a');
+    this.log.push({ r: this.round, who: f.side, ev: 'sub' });
+    if (!f.isPlayer) this.cornerShout('Hands! Fight the hands - tap tap tap!', 'angry', 2.5);
+  }
+  subTap() { const s = this.sub; if (!s) return; s.taps++; s.prog += s.att.isPlayer ? 6.5 : -7; s.shake = .1; Audio_.sfx('step', .4); }
+  updSub(dt) {
+    const s = this.sub, a = s.att, d = s.def, g = this.ground; s.t += dt; s.shake = Math.max(0, s.shake - dt);
+    this.clock -= dt;
+    if (this.clock <= 0) { this.clock = 0; this.sub = null; this.phase = 'fight'; this.floatText(d, 'SAVED BY THE BELL', '#9fd3ff'); this.endRound(); return; }
+    const skill = (a.stats.wres - d.stats.wres) * 1.5, pos = g && g.pos === 2 ? 5 : 0;
+    if (a.isPlayer) s.prog -= dt * Math.max(6, (14 + d.hp * .14 + d.st * .04 - skill - pos - (s.top ? 3 : 0)) * [.7, 1, 1.15][this.diffIdx]);
+    else s.prog += dt * Math.max(8, 9 + (100 - d.hp) * .28 + skill + pos) * [.7, 1, 1.25][this.diffIdx];
+    if (s.prog >= 100) {
+      this.sub = null; this.floatText(d, 'TAP!', '#ff6a6a'); Audio_.sfx('ko'); a.fin.subs = (a.fin.subs || 0) + 1;
+      this.stoppage(a, d, 'SUBMISSION'); return;
+    }
+    if (s.prog <= 0 || s.t > 7) {
+      this.sub = null; this.phase = 'fight'; a.st = Math.max(0, a.st - 12);
+      this.floatText(d, 'ESCAPED', '#9fd3ff'); Audio_.sfx('whiff');
+      if (this.ground) this.endGround('stand');
+    }
+  }
+  drawSub(ctx) {
+    const s = this.sub; if (!s) return;
+    const W = G.W, bw = Math.min(200, W - 80), x = W / 2 - bw / 2, y = 46, mine = s.att.isPlayer;
+    UI.panel(ctx, x - 4, y - 14, bw + 8, 34, '#1a1020', mine ? '#e8b923' : '#c23b3b');
+    Font.draw(ctx, (mine ? 'YOUR ' : 'THEIR ') + s.kind, W / 2, y - 11, mine ? '#ffe27a' : '#ff8a7a', { align: 'center' });
+    Gfx.rect(ctx, x, y, bw, 8, '#05060a'); Gfx.rect(ctx, x, y, Math.round(bw * clamp(s.prog, 0, 100) / 100), 8, mine ? '#e8b923' : '#c23b3b');
+    Gfx.rect(ctx, x + bw - 2, y - 2, 2, 12, '#f4efe1');
+    if (Math.sin(G.t * 16) > -.3) Font.draw(ctx, mine ? 'TAP FAST TO LOCK IT IN!' : 'TAP FAST TO ESCAPE!', W / 2, y + 11, '#f4efe1', { align: 'center', outline: OUTL });
+  }
+  drawTaunt(ctx) {
+    const tt = this.cfg.taunt; if (!tt) return;
+    const show = this.phase === 'intro' || this.phase === 'ready' || (this.phase === 'fight' && this.round === 1 && this.roundLen - this.clock < 2.5);
+    if (!show) return;
+    const W = G.W, w = Math.min(200, W - 150), lines = Font.wrap('"' + tt + '"', w - 10), h = 14 + lines.length * 9, x = W / 2 - w / 2, y = 46;
+    UI.panel(ctx, x, y, w, h, '#1a1016', '#c23b3b');
+    Font.draw(ctx, (this.o.look.name || '').toUpperCase() + (this.cfg.rematch ? '  -  REMATCH' : ''), x + 6, y + 3, '#ff8a7a');
+    lines.forEach((l, i) => Font.draw(ctx, l, x + 6, y + 12 + i * 9, '#f4efe1'));
+  }
+  // ------------------------------------------------------------ replay recording (last few seconds, for the KO replay)
+  recFrame() {
+    if (!['fight', 'knockdown', 'over', 'finTiming', 'sub'].includes(this.phase)) return;
+    if (this.recStop >= 0 && this.rec.length - this.recStop > 80) return;
+    const sn = f => ({ x: f.x, dy: f.dy || 0, pose: Object.assign({}, f.pose), face: f.drawFace || f.facing, rot: f.rot || 0, state: f.state, hp: f.hp, tired: f.tired, hitT: f.hitT });
+    this.rec.push({ cam: this.camX, p: sn(this.p), o: sn(this.o), rx: this.ref.x, parts: this.parts.slice(-60).map(q => [q.x, q.y, q.c, q.s || 1]), slow: this.timeScale < 1 });
+    if (this.recStop < 0 && this.rec.length > 300) this.rec.shift();
+  }
   finish(res) {
     if (this.done) return; this.done = true;
     res.explain = res.win ? this.explainWin(res) : this.explainLoss(res);
     res.stats = { landed: this.p.rs.reduce((s, r) => s + r.landed, 0), oLanded: this.o.rs.reduce((s, r) => s + r.landed, 0), counters: this.p.fin.counters, tds: this.p.fin.tds };
-    res.rival = this.cfg.rival; res.oppName = this.o.name;
+    res.rival = this.cfg.rival; res.oppName = this.o.name; res.rematch = !!this.cfg.rematch;
     res.time = res.time || (this.roundLen - this.clock);
     if (this.cfg.scout) { this.cfg.onEnd && this.cfg.onEnd(res); return; }
+    if ((res.method === 'KO' || res.method === 'TKO') && !this.sigK && this.recStop > 20 && !Settings.data.reducedMotion) return G.go(new ReplayScene(this, res));
     G.go(new ResultScene(this, res));
   }
   explainLoss(res) {
     if (res.forfeit) return 'You walked away from this one.';
+    if (res.method === 'SUBMISSION') return 'They caught you on the ground. Tap fast to escape, and Kick off your back to stand up.';
     const all = this.p.rs, last = all[all.length - 1] || this.p.r;
     const oKdHeavy = this.log.filter(e => e.ev === 'kd' && e.who === 1);
     const read = this.log.find(e => e.ev === 'read');
@@ -2832,6 +2919,7 @@ class FightScene {
     return `They out-landed you ${b} to ${a}; more guard-and-counter would have flipped it.`;
   }
   explainWin(res) {
+    if (res.method === 'SUBMISSION') return 'Tapped them out. On the ground, it was your fight.';
     if (res.finisher) return 'You built that finish one piece at a time.';
     const p = this.p.rs.reduce((s, r) => ({ c: s.c + r.counters, k: s.k + r.kicksLanded, t: s.t + r.tds, l: s.l + r.landed }), { c: 0, k: 0, t: 0, l: 0 });
     if (p.c >= 3) return `${p.c} clean counters. They kept walking into it.`;
@@ -3166,6 +3254,7 @@ class FightScene {
       const mx = (this.p.x + this.o.x) / 2 - cam, my = st === 'grapple' ? FLOOR_Y - 10 : FLOOR_Y - 40;
       zx = mx; zy = my;
     }
+    if (this.phase === 'sub' && this.sub) { const a = this.sub.att; zoom = 1.5; zx = (a.x + a.opp.x) / 2 - cam; zy = FLOOR_Y - 14; }
     if (this.phase === 'sig') {
       const T = this.sigT, K = this.sigK;
       zoom = K === 'ferry' ? 1.45 : K === 'breakwater' ? 1.55 : 1.3;
@@ -3181,6 +3270,8 @@ class FightScene {
     } else this.drawWorld(ctx, cam);
     this.drawFinisherFX(ctx);
     this.drawHUD(ctx);
+    if (this.phase === 'sub') this.drawSub(ctx);
+    this.drawTaunt(ctx);
   }
   drawWorld(ctx, cam) {
     BG.venue(ctx, cam, G.t, this.venue, WORLD_W);
@@ -3349,7 +3440,7 @@ class FightScene {
       kick: g ? (top ? '-' : 'KICK OFF') : (f.charging && f.charging.b === 'kick' && f.charging.t > .22 ? 'HEAVY' : 'KICK'),
       guard: g ? (top ? 'BASE' : 'COVER') : 'GUARD',
       grapple: this.grappleLabel(f),
-      elbow: 'ELBOW',
+      elbow: g ? 'SUBMIT' : 'ELBOW',
     };
     const finB = this.sigReady ? SIGS[this.sigReady].btn : this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
     if (finB) lab[finB] = 'FINISH';
@@ -3804,7 +3895,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.12';
+const GAME_VER = '1.13';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -3859,6 +3950,8 @@ class TitleScene {
       G.go(new TrainScene({ n: Math.max(1, Math.min(5, S.career.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } }));
     }]);
     if (Ladder.open()) items.push(['THE LADDER ★', () => G.go(new LadderScene())]);
+    items.push([Daily.done() ? 'DAILY CHALLENGE' : 'DAILY CHALLENGE !', () => G.go(new DailyScene())]);
+    items.push(['MY GYM $', () => G.go(new GymScene())]);
     items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
     items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
@@ -3866,8 +3959,8 @@ class TitleScene {
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
     Font.draw(ctx, 'v' + GAME_VER, G.W - 4 - G.safe.r, G.H - 10 - G.safe.b, '#4a5070', { align: 'right' });
     if (items.length > 7) { // two columns so the logo keeps its room
-      const bw = 116, bh = 16, gap = 4, cx = G.W / 2, rows = Math.ceil(items.length / 2), y0 = 64 + G.safe.t;
-      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : l.startsWith('THE LADDER') ? '#3a1e2a' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
+      const rows = Math.ceil(items.length / 2), bw = 116, bh = rows > 5 ? 14 : 16, gap = rows > 5 ? 3 : 4, cx = G.W / 2, y0 = (rows > 5 ? 60 : 64) + G.safe.t;
+      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : l.startsWith('THE LADDER') ? '#3a1e2a' : l.startsWith('DAILY') ? '#2a2410' : l.startsWith('MY GYM') ? '#1d3326' : '#1e2438', hi: '#f2c14e', sel: i === 0, text: l.endsWith('!') && Math.sin(G.t * 4) > 0 ? '#ffe27a' : undefined })) fn(); });
       if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, y0 + rows * (bh + gap) + 2, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
       return;
     }
@@ -3932,6 +4025,7 @@ class QuickFightScene {
       ctx.drawImage(Portrait.get(R.cast, c.look, sel ? 'amused' : 'neutral'), 2, 0, 36, 40, x + 8, y0 + 3, 36, 40);
       Font.draw(ctx, c.look.name.split(' ')[0].toUpperCase(), x + cw / 2, y0 + 45, sel ? '#f2c14e' : '#f4efe1', { align: 'center' });
       Font.draw(ctx, STYLES[R.style].n.split(' ')[0], x + cw / 2, y0 + 54, '#8a90a8', { align: 'center' });
+      if (Rematch.get(id)) { Gfx.rect(ctx, x + 4, y0 + 34, cw - 8, 8, '#7a2a14'); Font.draw(ctx, 'REMATCH', x + cw / 2, y0 + 35, '#ffd2a0', { align: 'center' }); }
       if (UI.clicked(x, y0, cw, 64)) { Q.rival = id; Audio_.sfx('ui'); }
     });
     const R = RIVALS[Q.rival], c = CAST[R.cast];
@@ -3942,11 +4036,14 @@ class QuickFightScene {
     Font.draw(ctx, 'YOUR STYLE', 40 + s.l, y1 + 26, '#8a90a8');
     const sk = Object.keys(STYLES);
     sk.forEach((k, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1 + 21, 54, 17, STYLES[k].n.split(' ')[0].toUpperCase(), { sel: Q.style === k })) { Q.style = k; Game.saveAll(); } });
-    Font.draw(ctx, STYLES[Q.style].desc, G.W / 2, y1 + 43, '#6a7090', { align: 'center' });
-    if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) QuickFightScene.start();
+    const lk = Q.map && !Game.mapOpen(Q.map);
+    Font.draw(ctx, lk ? 'THAT MAP IS LOCKED - BUY IT IN MY GYM FOR $' + MAP_PRICES[Q.map] : STYLES[Q.style].desc, G.W / 2, Math.min(y1 + 42, G.H - 40 - s.b), lk ? '#ff9a8a' : '#6a7090', { align: 'center' });
+    if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) { if (!Game.mapOpen(Q.map || 'auto')) { Audio_.sfx('bad'); G.toast('That map is locked. Buy it in MY GYM, or pick another.', 3); } else QuickFightScene.start(); }
     Q.map = Q.map || 'auto'; Q.sky = Q.sky || 'random';
     const mi = Math.max(0, QUICK_MAPS.findIndex(m => m[0] === Q.map)), si = Math.max(0, QUICK_SKY.findIndex(m => m[0] === Q.sky));
-    if (UI.btn(ctx, 106 + s.l, G.H - 28 - s.b, 82, 22, 'MAP: ' + QUICK_MAPS[mi][1], { color: '#1d3326' })) { Q.map = QUICK_MAPS[(mi + 1) % QUICK_MAPS.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+    const lockedMap = !Game.mapOpen(Q.map);
+    if (UI.btn(ctx, 106 + s.l, G.H - 28 - s.b, 82, 22, (lockedMap ? 'LOCK: ' : 'MAP: ') + QUICK_MAPS[mi][1], { color: lockedMap ? '#3a2a2a' : '#1d3326' })) { Q.map = QUICK_MAPS[(mi + 1) % QUICK_MAPS.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+
     if (UI.btn(ctx, 192 + s.l, G.H - 28 - s.b, 50, 22, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
     if (UI.btn(ctx, 10 + s.l, G.H - 28 - s.b, 90, 22, 'WARDROBE')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
     if (UI.back(ctx)) G.go(new TitleScene());
@@ -3955,8 +4052,8 @@ class QuickFightScene {
     const Q = Game.S.quick;
     const look = Object.assign({}, Game.look(), { style: Q.style });
     if (!Q.sky || Q.sky === 'random') BG.rollWeather(); else BG.weather = Q.sky;
-    G.go(new FightScene({ mode: 'quick', rival: Q.rival, venue: Q.map && Q.map !== 'auto' ? Q.map : undefined, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
-      onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }));
+    G.go(new FightScene(Rematch.apply({ mode: 'quick', rival: Q.rival, venue: Q.map && Q.map !== 'auto' ? Q.map : undefined, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
+      onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }, Q.rival)));
   }
 }
 
@@ -3974,7 +4071,7 @@ class ResultScene {
     const W = G.W, H = G.H, T = this.t, R = this.rv, r = this.res, f = this.f;
     const once = (k, at, fn) => { if (T >= at && !R.ev[k]) { R.ev[k] = 1; fn(); } };
     const name = (r.method === 'DRAW' ? 'DRAW' : (r.win ? f.p.look.name : f.o.look.name).toUpperCase() + ' WINS'), col = r.method === 'DRAW' ? '#f4efe1' : r.win ? '#ffe27a' : '#ff8a7a';
-    const sub = { KO: 'BY KNOCKOUT', TKO: 'REFEREE STOPPAGE', UD: 'UNANIMOUS DECISION', SD: 'SPLIT DECISION', MD: 'MAJORITY DECISION', FINISH: r.finName, FORFEIT: 'BY FORFEIT' }[r.method] || '';
+    const sub = { KO: 'BY KNOCKOUT', TKO: 'REFEREE STOPPAGE', UD: 'UNANIMOUS DECISION', SD: 'SPLIT DECISION', MD: 'MAJORITY DECISION', FINISH: r.finName, FORFEIT: 'BY FORFEIT', SUBMISSION: 'BY SUBMISSION' }[r.method] || '';
     const out = T > R.len - .4 ? 1 - (T - (R.len - .4)) / .4 : 1;
     ctx.globalAlpha = .5 * out; Gfx.rect(ctx, 0, 0, W, H, '#05060a'); ctx.globalAlpha = out;
     const burst = (x, y, n, cols, sp = 90) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(sp * .4, sp); R.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rnd(.5, 1.1), c: pick(cols) }); } };
@@ -4039,7 +4136,7 @@ class ResultScene {
     }
     const tx = 150 + s.l, tw = W - tx - 10 - s.r;
     Font.draw(ctx, r.win ? 'VICTORY' : r.method === 'DRAW' ? 'DRAW' : 'DEFEAT', tx, 10 + s.t, r.win ? '#f2c14e' : '#ff8a7a', { scale: 2, outline: OUTL });
-    const mname = { KO: 'Knockout', TKO: 'Referee stoppage', UD: 'Unanimous decision', SD: 'Split decision', MD: 'Majority decision', DRAW: 'Draw', FINISH: r.finName, FORFEIT: 'Forfeit' }[r.method] || r.method;
+    const mname = { KO: 'Knockout', TKO: 'Referee stoppage', UD: 'Unanimous decision', SD: 'Split decision', MD: 'Majority decision', DRAW: 'Draw', FINISH: r.finName, FORFEIT: 'Forfeit', SUBMISSION: 'Submission' }[r.method] || r.method;
     const when = r.decision || r.method === 'FORFEIT' ? '' : `  -  R${r.round} ${Math.floor((r.time || 0) / 60)}:${String(Math.floor((r.time || 0) % 60)).padStart(2, '0')}`;
     Font.draw(ctx, mname + when, tx, 30 + s.t, '#f4efe1');
     let y = 44 + s.t;
@@ -4163,7 +4260,7 @@ class WardrobeScene {
       y += 21;
     }
     if (this.msg) { Font.wrap(this.msg, tw).forEach((l, i) => Font.draw(ctx, l, tx + 2, G.H - 44 - s.b + i * 9, '#ff9a8a')); }
-    if (this.tab === 'GEAR' || this.tab === 'WALKOUT') Font.draw(ctx, 'Cosmetics never change fight stats.', tx + 2, G.H - 52 - s.b, '#6a7090');
+    if (this.tab === 'GEAR' || this.tab === 'WALKOUT') Font.draw(ctx, 'Looks only. Gear with bonuses is in MY GYM.', tx + 2, G.H - 52 - s.b, '#6a7090');
     if (this.mode === 'create') { if (UI.btn(ctx, W - 100 - s.r, G.H - 26 - s.b, 92, 20, 'DONE ▶', { color: '#3a2e18' })) this.leave(); }
     else if (UI.back(ctx)) this.leave();
     if (this.mode === 'create' && UI.backPressed) this.leave();
@@ -4696,7 +4793,8 @@ class TrainScene {
   quickTrain(k) { // one tap: train it, +1, done
     const c = Game.c();
     this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
-    c.stats[k] = Math.min(5, c.stats[k] + 1); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
+    this.gain = Math.random() < .12 * Game.coachLv('ada') ? 2 : 1; // a well-paid Ada squeezes out extra
+    c.stats[k] = Math.min(STAT_CAP, c.stats[k] + this.gain); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
     Audio_.sfx('chime');
     this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[k]);
   }
@@ -4721,13 +4819,19 @@ class TrainScene {
     if (!this.focus) {
       ctx.fillStyle = 'rgba(5,6,10,.75)'; ctx.fillRect(0, 0, W, G.H);
       UI.title(ctx, 'TRAINING - TAP ONE TO TRAIN IT (+1)');
-      const opts = [['str', 'STRIKING', 'Harder punches. Suits counter and pressure styles.'], ['kick', 'KICKING', 'Harder, cheaper kicks. Suits long kickers.'], ['wres', 'WRESTLING', 'Better takedowns, sweeps and ground control.'], ['cardio', 'CARDIO', 'Faster stamina recovery for every style.']];
+      Font.draw(ctx, '$' + c.money, W - 8 - s.r, 8 + s.t, '#9fffb0', { align: 'right' });
+      const opts = [['str', 'STRIKING', 'Harder punches.'], ['kick', 'KICKING', 'Harder, cheaper kicks.'], ['wres', 'WRESTLING', 'Takedowns, sweeps, submissions.'], ['cardio', 'CARDIO', 'Faster stamina recovery.']];
       opts.forEach(([k, n, d], i) => {
-        const y = 28 + i * 30, lvl = c.stats[k];
-        if (UI.btn(ctx, 30 + s.l, y, 110, 24, n, { disabled: lvl >= 5 })) this.quickTrain(k);
-        for (let j = 0; j < 5; j++) Gfx.rect(ctx, 150 + s.l + j * 8, y + 8, 6, 8, j < lvl ? '#f2c14e' : '#2a3350');
-        Font.draw(ctx, d, 200 + s.l, y + 9, '#c9c2b2');
+        const y = 26 + i * 30, lvl = c.stats[k], full = lvl >= STAT_CAP, cost = 40 + 30 * lvl;
+        if (UI.btn(ctx, 24 + s.l, y, 96, 24, full ? n + ' MAX' : n, { disabled: full })) this.quickTrain(k);
+        for (let j = 0; j < STAT_CAP; j++) Gfx.rect(ctx, 126 + s.l + j * 6, y + 2, 5, 8, j < lvl ? (j >= 5 ? '#ff9a4a' : '#f2c14e') : '#2a3350');
+        Font.draw(ctx, d, 126 + s.l, y + 14, '#c9c2b2');
+        // pro session: costs money, +2, never uses up a day of the week
+        if (UI.btn(ctx, W - 84 - s.r, y, 72, 24, full ? 'PRO' : 'PRO $' + cost, { disabled: full, color: '#3a2e18' })) {
+          if (Game.spend(cost)) { this.focus = k; this.quick = true; this.pro = true; this.done = true; this.hits = 6; this.gain = Math.min(2, STAT_CAP - lvl); this.anim = 0; c.stats[k] = Math.min(STAT_CAP, lvl + 2); Audio_.sfx('chime'); Game.saveAll(); }
+        }
       });
+      Font.draw(ctx, 'PRO = paid private session: +2 and it does not use up your day.', W / 2, 146, '#8a90a8', { align: 'center' });
       if (UI.back(ctx, this.hub.menu ? 'BACK' : 'CANCEL')) this.leave();
       return;
     }
@@ -4744,8 +4848,9 @@ class TrainScene {
       const up = this.gain > 0;
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
-      Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
-      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      Font.draw(ctx, this.pro ? 'Ada: "Private session. Worth every dollar."' : this.quick && this.gain > 1 ? 'Ada: "Extra rounds today. You earned it."' : this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
+      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu || this.pro ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu || this.pro) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      if (this.pro && !this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, 'BACK TO WEEK')) this.leave();
       if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, this.hub.toLadder ? 'BACK TO LADDER' : 'MAIN MENU')) this.leave();
       return;
     }
@@ -4757,7 +4862,7 @@ class TrainScene {
         this.done = true;
         const c = Game.c();
         this.gain = this.hits >= 5 ? 2 : this.hits >= 2 ? 1 : 0;
-        c.stats[this.focus] = Math.min(5, c.stats[this.focus] + this.gain);
+        c.stats[this.focus] = Math.min(STAT_CAP, c.stats[this.focus] + this.gain);
         if (this.hits === 6) Game.rel('ada', 1);
         this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[this.focus]);
       }
@@ -4940,34 +5045,40 @@ class LadderScene {
     const lx = 12 + s.l, top = Math.max(1, Math.min(n - 4, 1000));
     for (let i = 0; i < 10; i++) {
       const k = top + i, y = 34 + i * 13, cur = k === n, done = k < n;
-      const boss = k % 5 === 0;
-      Gfx.rect(ctx, lx, y, 118, 11, cur ? (boss ? '#6a1a14' : '#5a3a14') : done ? '#1d3326' : boss ? '#2a1016' : '#141826');
-      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + (boss ? 'BOSS' : Ladder.rung(k).name), lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : boss ? '#ff6a5a' : '#6a7090');
+      const boss = k % 5 === 0, fin = k === Ladder.FINAL;
+      Gfx.rect(ctx, lx, y, 118, 11, cur ? (boss ? '#6a1a14' : '#5a3a14') : done ? '#1d3326' : fin ? '#1a1030' : boss ? '#2a1016' : '#141826');
+      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + (fin ? (n >= k ? 'FINAL BOSS' : '???') : boss ? 'BOSS' : Ladder.rung(k).name), lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : fin ? '#c08aff' : boss ? '#ff6a5a' : '#6a7090');
     }
     // opponent card
     const px = 146 + s.l, pw = W - px - 10 - s.r;
     Gfx.rect(ctx, px - 1, 33, pw + 2, 132, '#3b4466'); Gfx.rect(ctx, px, 34, pw, 130, '#10131e');
-    ctx.drawImage(Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
+    ctx.drawImage(info.final ? Portrait.get('player', info.look, 'angry') : Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
+    const rm = !info.final && Rematch.get(info.r); if (rm) { Gfx.rect(ctx, px + 6, 86, 36, 9, '#5a2a14'); Font.draw(ctx, 'REMATCH', px + 24, 87, '#ffd2a0', { align: 'center' }); }
     if (info.boss) { Gfx.rect(ctx, px + 6, 76, 36, 9, '#8a1a14'); Font.draw(ctx, 'BOSS', px + 24, 77, '#ffe27a', { align: 'center' }); }
     Font.draw(ctx, 'RUNG ' + n + '  -  ' + (info.boss ? info.boss : info.name.toUpperCase()), px + 50, 42, info.boss ? '#ff6a5a' : '#ffe27a');
     Font.draw(ctx, info.look ? info.look.name + ' "' + info.look.nick + '"' : C.name, px + 50, 54, '#f4efe1');
-    Font.draw(ctx, STYLES[info.R.style].n + '   ' + info.rounds + ' rounds   pays $' + info.pay, px + 50, 66, '#8a90a8');
+    Font.draw(ctx, STYLES[info.R.style].n.split(' ')[0] + '  ' + info.rounds + ' rds  $' + info.pay, px + 50, 66, '#8a90a8');
     [['STR', 'str'], ['KICK', 'kick'], ['WRES', 'wres'], ['CARDIO', 'cardio']].forEach(([lab, k], i) => {
       const y = 92 + i * 11; Font.draw(ctx, lab, px + 8, y, '#c9c2b2');
       Font.draw(ctx, String(info.stats[k]), px + 54, y, '#ff9a8a', { align: 'center' });
       Font.draw(ctx, String(c.stats[k]), px + 80, y, '#9fd3ff', { align: 'center' });
     });
     Font.draw(ctx, 'THEM', px + 54, 81, '#ff9a8a', { align: 'center' }); Font.draw(ctx, 'YOU', px + 80, 81, '#9fd3ff', { align: 'center' });
-    Font.wrap('Smarter, faster and hitting harder than in the story. Train up from the menu between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
-    if (UI.btn(ctx, px + pw - 96, 140, 88, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
-      Story.fight({ rival: info.r, venue: info.venue, rounds: info.rounds, label: 'Ladder ' + n, exhibition: true, cornerName: info.r === 'bossSoap' ? 'ada' : 'soap', oStats: info.stats, dOver: info.dOver, oppLook: info.look, boss: info.boss, after: res => {
-        const L2 = Ladder.data();
-        if (res.win) { c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1; G.toast('Rung ' + n + ' cleared! +$' + info.pay, 3.5); if (info.boss) G.toast('BOSS DOWN: ' + info.boss + '!  +$' + info.pay, 4); }
-        else G.toast('Rung ' + n + ' holds. Train and try again.', 3.5);
-        Game.saveAll(); G.go(new LadderScene());
-      } });
+    Font.wrap(info.final ? 'Nobody has ever beaten him. Nobody even knows where he trains.' : rm ? '"' + rm.taunt + '"' : 'Smarter, faster and hitting harder than in the story. Train up between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
+    const nb = Game.S.maxed ? 4 : 3, bw2 = Math.floor((pw - 8 - (nb - 1) * 4) / nb), bxx = i => px + 4 + i * (bw2 + 4);
+    if (Game.S.maxed && UI.btn(ctx, bxx(2), 140, bw2, 20, 'SKIP +5', { color: '#2a2a40' })) { L.rung += 5; Game.saveAll(); }
+    if (UI.btn(ctx, bxx(nb - 1), 140, bw2, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
+      Story.fight(Ladder.fightCfg(info, 'Ladder ' + n, res => Ladder.after(info, n, res)));
     }
-    if (UI.btn(ctx, px + 8, 140, 70, 20, 'TRAIN', { color: '#1d3326' })) G.go(new TrainScene({ n: 5, menu: true, toLadder: true, useSlot() { Game.saveAll(); } }));
+    // title belt: unlocked once you clear rung 10
+    const B = Ladder.belt();
+    if (L.best >= 10) {
+      const tf = Ladder.titleFight();
+      if (UI.btn(ctx, lx, 166 - 2, 118, 14, B.held ? 'DEFEND BELT ($' + tf.pay + ')' : 'TITLE SHOT ($' + tf.pay + ')', { color: B.held ? '#5a4a14' : '#3a1e2a' })) Story.fight(Ladder.fightCfg(tf, tf.name, res => Ladder.afterTitle(tf, res)));
+    } else Font.draw(ctx, 'Clear rung 10 for a title shot', lx + 59, 167, '#6a7090', { align: 'center' });
+    if (B.held) Font.draw(ctx, 'CHAMPION - ' + B.def + ' DEF', W - 8 - s.r, 6 + s.t, '#f2c14e', { align: 'right' });
+    if (UI.btn(ctx, bxx(1), 140, bw2, 20, 'GYM', { color: '#2a2440' })) G.go(new GymScene(() => G.go(new LadderScene())));
+    if (UI.btn(ctx, bxx(0), 140, bw2, 20, 'TRAIN', { color: '#1d3326' })) G.go(new TrainScene({ n: 5, menu: true, toLadder: true, useSlot() { Game.saveAll(); } }));
     if (UI.back(ctx)) G.go(new TitleScene());
   }
 }
@@ -5718,6 +5829,353 @@ const Town = {
     return list.map(o => Object.assign(o, { x: o.x }));
   },
 };
+
+// ==== 12b_extras.js ====
+// ---------------------------------------------------------------------------
+// v1.13: money that matters (My Gym: upgrades, trainers, gear, maps, trophies),
+// stat cap 10, daily challenge, title belt, final boss, rematches, KO replay.
+// ---------------------------------------------------------------------------
+const STAT_CAP = 10;
+// levels past 5 still help, just a little less each (keeps 10 strong but not broken)
+function effStat(v) { return v <= 5 ? v : 5 + (v - 5) * .7; }
+
+const GYM_UPS = [
+  { k: 'bag', n: 'HEAVY BAGS', d: '+5% punch damage per level', cost: [150, 400, 900] },
+  { k: 'pads', n: 'KICK PADS', d: '+5% kick damage per level', cost: [150, 400, 900] },
+  { k: 'mats', n: 'WRESTLING MATS', d: 'Better takedowns, sweeps and subs', cost: [150, 400, 900] },
+  { k: 'bikes', n: 'AIR BIKES', d: '+6% stamina recovery per level', cost: [150, 400, 900] },
+  { k: 'ice', n: 'ICE BATHS', d: '+3 health back between rounds per level', cost: [200, 500, 1000] },
+];
+const TRAINERS = [
+  { k: 'ada', n: 'ADA - HEAD COACH', d: 'Chance that training gives +2', cost: [100, 250, 500, 900, 1500] },
+  { k: 'soap', n: 'SOAP - CUTMAN', d: '+2 health back between rounds per level', cost: [100, 250, 500, 900, 1500] },
+  { k: 'kit', n: 'KIT - SPARRING PARTNER', d: 'Take 3% less damage per level', cost: [100, 250, 500, 900, 1500] },
+  { k: 'june', n: 'JUNE - FOOD AND REST', d: '+4% stamina recovery per level', cost: [100, 250, 500, 900, 1500] },
+];
+const PRO_GEAR = [
+  { k: 'gloves', n: 'WEIGHTED GLOVES', d: '+6% punch damage', price: 300 },
+  { k: 'shins', n: 'SHIN GUARDS', d: '+6% kick damage', price: 300 },
+  { k: 'grip', n: 'GRIP SHORTS', d: '+1 wrestling', price: 350 },
+  { k: 'guard', n: 'GOLD MOUTHGUARD', d: 'Take 6% less damage', price: 450 },
+  { k: 'towel', n: 'LUCKY TOWEL', d: '+4 health back between rounds', price: 250 },
+  { k: 'wraps', n: "CHAMPION'S WRAPS", d: '+5% damage on everything', price: 1200 },
+];
+const MAP_PRICES = { cliff: 200, ferry: 250, market: 250, garage: 200, forest: 300 };
+const TROPHIES = [
+  ['firstWin', 'FIRST WIN', 'Win any fight.'], ['ko', 'KNOCKOUT ARTIST', 'Win by knockout.'], ['sub', 'TAP ARTIST', 'Win by submission.'],
+  ['rematch', 'RUN IT BACK', 'Win a rematch.'], ['rung10', 'HALFWAY UP', 'Clear ladder rung 10.'], ['boss', 'BOSS SLAYER', 'Beat a ladder boss.'],
+  ['allBoss', 'ALL FOUR BOSSES', 'Clear ladder rung 20.'], ['ferryman', 'LAST BOAT HOME', 'Beat the secret final boss.'], ['belt', 'CHAMPION', 'Win the title belt.'],
+  ['defend5', 'FIVE DEFENSES', 'Defend the belt 5 times.'], ['daily', 'DAILY GRIND', 'Win a daily challenge.'], ['daily7', 'WEEK OF WAR', 'Win 7 daily challenges.'],
+  ['gymMax', 'DREAM GYM', 'Max every gym upgrade.'], ['team', 'PAID IN FULL', 'Max every trainer.'], ['rich', 'BIG MONEY', 'Have $10,000.'],
+];
+
+Object.assign(Game, {
+  spend(n) {
+    const c = this.c();
+    if (c.money < n) { Audio_.sfx('bad'); G.toast('Not enough money. Win fights to earn more.', 2.5); return false; }
+    c.money -= n; Audio_.sfx('coin'); this.checkRich(); this.saveAll(); return true;
+  },
+  gymLv(k) { return ((this.c().gym || {})[k]) || 0; },
+  coachLv(k) { return ((this.c().coach || {})[k]) || 0; },
+  hasGear(k) { return !!(this.S.gear || {})[k]; },
+  mapOpen(k) { return !MAP_PRICES[k] || !!(this.S.maps || {})[k] || !!this.S.maxed; },
+  // everything bought with money, rolled into fight bonuses
+  perks() {
+    const g = k => this.gymLv(k), t = k => this.coachLv(k), h = k => this.hasGear(k) ? 1 : 0;
+    const all = h('wraps') * .05;
+    return {
+      pdmg: 1 + .05 * g('bag') + .06 * h('gloves') + all,
+      kdmg: 1 + .05 * g('pads') + .06 * h('shins') + all,
+      wres: .5 * g('mats') + h('grip'),
+      regen: 1 + .06 * g('bikes') + .04 * t('june'),
+      heal: 3 * g('ice') + 2 * t('soap') + 4 * h('towel'),
+      armor: Math.max(.75, 1 - .03 * t('kit') - .06 * h('guard')),
+    };
+  },
+  trophy(id) {
+    const S = this.S; S.trophies = S.trophies || {};
+    if (S.trophies[id]) return;
+    S.trophies[id] = Date.now(); const T = TROPHIES.find(x => x[0] === id);
+    G.toast('TROPHY: ' + (T ? T[1] : id), 3.5); Audio_.sfx('chime'); this.saveAll();
+  },
+  checkRich() { if (this.S.career && this.S.career.money >= 10000) this.trophy('rich'); },
+  checkMaxes() {
+    if (GYM_UPS.every(u => this.gymLv(u.k) >= u.cost.length)) this.trophy('gymMax');
+    if (TRAINERS.every(u => this.coachLv(u.k) >= u.cost.length)) this.trophy('team');
+  },
+});
+// cheat code: everything to the top
+Game.maxCareer = function (c) {
+  if (!c) return;
+  c.stats = { str: STAT_CAP, kick: STAT_CAP, wres: STAT_CAP, cardio: STAT_CAP };
+  c.money = Math.max(c.money || 0, 999999);
+  c.gym = {}; GYM_UPS.forEach(u => c.gym[u.k] = u.cost.length);
+  c.coach = {}; TRAINERS.forEach(u => c.coach[u.k] = u.cost.length);
+};
+const _maxAll = Game.maxAll;
+Game.maxAll = function () {
+  const S = this.S;
+  S.gear = {}; PRO_GEAR.forEach(g => S.gear[g.k] = true);
+  S.maps = {}; Object.keys(MAP_PRICES).forEach(k => S.maps[k] = true);
+  _maxAll.call(this);
+};
+// every recorded fight feeds trophies + rematch memory
+const _record = Game.record;
+Game.record = function (res, label) {
+  _record.call(this, res, label);
+  if (!res.win) return;
+  const S = this.S; S.beaten = S.beaten || {};
+  const R = RIVALS[res.rival]; if (R) S.beaten[R.cast] = (S.beaten[R.cast] || 0) + 1;
+  this.trophy('firstWin');
+  if (res.method === 'KO' || res.method === 'TKO') this.trophy('ko');
+  if (res.method === 'SUBMISSION') this.trophy('sub');
+  if (res.rematch) this.trophy('rematch');
+  this.checkRich(); this.saveAll();
+};
+
+// ------------------------------------------------------------------ rematches: they remember you
+const TAUNTS = {
+  moreno: ['Lucky shot last time. Not tonight.', 'I watched the tape forty times. Forty.'],
+  kit: ["You got me once. I've been kicking a pole all month.", 'Rematch. Same gloves, new legs.'],
+  grady: ["Old man's still here. You won't be.", 'Third jab, remember? Tonight there is a fourth.'],
+  bram: ["The lighthouse doesn't fall twice.", 'I let you have that one. Did you know that?'],
+  sora: ['I let you up last time. That was a mistake.', 'Tonight the mat is mine.'],
+  jett: ['Zero losses. Except yours. Fixing that.', "Golden kid's back, and he's angry."],
+  victor: ['You cost me a lot of money. Now you pay.', 'Everybody has a price. Tonight is yours.'],
+  soap: ["Kid. I taught half the moves you've got. Not all of them.", 'One more round, for old times.'],
+  ada: ["You beat a memory. Let's see you do it twice.", "I don't lose to the same student twice."],
+};
+const Rematch = {
+  get(rival) {
+    const R = RIVALS[rival]; if (!R) return null;
+    const n = ((Game.S.beaten || {})[R.cast]) || 0; if (!n) return null;
+    const pool = TAUNTS[R.cast] || ['Remember me? I remember you.'];
+    return { n, taunt: pool[(n + (Date.now() / 86400000 | 0)) % pool.length] };
+  },
+  // they come back a little stronger and a lot angrier
+  apply(cfg, rival, baseStats) {
+    const rm = this.get(rival); if (!rm) return cfg;
+    const st = {}; const b = baseStats || RIVALS[rival].stats;
+    for (const k of ['str', 'kick', 'wres', 'cardio']) st[k] = (b[k] || 0) + Math.min(3, rm.n);
+    cfg.oStats = st; cfg.rematch = true; cfg.taunt = rm.taunt;
+    cfg.dOver = Object.assign({}, cfg.dOver || {}, { aggro: ((cfg.dOver && cfg.dOver.aggro) || 1) * 1.15 });
+    return cfg;
+  },
+};
+
+// ------------------------------------------------------------------ final boss + belt
+RIVALS.bossFerry = { cast: 'bram', style: 'pressure', habit: 'answerBack', stats: { str: 9, kick: 7, wres: 8, cardio: 9 }, venue: 'ferry', record: '99-0' };
+const FERRYMAN_LOOK = defaultLook({ name: 'The Ferryman', nick: 'Last Boat Home', skin: 1, build: 'heavy', hair: 'bald', facial: 'beard', gloves: 'stars', shortsPat: 'waves', waist: 'black', corner: 1, robe: 'slicker', style: 'pressure', victory: 'nod' });
+const _rung = Ladder.rung.bind(Ladder);
+Ladder.FINAL = 30;
+Ladder.rung = function (n) {
+  if (n === this.FINAL) return { r: 'bossFerry', R: RIVALS.bossFerry, stats: { str: 11, kick: 9, wres: 10, cardio: 11 }, boss: 'THE FERRYMAN', final: true, look: FERRYMAN_LOOK, name: 'FINAL BOSS', venue: 'ferry', rounds: 5, pay: 5000,
+    dOver: { react: .1, think: .07, habit: .2, aggro: 1.25, read: true, odmg: 2.1, pdmg: .7 } };
+  return _rung(n);
+};
+Ladder.belt = function () { const S = Game.S; S.belt = S.belt || { held: false, def: 0, won: 0 }; return S.belt; };
+Ladder.titleFight = function () {
+  const B = this.belt();
+  let n = 11 + B.def * 2; if (n % 5 === 0) n++;
+  const info = _rung(n);
+  info.name = B.held ? 'TITLE DEFENSE #' + (B.def + 1) : 'TITLE SHOT';
+  info.venue = B.held ? 'defense' : 'title'; info.rounds = 5; info.pay = 500 + 150 * B.def;
+  return info;
+};
+Ladder.after = function (info, n, res) {
+  const c = Game.c(), L2 = this.data();
+  if (res.win) {
+    c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1;
+    G.toast((info.boss ? 'BOSS DOWN: ' + info.boss : 'Rung ' + n + ' cleared!') + '  +$' + info.pay, 3.5);
+    if (info.boss) Game.trophy('boss');
+    if (n >= 10) Game.trophy('rung10');
+    if (n >= 20) Game.trophy('allBoss');
+    if (info.final) { Game.trophy('ferryman'); Game.unlock('defenseSet', 'Defense Night set'); }
+  } else G.toast('Rung ' + n + ' holds. Train and try again.', 3.5);
+  Game.checkRich(); Game.saveAll(); G.go(new LadderScene());
+};
+Ladder.afterTitle = function (info, res) {
+  const c = Game.c(), B = this.belt();
+  if (res.win) {
+    c.money += info.pay;
+    if (B.held) { B.def++; G.toast('BELT DEFENDED! (' + B.def + ')  +$' + info.pay, 4); if (B.def >= 5) Game.trophy('defend5'); }
+    else { B.held = true; B.won++; G.toast('NEW CHAMPION!  +$' + info.pay, 4); Game.trophy('belt'); }
+  } else if (B.held) { B.held = false; G.toast('You lost the belt. Win a title shot to take it back.', 4); }
+  else G.toast('No belt tonight. Train and take another shot.', 3.5);
+  Game.checkRich(); Game.saveAll(); G.go(new LadderScene());
+};
+Ladder.fightCfg = function (info, label, after) {
+  const cfg = { rival: info.r, venue: info.venue, rounds: info.rounds, label, exhibition: true, cornerName: info.r === 'bossSoap' ? 'ada' : 'soap', oStats: info.stats, dOver: info.dOver, oppLook: info.look, boss: info.boss, after };
+  if (info.final) cfg.taunt = 'Every fighter in Greyhaven rides my boat in the end. Climb aboard.';
+  else Rematch.apply(cfg, info.r, info.stats);
+  return cfg;
+};
+
+// ------------------------------------------------------------------ daily challenge
+const DAILY_RULES = [
+  { k: 'kicksOnly', n: 'KICKS ONLY', d: 'Your punches barely hurt today. Win with your legs.' },
+  { k: 'lowHp', n: 'HALF HEALTH', d: 'You start the fight with half your health.' },
+  { k: 'oneRound', n: 'ONE ROUND WAR', d: 'One 90 second round. Make it count.' },
+  { k: 'noGuard', n: 'NO GUARD', d: 'Your guard is off. Move, slip and hit first.' },
+  { k: 'giant', n: 'GIANT KILLER', d: 'They are boss-strong today. Hit and stay smart.' },
+];
+const Daily = {
+  key() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); },
+  data() { const S = Game.S; S.daily = S.daily || { last: null, streak: 0, total: 0, lastWin: null }; return S.daily; },
+  done() { return this.data().last === this.key(); },
+  today() {
+    const k = this.key(), r = seeded(+k.replace(/-/g, '') * 7919);
+    r(); r();
+    const pool = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett', 'kit2', 'jett2'];
+    const rival = pool[Math.floor(r() * pool.length)], rule = DAILY_RULES[Math.floor(r() * DAILY_RULES.length)];
+    const venue = Ladder.maps[Math.floor(r() * Ladder.maps.length)], sky = ['clear', 'rain', 'snow', 'fog', 'drizzle'][Math.floor(r() * 5)];
+    const D = this.data(), streak = D.lastWin && (Date.parse(k) - Date.parse(D.lastWin)) <= 86400000 * 1.5 ? D.streak : 0;
+    return { rival, rule, venue, sky, pay: Math.min(500, 250 + streak * 25), streak };
+  },
+  start() {
+    const T = this.today(), R = RIVALS[T.rival], st = {};
+    for (const k of ['str', 'kick', 'wres', 'cardio']) st[k] = R.stats[k] + (T.rule.k === 'giant' ? 4 : 2);
+    BG.weather = T.sky;
+    const cfg = { rival: T.rival, venue: T.venue, label: 'Daily ' + this.key(), exhibition: true, cornerName: 'soap', oStats: st, rule: T.rule.k,
+      dOver: T.rule.k === 'giant' ? { odmg: 1.35, aggro: 1.15 } : {}, rounds: T.rule.k === 'oneRound' ? 1 : 3, roundLen: T.rule.k === 'oneRound' ? 90 : undefined,
+      after: res => {
+        const D = this.data(); D.last = this.key();
+        if (res.win) { D.streak = T.streak + 1; D.total++; D.lastWin = this.key(); Game.c().money += T.pay; G.toast('DAILY CHALLENGE WON!  +$' + T.pay, 4); Game.trophy('daily'); if (D.total >= 7) Game.trophy('daily7'); }
+        else { D.streak = 0; G.toast('Daily challenge lost. New one tomorrow.', 3.5); }
+        Game.checkRich(); Game.saveAll(); G.go(new DailyScene());
+      } };
+    Rematch.apply(cfg, T.rival, st);
+    Story.fight(cfg);
+  },
+};
+class DailyScene {
+  enter() { Audio_.play('title'); }
+  draw(ctx) {
+    const W = G.W, s = G.safe, T = Daily.today(), R = RIVALS[T.rival], C = CAST[R.cast], done = Daily.done(), D = Daily.data();
+    ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, W, G.H);
+    UI.title(ctx, 'DAILY CHALLENGE  -  ' + Daily.key());
+    const x = 20 + s.l, w = W - 40 - s.l - s.r;
+    UI.panel(ctx, x, 26 + s.t, w, 118, '#141826', done ? '#3b4466' : '#e8b923');
+    ctx.drawImage(Portrait.get(R.cast, C.look, 'angry'), x + 8, 32 + s.t);
+    Font.draw(ctx, T.rule.n, x + 56, 34 + s.t, '#ffe27a', { scale: 2 });
+    Font.wrap(T.rule.d, w - 64).forEach((l, i) => Font.draw(ctx, l, x + 56, 52 + s.t + i * 9, '#f4efe1'));
+    Font.draw(ctx, 'VS ' + C.look.name.toUpperCase() + '  (' + STYLES[R.style].n + ')', x + 8, 82 + s.t, '#c9c2b2');
+    Font.draw(ctx, 'MAP: ' + ((VENUES[T.venue] || {}).n || T.venue.toUpperCase()) + '    WEATHER: ' + T.sky.toUpperCase(), x + 8, 94 + s.t, '#8a90a8');
+    Font.draw(ctx, 'REWARD: $' + T.pay + (T.streak ? '   (streak ' + T.streak + ' - bigger reward)' : ''), x + 8, 106 + s.t, '#9fffb0');
+    Font.draw(ctx, 'Won so far: ' + D.total + (Rematch.get(T.rival) ? '    They remember you. Rematch!' : ''), x + 8, 118 + s.t, '#8a90a8');
+    if (done) Font.draw(ctx, 'DONE FOR TODAY - A NEW ONE COMES TOMORROW', W / 2, 130 + s.t, '#e8b923', { align: 'center' });
+    else if (UI.btn(ctx, W - 120 - s.r, G.H - 30 - s.b, 104, 22, 'FIGHT ▶', { color: '#7a2a28' })) Daily.start();
+    if (UI.back(ctx)) G.go(new TitleScene());
+  }
+}
+
+// ------------------------------------------------------------------ My Gym: spend the money
+class GymScene {
+  constructor(back) { this.back = back || (() => G.go(new TitleScene())); this.tab = GymScene.tab || 'GYM'; }
+  enter() { Audio_.play('town'); Audio_.ambience(['rain']); Game.checkRich(); }
+  exit() { Audio_.ambience([]); }
+  row(ctx, y, name, desc, lv, max, btn, cost, onBuy, owned) {
+    const W = G.W, s = G.safe, x = 14 + s.l, w = W - 28 - s.l - s.r;
+    UI.panel(ctx, x, y, w, 21, '#141826', '#2a3350');
+    Font.draw(ctx, name, x + 5, y + 3, '#ffe27a'); Font.draw(ctx, desc, x + 5, y + 12, '#8a90a8');
+    if (max) for (let j = 0; j < max; j++) Gfx.rect(ctx, x + w - 128 + j * 7, y + 6, 5, 8, j < lv ? '#f2c14e' : '#2a3350');
+    const full = max ? lv >= max : owned;
+    if (UI.btn(ctx, x + w - 86, y + 2, 82, 17, full ? (max ? 'MAXED' : 'OWNED') : btn + ' $' + cost, { disabled: full, color: '#1d3326' })) onBuy();
+  }
+  draw(ctx) {
+    const W = G.W, s = G.safe, S = Game.S;
+    BG.gym(ctx, G.t, { bulb: 'lit', chapter: 5, ladder: false }); ctx.fillStyle = 'rgba(5,6,10,.86)'; ctx.fillRect(0, 0, W, G.H);
+    if (UI.back(ctx)) return this.back();
+    if (!S.career) {
+      UI.title(ctx, 'MY GYM');
+      Font.draw(ctx, 'Start a career first - money comes from your fights.', W / 2, 70, '#f4efe1', { align: 'center' });
+      if (UI.btn(ctx, W / 2 - 60, 90, 120, 20, 'START CAREER', { color: '#3a2e18' })) Story.newCareer();
+      return;
+    }
+    const c = Game.c(); c.gym = c.gym || {}; c.coach = c.coach || {}; S.gear = S.gear || {}; S.maps = S.maps || {};
+    UI.title(ctx, 'MY GYM');
+    Font.draw(ctx, '$' + c.money, W - 8 - s.r, 8 + s.t, '#9fffb0', { align: 'right' });
+    const tabs = ['GYM', 'TRAINERS', 'GEAR', 'MAPS', 'TROPHIES'], tw = Math.floor((W - 28 - s.l - s.r) / tabs.length);
+    tabs.forEach((t, i) => { if (UI.btn(ctx, 14 + s.l + i * tw, 22 + s.t, tw - 3, 14, t, { sel: this.tab === t })) GymScene.tab = this.tab = t; });
+    let y = 40 + s.t;
+    if (this.tab === 'GYM') {
+      GYM_UPS.forEach(u => { const lv = c.gym[u.k] || 0; this.row(ctx, y, u.n, u.d, lv, u.cost.length, 'BUY', u.cost[lv], () => { if (Game.spend(u.cost[lv])) { c.gym[u.k] = lv + 1; G.toast(u.n + ' upgraded to level ' + (lv + 1), 2.5); Game.checkMaxes(); Game.saveAll(); } }); y += 23; });
+      Font.draw(ctx, 'Upgrades help in every fight you take.', W / 2, y + 2, '#6a7090', { align: 'center' });
+    } else if (this.tab === 'TRAINERS') {
+      TRAINERS.forEach(u => { const lv = c.coach[u.k] || 0; this.row(ctx, y, u.n, u.d, lv, u.cost.length, 'PAY', u.cost[lv], () => { if (Game.spend(u.cost[lv])) { c.coach[u.k] = lv + 1; Game.rel(u.k, 1); G.toast(CAST[u.k].name.split(' ')[0] + ': "' + ['Appreciate it.', "Now we're talking.", "I won't forget this.", 'You spoil me, champ.', "Best paid team on the coast."][lv] + '"', 3); Game.checkMaxes(); Game.saveAll(); } }); y += 23; });
+      Font.draw(ctx, 'Paying your team makes them better - and they like you more.', W / 2, y + 2, '#6a7090', { align: 'center' });
+    } else if (this.tab === 'GEAR') {
+      PRO_GEAR.forEach(g => { this.row(ctx, y, g.n, g.d, 0, 0, 'BUY', g.price, () => { if (Game.spend(g.price)) { S.gear[g.k] = true; G.toast('Bought ' + g.n, 2.5); Game.saveAll(); } }, !!S.gear[g.k]); y += 22; });
+    } else if (this.tab === 'MAPS') {
+      Object.keys(MAP_PRICES).forEach(k => { const own = Game.mapOpen(k); this.row(ctx, y, VENUES[k].n, own ? 'Unlocked in Quick Fight.' : 'Unlock this map for Quick Fight.', 0, 0, 'BUY', MAP_PRICES[k], () => { if (Game.spend(MAP_PRICES[k])) { S.maps[k] = true; G.toast(VENUES[k].n + ' unlocked!', 2.5); Game.saveAll(); } }, own); y += 23; });
+    } else {
+      const T = S.trophies || {}, cols = 3, cw = Math.floor((W - 28 - s.l - s.r) / cols);
+      TROPHIES.forEach(([id, n, d], i) => {
+        const x = 14 + s.l + (i % cols) * cw, yy = y + Math.floor(i / cols) * 22, got = !!T[id], sel = this.sel === id;
+        UI.panel(ctx, x, yy, cw - 3, 20, got ? '#2a2410' : '#141826', sel ? '#f4efe1' : got ? '#e8b923' : '#2a3350');
+        const cx = x + 8, cc = got ? '#f2c14e' : '#3a4060'; // little cup
+        Gfx.rect(ctx, cx - 4, yy + 3, 9, 6, cc); Gfx.rect(ctx, cx - 1, yy + 9, 3, 4, cc); Gfx.rect(ctx, cx - 4, yy + 13, 9, 2, cc);
+        Gfx.rect(ctx, cx - 6, yy + 4, 2, 3, cc); Gfx.rect(ctx, cx + 5, yy + 4, 2, 3, cc);
+        const ln = Font.wrap(got ? n : '???', cw - 22).slice(0, 2);
+        ln.forEach((l, k) => Font.draw(ctx, l, x + 16, yy + (ln.length > 1 ? 2 + k * 9 : 7), got ? '#ffe27a' : '#6a7090'));
+        if (UI.clicked(x, yy, cw - 3, 20)) { this.sel = id; Audio_.sfx('ui'); }
+      });
+      const selT = TROPHIES.find(t => t[0] === this.sel);
+      Font.draw(ctx, selT ? (T[selT[0]] ? selT[1] + ': ' : 'HOW TO GET IT: ') + selT[2] : 'Tap a trophy to see how to get it.', W / 2, G.H - 20 - s.b, selT ? '#f4efe1' : '#6a7090', { align: 'center' });
+      const B = Ladder.belt();
+      Font.draw(ctx, (B.held ? 'BELT HOLDER  -  ' + B.def + ' defenses' : B.won ? 'Former champion' : 'No belt yet') + '     Trophies: ' + Object.keys(T).length + '/' + TROPHIES.length, W / 2, G.H - 10 - s.b, '#c9c2b2', { align: 'center' });
+    }
+  }
+}
+
+// ------------------------------------------------------------------ KO replay: slow motion, closer camera
+class ReplayScene {
+  constructor(f, res) {
+    this.f = f; this.res = res; const st = f.recStop;
+    this.i0 = Math.max(0, st - 75); this.i1 = Math.min(f.rec.length - 1, st + 70); this.pos = this.i0; this.t = 0;
+    this.loser = res.win ? 'o' : 'p';
+  }
+  enter() { Audio_.sfx('sting'); }
+  update(dt) {
+    this.t += dt;
+    const near = Math.abs(this.pos - this.f.recStop) < 22;
+    const before = this.pos;
+    this.pos += dt * 60 * (near ? .22 : .55);
+    if (before < this.f.recStop && this.pos >= this.f.recStop) { Audio_.sfx('heavy'); Audio_.sfx('ko'); }
+    if (this.pos >= this.i1) this.done();
+  }
+  done() { if (this.out) return; this.out = true; G.go(new ResultScene(this.f, this.res)); }
+  draw(ctx) {
+    if (UI.anyTap()) { this.done(); return; }
+    const F = this.f, fr = F.rec[Math.min(this.i1, Math.floor(this.pos))]; if (!fr) return;
+    if (!this.buf || this.buf.width !== G.W) [this.buf, this.bc] = makeCanvas(G.W, G.H);
+    const bc = this.bc, cam = Math.round(fr.cam);
+    BG.venue(bc, cam, G.t, F.venue, WORLD_W);
+    for (const q of F.pools || []) { const x = Math.round(q.x - cam), r = Math.round(q.r); Gfx.rect(bc, x - r, Math.round(q.y), r * 2, 2, '#5a0810'); }
+    drawFighter(bc, CAST.ref.look, POSE.stand, Math.round(fr.rx - cam), FLOOR_Y - 6, fr.p.x < fr.rx ? -1 : 1, { scale: .86, shadow: false });
+    const order = this.loser === 'o' ? [['o', F.o], ['p', F.p]] : [['p', F.p], ['o', F.o]];
+    for (const [k, f] of order) {
+      const S = fr[k], x = Math.round(S.x - cam), y = Math.round(FLOOR_Y - S.dy);
+      if (S.rot) { bc.save(); bc.translate(x, y); bc.rotate(S.rot); bc.translate(-x, -y); }
+      const wear = S.hp < 35 ? 3 : S.hp < 55 ? 2 : S.hp < 78 ? 1 : 0;
+      drawFighter(bc, f.look, S.pose, x, y, S.face, { tired: S.tired || S.state === 'down', hurt: S.hitT > 0, open: S.hitT > 0, wear, blood: Settings.data.blood, shadow: !S.dy, phase: f.side, headgear: f.headgear });
+      if (S.rot) bc.restore();
+    }
+    BG.venueFront(bc, cam, WORLD_W, F.venue);
+    for (const q of fr.parts) Gfx.rect(bc, Math.round(q[0] - cam), Math.round(q[1]), q[3], q[3], q[2]);
+    // a different camera: tighter, lower, slightly tilted
+    const L = fr[this.loser], zoom = 1.75, zx = L.x - cam, zy = FLOOR_Y - 30;
+    const sw = G.W / zoom, sh = G.H / zoom, sx = clamp(zx - sw / 2, 0, G.W - sw), sy = clamp(zy - sh / 2, 0, G.H - sh);
+    ctx.save(); ctx.translate(G.W / 2, G.H / 2); ctx.rotate(-.035); ctx.scale(1.06, 1.06); ctx.translate(-G.W / 2, -G.H / 2);
+    ctx.drawImage(this.buf, sx, sy, sw, sh, 0, 0, G.W, G.H); ctx.restore();
+    ctx.fillStyle = 'rgba(60,30,10,.16)'; ctx.fillRect(0, 0, G.W, G.H);
+    Gfx.rect(ctx, 0, 0, G.W, 16, '#000'); Gfx.rect(ctx, 0, G.H - 16, G.W, 16, '#000');
+    if (Math.sin(this.t * 6) > -.2) Gfx.circle(ctx, 12 + G.safe.l, 8, 3, '#e22');
+    Font.draw(ctx, 'REPLAY', 20 + G.safe.l, 4, '#f4efe1');
+    Font.draw(ctx, 'TAP TO SKIP', G.W - 8 - G.safe.r, G.H - 12, '#8a90a8', { align: 'right' });
+    if (Math.abs(this.pos - F.recStop) < 22) Font.draw(ctx, 'x0.2', G.W - 8 - G.safe.r, 4, '#ffe27a', { align: 'right' });
+  }
+}
 
 // ==== 13_main.js ====
 // ---------------------------------------------------------------------------

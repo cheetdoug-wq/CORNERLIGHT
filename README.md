@@ -44,11 +44,38 @@ screen. Each chapter has a walkout, one hard bout and one unlockable outfit set
 
 ## Cheat code
 
-Settings → **Cheat code** → type `CHEETKIT` (or `MAXOUT`). It maxes every stat,
-sets cash to $9999, unlocks and buys every outfit piece, and opens chapter
-select with all 7 chapters. It sticks to the save, and new careers start maxed too.
+Settings → **Cheat code** → type `CHEETKIT` (or `MAXOUT`). It sets every stat
+to 10, cash to $999,999, maxes every gym upgrade and trainer, gives you all pro
+gear and every map, unlocks and buys every outfit piece, and opens chapter
+select with all 7 chapters. On the Ladder it adds a SKIP +5 button. It sticks to
+the save, and new careers start maxed too.
 
-Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up by 1. TRAINING is also on the main menu (once you have a career); training there costs no days.
+Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up by 1
+(stats go up to 10; levels past 5 count a little less each). TRAINING is also on the
+main menu (once you have a career); training there costs no days. **PRO** sessions
+cost money, give +2 and never use up a day of the week.
+
+## My Gym (what money does)
+
+Money comes from fights (career, ladder, title fights, daily challenges). Spend it in
+**MY GYM $** on the main menu (also on the Ladder screen):
+
+- **Gym:** heavy bags, kick pads, wrestling mats, air bikes, ice baths (3 levels each).
+- **Trainers:** pay Ada, Soap, Kit and June (5 levels each); they get better and like you more.
+- **Gear:** weighted gloves, shin guards, grip shorts, gold mouthguard, lucky towel, champion's wraps.
+- **Maps:** Lighthouse Cliff, Ferry Deck, Night Market, Parking Garage and Pine Clearing are bought here.
+- **Trophies:** 15 to collect. Tap one to see how to get it.
+
+Every upgrade gives a small bonus in every fight you take.
+
+## Fight extras
+
+- **Submissions:** on the ground, the ELBOW button becomes **SUBMIT** (from side or
+  mount on top, or from your back). Tap fast to lock it in, or to escape theirs.
+- **Knockout replay:** a KO or TKO plays back in slow motion from a closer camera. Tap to skip.
+- **Rematches:** fighters you have beaten come back stronger and talk trash first.
+- **Daily challenge:** one special fight a day with a rule (Kicks Only, Half Health,
+  One Round War, No Guard, Giant Killer). Win streaks pay more.
 
 ## The Ladder
 
@@ -60,7 +87,10 @@ paid. Every fifth rung is a **BOSS** (The Lighthouse, The Promoter, Soap in his
 ENRAGED when hurt. After rung 10 it keeps going ("Endless"). The TRAIN button on the ladder
 screen raises your stats between rungs.
 
-The title screen shows the version number in the bottom-right corner (now v1.12).
+Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
+belt; lose and you need another title shot. Rung 30 is a secret final boss.
+
+The title screen shows the version number in the bottom-right corner (now v1.13).
 
 ## Maps and weather
 
