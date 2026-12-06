@@ -27,11 +27,16 @@ already use:
 | **Last Ferry** | Parry one of their kicks once they're hurt. You catch the leg. | GRAPPLE |
 | **Breakwater** | Land 3 body shots, then get them gassed with their back on the fence. | STRIKE |
 | **Night Signal** | Land 3 leg kicks, then hurt them and stand at kicking range. | KICK |
+| **Elbow Storm** | Land 3 elbows, then hurt them and stand up close. Elbow, elbow, spinning elbow, then three more on the mat. | ELBOW |
 
-**Pick your finisher:** before every fight you pick one of the three. When the
+Last Ferry ends with five ground elbows, and Breakwater has two elbows to the head
+before the uppercut. Finishers are bloody: heavy sprays, blood that splashes onto
+the screen and drips, and a big pool on the mat (turn blood off in Settings).
+
+**Pick your finisher:** before every fight you pick one of the four. When the
 opponent drops to 35% health or less, a gold **★ FINISH** button appears above
 the buttons (keyboard F). Tap it to land your pick. It works once per fight, and
-you can still earn the other two the normal way.
+you can still earn the others the normal way.
 
 The journal's MOVES tab lists all of this in-game.
 
@@ -90,7 +95,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.13).
+The title screen shows the version number in the bottom-right corner (now v1.14).
 
 ## Maps and weather
 

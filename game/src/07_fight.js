@@ -28,10 +28,14 @@ const SPECIALS = ['uppercut', 'body', 'legkick', 'spinkick'];
 const BLOOD_C = ['#6e0a12', '#5a0810', '#7e0c14', '#640a10'];
 // Signature finishers: open to every style, each earned by one fight condition and fired with an existing button.
 const SIGS = {
-  ferry: { n: 'LAST FERRY', btn: 'grapple', how: 'Parry one of their kicks once they are hurt, then hit GRAPPLE while you hold the leg.', end: 4.6 },
-  breakwater: { n: 'BREAKWATER', btn: 'strike', how: 'Land 3 body shots. When they are gassed with their back on the fence, hit STRIKE.', end: 3.9 },
-  signal: { n: 'NIGHT SIGNAL', btn: 'kick', how: 'Land 3 leg kicks. Once they are hurt, hit KICK from kicking range.', end: 3.7 },
+  ferry: { n: 'LAST FERRY', btn: 'grapple', how: 'Parry a kick once they are hurt, then GRAPPLE while you hold the leg.', end: 5.3 },
+  breakwater: { n: 'BREAKWATER', btn: 'strike', how: '3 body shots, then STRIKE when they are gassed on the fence.', end: 4.4 },
+  signal: { n: 'NIGHT SIGNAL', btn: 'kick', how: '3 leg kicks, then KICK from range once they are hurt.', end: 3.7 },
+  storm: { n: 'ELBOW STORM', btn: 'elbow', how: '3 elbows, then ELBOW up close once they are hurt.', end: 4.6 },
 };
+const FERRY_ELBOWS = [2.0, 2.25, 2.5, 2.75, 3.05], STORM_GROUND = [2.05, 2.35, 2.7];
+// cock -> drop keyframes for a run of ground elbows landing at the given times
+function elbowKeys(times) { const k = []; times.forEach((at, i) => { k.push([at - (i === times.length - 1 ? .16 : .12), POSE.gElbowCock], [at, POSE.gElbowDrop]); }); k.push([times[times.length - 1] + .15, POSE.gElbowCock]); return k; }
 const PARRY_WIN = .2, COUNTER_WIN = .65, WORLD_W = 440, FENCE_L = 42, FENCE_R = WORLD_W - 42, MIN_SEP = 22, FLOOR_Y = 148;
 const DIFF = [
   { n: 'Easy', react: .44, think: .34, habit: .92, read: false, aggro: .55, pdmg: 1.15, odmg: .8 },
@@ -131,7 +135,7 @@ class FightScene {
     return this.phase === 'fight' && p.isPlayer && !this.cfg.noFinisher && !this.sigUsed && !this.ground && o.hp <= 35 && o.state !== 'down' && p.state !== 'down';
   }
   enter() { Audio_.room(this.venue === 'gym' ? 'gym' : VENUES[this.venue] && VENUES[this.venue].out ? 'out' : 'arena'); Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : VENUES[this.venue] && VENUES[this.venue].out ? ['harbor', 'rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
-  pickDesc(k) { return { ferry: 'Catch the leg. Slam. Two elbows.', breakwater: 'Body, body, knee, uppercut.', signal: 'Feint, spin, one kick.' }[k]; }
+  pickDesc(k) { return { ferry: 'Catch the leg, slam, 5 elbows.', breakwater: 'Body, body, 2 elbows, uppercut.', signal: 'Feint, spin, one kick.', storm: 'Elbow, elbow, spin elbow, 3 on the mat.' }[k]; }
   exit() { Audio_.ambience([]); }
   quit() { this.finish({ win: false, method: 'FORFEIT', forfeit: true }); }
   clearInputs() { const c = this.ctrl; c.move = 0; c.up = c.down = false; for (const k in c.btn) c.btn[k] = null; c.ptr.clear(); if (this.p.guarding) this.p.guarding = false; this.p.charging = null; }
@@ -183,7 +187,7 @@ class FightScene {
   }
   keyEvent(k, down) {
     const c = this.ctrl;
-    if (this.phase === 'pick' && down && ['1', '2', '3'].includes(k)) { this.choosePick(Object.keys(SIGS)[+k - 1]); return; }
+    if (this.phase === 'pick' && down && ['1', '2', '3', '4'].includes(k)) { this.choosePick(Object.keys(SIGS)[+k - 1]); return; }
     if (k === 'f' && down && this.finBtnOn()) { this.beginSig(this.pickFin); return; }
     const map = { j: 'strike', k: 'kick', l: 'guard', i: 'grapple', z: 'strike', x: 'kick', c: 'guard', v: 'grapple', u: 'elbow', b: 'elbow' };
     if (map[k]) { if (down && c.btn[map[k]]) return; this.press(map[k], down); }
@@ -284,7 +288,8 @@ class FightScene {
     if (this.shout) { this.shout.t -= dt; if (this.shout.t <= 0) this.shout = null; }
     const step = 1 / 60;
     if (this.koSlow > 0) { this.koSlow -= dt; if (this.koSlow <= 0 && this.phase !== 'finTiming') this.timeScale = 1; }
-    if (this.pendingPool) { const pp = this.pendingPool; pp.t -= dt; if (pp.t <= 0 && pp.f.state === 'down') { const h = this.jointW(pp.f, POSE.down, 'head'); (this.pools = this.pools || []).push({ x: h[0], y: FLOOR_Y + 1, r: 1, max: 6 + Math.random() * 3 }); this.pendingPool = null; } }
+    if (this.pendingPool) { const pp = this.pendingPool; pp.t -= dt; if (pp.t <= 0 && pp.f.state === 'down') { const h = this.jointW(pp.f, POSE.down, 'head'); (this.pools = this.pools || []).push({ x: h[0], y: FLOOR_Y + 1, r: 1, max: pp.big ? 15 + Math.random() * 4 : 6 + Math.random() * 3 }); this.pendingPool = null; } }
+    if (this.splats) { for (const q of this.splats) q.t += dt; this.splats = this.splats.filter(q => q.t < q.life); }
     if (this.hitstop > 0) this.hitstop -= dt; // freeze-frame on big hits
     else {
       this.acc += dt * this.timeScale;
@@ -527,6 +532,7 @@ class FightScene {
     if (G.haptic) G.haptic(big ? 25 : 8);
     if (att.isPlayer && A.low === 'body') att.sig.bodies++;
     if (att.isPlayer && A.low === 'leg') att.sig.legs++;
+    if (att.isPlayer && A === ACT.elbow) att.sig.elbows = (att.sig.elbows || 0) + 1;
     // weight: big shots move people. How depends on the stamina they have left.
     if (def.hp > 0 && ((a.counter && A.heavy) || (A.snap && dmg > 3) || (A.heavy && def.stun > 45))) this.stagger(def, att);
   }
@@ -554,15 +560,41 @@ class FightScene {
     }
     this.ref.x = clamp(this.ref.x, FENCE_L - 8, FENCE_R + 8); this.ref.tx = clamp(this.ref.tx, FENCE_L - 8, FENCE_R + 8);
   }
-  koPool(f) { // the knocked-out fighter, and a little dark pool spreading under their head
+  koPool(f, big) { // the knocked-out fighter, and a dark pool spreading under their head
     if (!Settings.data.blood) return;
     this.pools = this.pools || [];
-    this.pendingPool = { f, t: .45 };
+    this.pendingPool = { f, t: .45, big };
     this.bleed(f, 3, 1.1);
   }
   bleed(f, n, pow = 1) {
-    const hx = f.x - f.facing * 1, hy = FLOOR_Y - 52, away = -f.facing;
+    const h = f.pose ? this.jointW(f, f.pose, 'head') : [f.x, FLOOR_Y - 52], hx = h[0] - f.facing * 1, hy = h[1] + 2, away = -f.facing;
     for (let i = 0; i < n; i++) this.parts.push({ x: hx + rnd(-2, 2), y: hy + rnd(-3, 3), vx: away * rnd(15, 85) * pow + rnd(-15, 15), vy: rnd(-95, -15) * pow, g: 330, t: 2, c: BLOOD_C[i % 4], s: Math.random() < .35 ? 2 : 1, fl: FLOOR_Y + rnd(-2, 7) });
+  }
+  // finisher gore: a heavy burst, a fine mist, streaks on the mat and drops on the "camera"
+  gore(f, n, pow = 1, splat = 0) {
+    if (!Settings.data.blood) return;
+    const h = this.jointW(f, f.pose, 'head'), away = -f.facing;
+    for (let i = 0; i < n; i++) {
+      const big = Math.random() < .4;
+      this.parts.push({ x: h[0] + rnd(-3, 3), y: h[1] + rnd(-3, 4), vx: away * rnd(20, 150) * pow + rnd(-30, 30), vy: rnd(-150, -10) * pow, g: 360, t: 2.4, c: BLOOD_C[i % 4], s: big ? (Math.random() < .3 ? 3 : 2) : 1, fl: FLOOR_Y + rnd(-3, 8) });
+    }
+    for (let i = 0; i < n; i++) this.parts.push({ x: h[0], y: h[1], vx: rnd(-60, 60), vy: rnd(-70, 10), g: 40, t: rnd(.2, .45), c: '#a01822', s: 1 }); // mist, never lands
+    for (let i = 0; i < Math.ceil(n / 4); i++) this.stains.push({ x: f.x + away * rnd(4, 40), y: FLOOR_Y + rnd(-2, 7), w: 2 + (Math.random() * 5 | 0), c: BLOOD_C[i % 4] });
+    while (this.stains.length > 220) this.stains.shift();
+    this.splats = this.splats || [];
+    for (let i = 0; i < splat; i++) this.splats.push({ x: rnd(20, G.W - 20), y: rnd(24, G.H - 40), r: rnd(3, 9), t: 0, life: rnd(2.2, 3.2), seed: Math.random() * 1000 | 0 });
+  }
+  drawSplats(ctx) {
+    if (!this.splats || !this.splats.length) return;
+    for (const p of this.splats) {
+      const a = Math.min(1, (p.life - p.t) / .8), r = seeded(p.seed);
+      ctx.globalAlpha = .85 * a;
+      Gfx.circle(ctx, p.x, p.y, p.r, '#6e0a12'); Gfx.circle(ctx, p.x - p.r * .25, p.y - p.r * .25, p.r * .55, '#8a0e18');
+      for (let k = 0; k < 6; k++) { const an = r() * 6.28, d = p.r + 2 + r() * p.r; Gfx.circle(ctx, p.x + Math.cos(an) * d, p.y + Math.sin(an) * d, 1 + r() * 1.6, '#6e0a12'); }
+      const drip = Math.min(26, p.t * 10) * (p.r / 9); Gfx.rect(ctx, Math.round(p.x + p.r * .3), Math.round(p.y), 2, Math.round(p.r * .6 + drip), '#640a10');
+      Gfx.circle(ctx, p.x + p.r * .3 + 1, p.y + p.r * .6 + drip, 1.5, '#640a10');
+    }
+    ctx.globalAlpha = 1;
   }
   floatText(f, s, c) { const n = this.texts.filter(q => q.t > .55 && Math.abs(q.x - f.x) < 40).length; this.texts.push({ x: f.x, y: FLOOR_Y - 72 - n * 9, s, c, t: .9 }); }
   cornerShout(s, expr = 'neutral', t = 4.2) { this.shout = { s, expr, t, who: this.cfg.spar ? 'ada' : this.cornerName }; }
@@ -941,8 +973,8 @@ class FightScene {
     this.finT += dt;
     const f = this.p, o = this.o, T = this.finT;
     o.act = null; f.act = null;
-    if (T > .5 && !this.finHit) { this.finHit = true; o.hp = Math.max(0, o.hp - 30); G.shake(4, .4); }
-    if (T > 1.4) { o.state = 'down'; this.ref.tx = o.x; this.ref.wave = 2; }
+    if (T > .5 && !this.finHit) { this.finHit = true; o.hp = Math.max(0, o.hp - 30); G.shake(4, .4); this.gore(o, 26, 1.3, 3); }
+    if (T > 1.4) { if (o.state !== 'down') this.koPool(o, true); o.state = 'down'; this.ref.tx = o.x; this.ref.wave = 2; }
     this.animate(dt);
     if (T > 3.6 && !this.done) { this.ground = null; this.finish({ win: true, method: 'FINISH', finisher: true, finName: STYLES[f.style].fin, round: this.round, time: this.roundLen - this.clock }); }
   }
@@ -955,6 +987,7 @@ class FightScene {
     if (o.caughtT > 0) k = 'ferry';
     else if (p.free && oFree && p.sig.bodies >= 3 && o.atFence && o.st <= 40 && d <= 40) k = 'breakwater';
     else if (p.free && oFree && p.sig.legs >= 3 && o.hp <= 40 && d >= 28 && d <= 54) k = 'signal';
+    else if (p.free && oFree && (p.sig.elbows || 0) >= 3 && o.hp <= 45 && d <= 34) k = 'storm';
     if (k && k !== this.sigReady) { Audio_.sfx('chime'); if (!this.sigShown[k]) { this.sigShown[k] = 1; this.cornerShout(`${SIGS[k].n}! Now - ${SIGS[k].btn.toUpperCase()}!`, 'amused', 2.2); } }
     this.sigReady = k;
   }
@@ -963,6 +996,7 @@ class FightScene {
     if (this.cfg.noFinisher || this.sigUsed) return null;
     if (p.sig.bodies > 0 && p.sig.bodies < 3) return `${p.sig.bodies}/3 body shots. Three, then pin them on the fence when they are gassed: BREAKWATER.`;
     if (p.sig.legs > 0 && p.sig.legs < 3) return `${p.sig.legs}/3 leg kicks. Three, then hurt them: NIGHT SIGNAL.`;
+    if (p.sig.elbows > 0 && p.sig.elbows < 3) return `${p.sig.elbows}/3 elbows. Three, then hurt them up close: ELBOW STORM.`;
     if (o.hp <= 50 && (o.style === 'kicker' || o.ai && o.ai.style === 'kicker')) return 'They kick when they are hurt. Parry one and you have the leg - LAST FERRY.';
     return null;
   }
@@ -979,6 +1013,8 @@ class FightScene {
     if (k === 'ferry') o.x = p.x + dir * 38;
     if (k === 'signal') o.x = clamp(p.x + dir * 36, FENCE_L, FENCE_R);
     if (k === 'breakwater') o.x = clamp(p.x + dir * 26, FENCE_L, FENCE_R);
+    if (k === 'storm') o.x = clamp(p.x + dir * 24, FENCE_L, FENCE_R);
+    const JS = fighterJoints(p.look, POSE.elbow); this.stdElbow = JS.elbowN[0] > JS.elbowF[0] ? 'elbowN' : 'elbowF';
     o.facing = -dir;
     Audio_.sfx('sting'); Audio_.drop(.3);
     this.shout = null; this.texts = []; this.ref.tx = clamp(p.x - dir * 46, FENCE_L, FENCE_R);
@@ -989,7 +1025,7 @@ class FightScene {
     const hx = f.x - f.facing * 2, hy = FLOOR_Y - (o.y || 50);
     if (o.sfx) o.sfx.forEach(s => Audio_.sfx(s, 1));
     this.hitstop = Math.max(this.hitstop, o.stop || .06);
-    if (Settings.data.blood && o.blood) this.bleed(f, o.blood, .9);
+    if (Settings.data.blood && o.blood) { this.bleed(f, o.blood * 2, .9); this.gore(f, o.blood * 9, o.pow || 1.1, o.splat == null ? o.blood : o.splat); }
     this.spark(f, o.col || '#ffe27a', o.n || 8, hy);
     this.rings.push({ x: hx, y: hy, t: o.ring || .18, d: o.ring || .18, r: o.rr || 14, c: o.col || '#ffe27a' });
     if (o.shake) G.shake(o.shake, .45);
@@ -1016,14 +1052,15 @@ class FightScene {
         this.sigHit(o, { sfx: ['slam'], stop: .16, blood: 2, n: 14, col: '#ffffff', ring: .3, rr: 26, shake: 5, dmg: 30, y: 6 });
         for (let i = 0; i < 14; i++) this.parts.push({ x: o.x + rnd(-18, 18), y: FLOOR_Y - 1, vx: rnd(-50, 50), vy: rnd(-40, -10), t: rnd(.3, .6), c: '#8a8fa0' }); // canvas dust
       });
-      if (T > 1.58 && T < 2.6) { const hx = this.jointW(o, POSE.down, 'head')[0], ex = fighterJoints(p.look, POSE.gElbowDrop)[this.ferryElbow][0]; p.x += clamp(hx - dir * ex - p.x, -70 * dt, 70 * dt); }
-      for (const [n, at] of [['el1', 2.0], ['el2', 2.32]]) this.ev(n, at, () => {
+      if (T > 1.58 && T < 3.3) { const hx = this.jointW(o, POSE.down, 'head')[0], ex = fighterJoints(p.look, POSE.gElbowDrop)[this.ferryElbow][0]; p.x += clamp(hx - dir * ex - p.x, -70 * dt, 70 * dt); }
+      FERRY_ELBOWS.forEach((at, i) => this.ev('el' + i, at, () => {
+        const last = i === FERRY_ELBOWS.length - 1;
         this.sigSnap = true;
-        this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 1, n: 5, col: '#ffffff', ring: .12, rr: 8, dmg: 8, y: 9 });
+        this.sigHit(o, { sfx: last ? ['elbow', 'slam'] : ['elbow'], stop: last ? .13 : .06, blood: last ? 3 : 2, splat: last ? 4 : 1, n: last ? 10 : 5, col: '#ffffff', ring: .12, rr: last ? 16 : 8, dmg: 5, y: 9, shake: last ? 4 : 0 });
         const hx = o.x + o.facing * 10; this.streaks.push({ x0: hx - dir * 2, y0: FLOOR_Y - 30, x1: hx, y1: FLOOR_Y - 10, t: .16 });
-      });
-      this.ev('ref', 2.55, () => { ref.tx = o.x + dir * 6; });
-      this.ev('wave', 2.85, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      }));
+      this.ev('ref', 3.2, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 3.5, () => { this.koPool(o, true); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     if (K === 'breakwater') {
       // fast, fast ... slow: two body shots fold them onto a knee, a breath, then the uppercut
@@ -1032,22 +1069,43 @@ class FightScene {
       p.x += clamp(o.x - dir * 24 - p.x, -40 * dt, 40 * dt);
       this.ev('b1', .14, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .05, n: 5, col: '#cfe8ff', y: 36, dmg: 6 }); });
       this.ev('b2', .36, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .06, n: 6, col: '#cfe8ff', y: 34, dmg: 6 }); });
-      this.ev('knee', .55, () => { Audio_.sfx('thud', .6); Audio_.sfx('ooh', 1.2); });
-      this.ev('up', 1.68, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .15, blood: 2, n: 12, col: '#ffe27a', ring: .28, rr: 22, shake: 5, dmg: 30, y: 44 }); });
-      this.ev('fall', 2.2, () => { o.state = 'down'; Audio_.sfx('thud', .8); });
-      this.ev('ref', 2.25, () => { ref.tx = (p.x + o.x) / 2; });
-      this.ev('wave', 2.5, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      this.ev('e1', .58, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 2, n: 6, col: '#ffffff', y: 52, dmg: 5 }); });
+      this.ev('e2', .8, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['elbow', 'heavy'], stop: .09, blood: 2, splat: 2, n: 7, col: '#ffffff', y: 52, dmg: 5, shake: 3 }); });
+      this.ev('knee', 1.0, () => { Audio_.sfx('thud', .6); Audio_.sfx('ooh', 1.2); });
+      this.ev('up', 2.13, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .15, blood: 4, splat: 5, pow: 1.4, n: 12, col: '#ffe27a', ring: .28, rr: 22, shake: 5, dmg: 24, y: 44 }); });
+      this.ev('fall', 2.65, () => { o.state = 'down'; Audio_.sfx('thud', .8); });
+      this.ev('ref', 2.7, () => { ref.tx = (p.x + o.x) / 2; });
+      this.ev('wave', 2.95, () => { this.koPool(o, true); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     if (K === 'signal') {
       // the long one: a feint low, a slow spin, one kick, a long hold
       p.drawFace = T > .38 && T < .72 ? -dir : 0;
       this.ev('feint', .1, () => Audio_.sfx('swish', .6));
       this.ev('spin', .45, () => Audio_.sfx('swish', 1.5));
-      this.ev('hit', .86, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .2, blood: 2, n: 14, col: '#ffe27a', ring: .3, rr: 26, shake: 5, dmg: 34, y: 54 }); });
+      this.ev('hit', .86, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .2, blood: 4, splat: 5, pow: 1.5, n: 14, col: '#ffe27a', ring: .3, rr: 26, shake: 5, dmg: 34, y: 54 }); });
       if (T > .86 && T < 1.4) { o.drawFace = Math.floor((T - .86) / .09) % 2 ? o.facing : -o.facing; o.x += dir * 18 * dt; }
       this.ev('fall', 1.4, () => { o.drawFace = -o.facing; o.state = 'down'; Audio_.sfx('thud', 1); this.spark(o, '#8a8fa0', 10, FLOOR_Y - 2); });
       this.ev('ref', 1.6, () => { ref.tx = o.x + dir * 6; });
-      this.ev('wave', 1.9, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      this.ev('wave', 1.9, () => { this.koPool(o, true); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    if (K === 'storm') {
+      // elbow, elbow, spinning back elbow, then three more on the mat
+      p.drawFace = T > .84 && T < 1.0 ? -dir : 0;
+      if (T < 1.4) p.x += clamp(o.x - dir * 24 - p.x, -40 * dt, 40 * dt);
+      this.ev('e1', .3, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 2, n: 6, col: '#ffffff', y: 52, dmg: 6 }); });
+      this.ev('e2', .6, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['elbow', 'heavy'], stop: .08, blood: 2, splat: 1, n: 7, col: '#ffffff', y: 52, dmg: 6 }); });
+      this.ev('spin', .84, () => Audio_.sfx('swish', 1.5));
+      this.ev('e3', 1.12, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .17, blood: 4, splat: 5, pow: 1.5, n: 14, col: '#ffe27a', ring: .3, rr: 24, shake: 5, dmg: 22, y: 52 }); });
+      if (T > 1.15 && T < 1.45) o.x += dir * 16 * dt;
+      this.ev('fall', 1.45, () => { o.state = 'down'; Audio_.sfx('thud', 1); this.spark(o, '#8a8fa0', 10, FLOOR_Y - 2); });
+      if (T > 1.5 && T < 3.0) { const hx = this.jointW(o, POSE.down, 'head')[0], ex = fighterJoints(p.look, POSE.gElbowDrop)[this.ferryElbow][0]; p.x += clamp(hx - dir * ex - p.x, -80 * dt, 80 * dt); }
+      STORM_GROUND.forEach((at, i) => this.ev('g' + i, at, () => {
+        const last = i === STORM_GROUND.length - 1; this.sigSnap = true;
+        this.sigHit(o, { sfx: last ? ['elbow', 'slam'] : ['elbow'], stop: last ? .12 : .06, blood: 3, splat: last ? 4 : 1, n: 6, col: '#ffffff', ring: .12, rr: 10, dmg: 4, y: 9, shake: last ? 4 : 0 });
+        const hx = o.x + o.facing * 10; this.streaks.push({ x0: hx - dir * 2, y0: FLOOR_Y - 30, x1: hx, y1: FLOOR_Y - 10, t: .16 });
+      }));
+      this.ev('ref', 2.95, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 3.2, () => { this.koPool(o, true); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     this.animate(dt);
     if (T > SIGS[K].end && !this.done) {
@@ -1087,25 +1145,27 @@ class FightScene {
     const head = () => this.jointW(o, o.pose, 'head');
     if (K === 'ferry') {
       if (me) {
-        let q = this.trk(T, [[0, S0], [.22, POSE.catchLeg], [1.0, POSE.catchLeg], [1.2, POSE.slamLift], [1.5, POSE.slamLift], [1.75, POSE.gTop], [1.88, POSE.gElbowCock], [2.0, POSE.gElbowDrop], [2.15, POSE.gElbowCock], [2.32, POSE.gElbowDrop], [2.5, POSE.gElbowCock], [2.85, POSE.gTop], [3.3, POSE.stand]]);
-        const w = Math.max(this.pk(T, 2.0, .1, .05, .1), this.pk(T, 2.32, .1, .05, .1));
+        let q = this.trk(T, [[0, S0], [.22, POSE.catchLeg], [1.0, POSE.catchLeg], [1.2, POSE.slamLift], [1.5, POSE.slamLift], [1.75, POSE.gTop], ...elbowKeys(FERRY_ELBOWS), [3.5, POSE.gTop], [3.95, POSE.stand]]);
+        const w = Math.max(...FERRY_ELBOWS.map(at => this.pk(T, at, .08, .04, .08)));
         if (w > 0) { const h = head(); q = this.aim(p, q, this.ferryElbow, [h[0], h[1] - 4], w); }
         return q;
       }
       let q = this.trk(T, [[0, S0], [.25, POSE.caughtLeg], [.45, POSE.caughtLeg], [.72, POSE.hopBalance], [1.02, POSE.caughtLeg], [1.5, POSE.caughtLeg], [1.58, POSE.down]]);
-      const j = Math.max(this.pk(T, 2.0, .02, .04, .22), this.pk(T, 2.32, .02, .04, .22)); // head snaps with each elbow
+      const j = Math.max(...FERRY_ELBOWS.map(at => this.pk(T, at, .02, .04, .18))); // head snaps with each elbow
       return j > 0 ? P({ tilt: q.tilt + .45 * j, hy: q.hy - j }, q) : q;
     }
     if (K === 'breakwater') {
       if (me) {
-        let q = this.trk(T, [[0, S0], [.07, POSE.bodyWind], [.14, POSE.bodyShot], [.25, POSE.bodyWind], [.36, POSE.bodyShot], [.55, POSE.guard], [1.3, POSE.guard], [1.56, POSE.upWind], [1.68, POSE.uppercut], [1.95, POSE.uppercut], [2.35, POSE.guard], [2.7, POSE.stand]]);
+        let q = this.trk(T, [[0, S0], [.07, POSE.bodyWind], [.14, POSE.bodyShot], [.25, POSE.bodyWind], [.36, POSE.bodyShot], [.48, POSE.elbowWind], [.58, POSE.elbow], [.68, POSE.elbowWind], [.8, POSE.elbow], [1.0, POSE.guard], [1.75, POSE.guard], [2.01, POSE.upWind], [2.13, POSE.uppercut], [2.4, POSE.uppercut], [2.8, POSE.guard], [3.15, POSE.stand]]);
         const wb = Math.max(this.pk(T, .14, .07, .03, .08), this.pk(T, .36, .08, .03, .08));
         if (wb > 0) { const b = this.jointW(o, o.pose, 'body'); q = this.aim(p, q, 'gloveN', [b[0] - p.facing * 3, b[1]], wb); }
-        const wu = this.pk(T, 1.68, .12, .06, .15);
+        const we = Math.max(this.pk(T, .58, .08, .03, .08), this.pk(T, .8, .08, .03, .08));
+        if (we > 0) { const h = head(); q = this.aim(p, q, this.stdElbow, [h[0] - p.facing * 2, h[1] + 1], we); }
+        const wu = this.pk(T, 2.13, .12, .06, .15);
         if (wu > 0) { const h = head(); q = this.aim(p, q, 'gloveF', [h[0] - p.facing, h[1] + 2], wu); }
         return q;
       }
-      return this.trk(T, [[0, S0], [.12, POSE.guard], [.19, POSE.bodyHit], [.3, lerpPose(POSE.bodyHit, POSE.guard, .4)], [.4, POSE.bodyHit], [.75, POSE.kneel], [1.35, POSE.kneel], [1.66, POSE.tired], [1.74, POSE.snapBack], [2.15, POSE.snapBack], [2.35, POSE.down]]);
+      return this.trk(T, [[0, S0], [.12, POSE.guard], [.19, POSE.bodyHit], [.3, lerpPose(POSE.bodyHit, POSE.guard, .4)], [.4, POSE.bodyHit], [.5, POSE.tired], [.62, POSE.snapBack], [.72, POSE.tired], [.84, POSE.snapBack], [1.2, POSE.kneel], [1.8, POSE.kneel], [2.11, POSE.tired], [2.19, POSE.snapBack], [2.6, POSE.snapBack], [2.8, POSE.down]]);
     }
     if (K === 'signal') {
       if (me) {
@@ -1115,6 +1175,19 @@ class FightScene {
         return q;
       }
       return this.trk(T, [[0, S0], [.2, POSE.guard], [.3, POSE.legHit], [.84, POSE.legHit], [.92, POSE.snapBack], [1.35, POSE.snapBack], [1.45, POSE.down]]);
+    }
+    if (K === 'storm') {
+      if (me) {
+        let q = this.trk(T, [[0, S0], [.18, POSE.elbowWind], [.3, POSE.elbow], [.42, POSE.elbowWind], [.6, POSE.elbow], [.72, POSE.guard], [.84, POSE.spinWind], [.96, POSE.spinWind], [1.06, POSE.elbow], [1.35, POSE.elbow], [1.6, POSE.guard], [1.85, POSE.gTop], ...elbowKeys(STORM_GROUND), [3.1, POSE.gTop], [3.6, POSE.stand]]);
+        const ws = Math.max(this.pk(T, .3, .08, .03, .08), this.pk(T, .6, .08, .03, .08), this.pk(T, 1.12, .1, .06, .12));
+        if (ws > 0) { const h = head(); q = this.aim(p, q, this.stdElbow, [h[0] - p.facing * 2, h[1] + 1], ws); }
+        const wg = Math.max(...STORM_GROUND.map(at => this.pk(T, at, .08, .04, .08)));
+        if (wg > 0) { const h = head(); q = this.aim(p, q, this.ferryElbow, [h[0], h[1] - 4], wg); }
+        return q;
+      }
+      let q = this.trk(T, [[0, S0], [.2, POSE.guard], [.32, POSE.snapBack], [.48, POSE.tired], [.62, POSE.snapBack], [.85, POSE.tired], [1.13, POSE.tired], [1.2, POSE.snapBack], [1.42, POSE.snapBack], [1.5, POSE.down]]);
+      const j = Math.max(...STORM_GROUND.map(at => this.pk(T, at, .02, .04, .18)));
+      return j > 0 ? P({ tilt: q.tilt + .45 * j, hy: q.hy - j }, q) : q;
     }
     return POSE.guard;
   }
@@ -1201,9 +1274,9 @@ class FightScene {
     if (this.phase === 'sub' && this.sub) { const a = this.sub.att; zoom = 1.5; zx = (a.x + a.opp.x) / 2 - cam; zy = FLOOR_Y - 14; }
     if (this.phase === 'sig') {
       const T = this.sigT, K = this.sigK;
-      zoom = K === 'ferry' ? 1.45 : K === 'breakwater' ? 1.55 : 1.3;
+      zoom = K === 'ferry' ? 1.45 : K === 'breakwater' || K === 'storm' ? 1.55 : 1.3;
       if (T > SIGS[K].end - 1.4) zoom = lerp(zoom, 1, clamp((T - (SIGS[K].end - 1.4)) / .6, 0, 1));
-      zx = (this.p.x + this.o.x) / 2 - cam; zy = K === 'ferry' && T > 1.5 ? FLOOR_Y - 18 : FLOOR_Y - 38;
+      zx = (this.p.x + this.o.x) / 2 - cam; zy = (K === 'ferry' || K === 'storm') && T > 1.5 ? FLOOR_Y - 18 : FLOOR_Y - 38;
     }
     if (zoom !== 1) {
       if (!this.zbuf || this.zbuf.width !== G.W) [this.zbuf, this.zctx] = makeCanvas(G.W, G.H);
@@ -1213,6 +1286,7 @@ class FightScene {
       ctx.drawImage(this.zbuf, sx, sy, sw, sh, 0, 0, G.W, G.H);
     } else this.drawWorld(ctx, cam);
     this.drawFinisherFX(ctx);
+    this.drawSplats(ctx);
     this.drawHUD(ctx);
     if (this.phase === 'sub') this.drawSub(ctx);
     this.drawTaunt(ctx);
@@ -1255,9 +1329,9 @@ class FightScene {
   }
   drawFinisherFX(ctx) {
     if (this.phase === 'sig' || (this.phase === 'over' && this.sigK)) {
-      const T = this.sigT, K = this.sigK, lb = Math.min(18, T * 60), titleAt = { ferry: 2.9, breakwater: 2.5, signal: 1.95 }[K];
+      const T = this.sigT, K = this.sigK, lb = Math.min(18, T * 60), titleAt = { ferry: 3.5, breakwater: 2.95, signal: 1.95, storm: 3.2 }[K];
       Gfx.rect(ctx, 0, 0, G.W, lb, '#000'); Gfx.rect(ctx, 0, G.H - lb, G.W, lb, '#000');
-      if (T > titleAt) { ctx.globalAlpha = Math.min(1, (T - titleAt) * 3); Font.draw(ctx, SIGS[K].n, G.W / 2, 26, '#ffe27a', { align: 'center', outline: OUTL, scale: 2 }); Font.draw(ctx, 'SIGNATURE FINISH', G.W / 2, 46, '#f4efe1', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1; }
+      if (T > titleAt) { ctx.globalAlpha = Math.min(1, (T - titleAt) * 3); ctx.fillStyle = 'rgba(5,6,10,.75)'; ctx.fillRect(0, 22, G.W, 34); Font.draw(ctx, SIGS[K].n, G.W / 2, 26, '#ffe27a', { align: 'center', outline: OUTL, scale: 2 }); Font.draw(ctx, 'SIGNATURE FINISH', G.W / 2, 46, '#f4efe1', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1; }
     }
     if (this.phase === 'finTiming') {
       // shrinking timing ring around the opponent
@@ -1353,13 +1427,13 @@ class FightScene {
     ctx.fillStyle = 'rgba(5,6,10,.8)'; ctx.fillRect(0, 0, W, G.H);
     UI.title(ctx, 'PICK YOUR FINISHER', 10);
     Font.draw(ctx, 'vs ' + this.o.look.name.toUpperCase() + '   -   a FINISH button appears when they get hurt', W / 2, 24 + s.t, '#8a90a8', { align: 'center' });
-    const ks = Object.keys(SIGS), cw = Math.min(104, (W - s.l - s.r - 32) / 3), gap = 8, x0 = W / 2 - (cw * 3 + gap * 2) / 2;
+    const ks = Object.keys(SIGS), N = ks.length, gap = 6, cw = Math.floor(Math.min(96, (W - s.l - s.r - 24 - gap * (N - 1)) / N)), x0 = W / 2 - (cw * N + gap * (N - 1)) / 2;
     ks.forEach((k, i) => {
       const x = x0 + i * (cw + gap), y = 44 + s.t, on = k === this.pickFin;
       Gfx.rect(ctx, x - 1, y - 1, cw + 2, 92, on ? '#f2c14e' : OUTL); Gfx.rect(ctx, x, y, cw, 90, on ? '#2a2410' : '#141826');
       Font.draw(ctx, SIGS[k].n, x + cw / 2, y + 6, on ? '#ffe27a' : '#f4efe1', { align: 'center' });
-      Font.wrap(this.pickDesc(k), cw - 10).forEach((l, j) => Font.draw(ctx, l, x + cw / 2, y + 22 + j * 10, '#c9c2b2', { align: 'center' }));
-      Font.draw(ctx, '★ ' + ((Game.S.journal.sigs || {})[k] || 0), x + cw / 2, y + 50, '#8a90a8', { align: 'center' });
+      Font.wrap(this.pickDesc(k), cw - 8).slice(0, 4).forEach((l, j) => Font.draw(ctx, l, x + cw / 2, y + 18 + j * 9, '#c9c2b2', { align: 'center' }));
+      Font.draw(ctx, '★ ' + ((Game.S.journal.sigs || {})[k] || 0), x + cw / 2, y + 54, '#8a90a8', { align: 'center' });
       if (UI.btn(ctx, x + 8, y + 64, cw - 16, 20, on ? 'PICK ▶' : 'PICK', { color: on ? '#7a5a14' : '#2a3350' })) this.choosePick(k);
     });
     Font.draw(ctx, 'Last pick is highlighted. You can still earn the others mid-fight.', W / 2, G.H - 16 - s.b, '#6a7090', { align: 'center' });

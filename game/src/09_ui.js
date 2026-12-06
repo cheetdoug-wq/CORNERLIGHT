@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.13';
+const GAME_VER = '1.14';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -484,10 +484,11 @@ class JournalScene {
     }
     if (this.tab === 'MOVES') {
       Font.draw(ctx, 'PAD + BUTTON', lx, 24, '#7a2a28');
-      [['UP + STRIKE', 'Uppercut. Short range, big stun.'], ['DOWN + STRIKE', 'Body shot. Drains their stamina.'], ['DOWN + KICK', 'Leg kick. Slows them down.'], ['UP + KICK', 'Spinning kick. Slow to start, huge.'], ['HOLD + LET GO', 'Heavy strike or heavy kick.']].forEach(([k, t], i) => { Font.draw(ctx, k, lx, 36 + i * 20, ink); Font.draw(ctx, t, lx + 6, 45 + i * 20, faded); });
+      [['UP + STRIKE', 'Uppercut. Big stun.'], ['DOWN + STRIKE', 'Body shot. Drains gas.'], ['DOWN + KICK', 'Leg kick. Slows them.'], ['UP + KICK', 'Spin kick. Slow, huge.'], ['HOLD + LET GO', 'Heavy strike or kick.'], ['ELBOW', 'Cuts. SUBMIT on ground.']].forEach(([k, t], i) => { Font.draw(ctx, k, lx, 36 + i * 20, ink); Font.draw(ctx, t, lx + 6, 45 + i * 20, faded); });
       let y = 24; Font.draw(ctx, 'SIGNATURE FINISHES', rx, y, '#7a2a28'); y += 12;
       const got = J.sigs || {};
-      for (const [k, S] of Object.entries(SIGS)) { Font.draw(ctx, (got[k] ? '★ ' : '- ') + S.n + (got[k] ? '  x' + got[k] : ''), rx, y, ink); y += 10; Font.wrap(S.how, cw - 6).forEach(l => { Font.draw(ctx, l, rx + 6, y, faded); y += 9; }); y += 3; }
+      const ents = Object.entries(SIGS), tight = ents.reduce((n, [, S]) => n + 1 + Font.wrap(S.how, cw - 6).length, 0) * 9 + 36 > G.H - 14;
+      for (const [k, S] of ents) { Font.draw(ctx, (got[k] ? '★ ' : '- ') + S.n + (got[k] ? '  x' + got[k] : ''), rx, y, ink); y += tight ? 8 : 10; Font.wrap(S.how, cw - 6).forEach(l => { Font.draw(ctx, l, rx + 6, y, faded); y += tight ? 8 : 9; }); y += tight ? 1 : 3; }
     }
     if (this.tab === 'OUTFITS') {
       Font.draw(ctx, 'UNLOCKED PIECES', lx, 24, '#7a2a28');
