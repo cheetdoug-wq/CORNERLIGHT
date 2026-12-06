@@ -452,9 +452,25 @@ class CreditsScene {
     const W = G.W;
     BG.harbor(ctx, G.t);
     ctx.fillStyle = 'rgba(5,6,10,.5)'; ctx.fillRect(0, 0, W, G.H);
-    const lines = ['CORNERLIGHT', '', ...(this.n >= 7 ? ['First Defense  -  Hometown', ''] : []), 'A Coast Fighting League story', '', 'Greyhaven, in the rain', '', `Starring ${Game.look().name} "${Game.look().nick}"`, '', 'Ada Marlow - the corner', 'Teddy "Soap" Rook - the cutman', 'June Pell - the bell', 'Kit Navarro - the other corner', 'Victor Hale - the cards', 'Lane Cutter - the broadcast', 'Mr. Okafor - the shop', '', 'Dez Moreno  Hollis Grady  Bram Okonkwo-Vale', 'Sora Venn  Jett Dorsey', '', 'Every bulb, glove and raindrop', 'drawn in code, pixel by pixel.', 'Every sound synthesized in your browser.', '', 'Thank you for staying to the last bout.', '', 'Free pie at the diner.'];
+    const lines = ['CORNERLIGHT', '', 'MADE BY', 'JAKE DOUGLAS  &  CLAUDE', '', '', 'HOW IT GOT MADE', '',
+      'Jake had the idea: an 8-bit fight game', 'with a real career story, for iPhone.', '',
+      'Claude wrote the code, one file of it.', 'Every pixel, punch and raindrop is drawn', 'in code. Every sound is made on the spot.', 'No image files. No audio files.', '',
+      'Jake called the shots from a Chromebook', 'and played every build on an iPhone.', '',
+      'Jake wanted an app without the App Store,', 'so Claude set up a cloud build:', 'GitHub makes the iPhone file,', 'no Mac needed.', '',
+      'Then it went live at', 'play.cheetkit.space', '', '',
+      'THE UPDATES', '',
+      '"better blood, better sound, more moves"', '- so the hits got their crunch.', '',
+      '"a finisher called Last Ferry"', '- catch the leg, slam, two elbows.', '',
+      '"two more chapters"', '- First Defense and Hometown.', '',
+      '"a cheat code for max everything"', '- you know the one.', '',
+      '"an elbow button, and pick my finisher"', '- you are looking at it.', '', '',
+      'Idea, direction and playtesting', 'JAKE DOUGLAS', '',
+      'Code, art, sound and story', 'CLAUDE', '', '',
+      `Starring ${Game.look().name} "${Game.look().nick}"`, '', '',
+      'Thanks for playing.', 'See you at the diner.'];
     const y0 = G.H - this.t * 16;
-    lines.forEach((l, i) => { const y = y0 + i * 14; if (y > -10 && y < G.H) Font.draw(ctx, l, W / 2, y, i === 0 ? '#f2c14e' : '#f4efe1', { align: 'center', scale: i === 0 ? 2 : 1, outline: OUTL }); });
+    const heads = ['MADE BY', 'HOW IT GOT MADE', 'THE UPDATES', 'JAKE DOUGLAS', 'CLAUDE', 'JAKE DOUGLAS  &  CLAUDE'];
+    lines.forEach((l, i) => { const y = y0 + i * 14; if (y > -10 && y < G.H) Font.draw(ctx, l, W / 2, y, i === 0 || heads.includes(l) ? '#f2c14e' : '#f4efe1', { align: 'center', scale: i === 0 ? 2 : 1, outline: OUTL }); });
     // a little parade
     const ids = ['ada', 'soap', 'june', 'kit', 'okafor', 'bram'];
     ids.forEach((id, i) => { const x = ((this.t * 20 + i * 60) % (W + 80)) - 40; drawFighter(ctx, CAST[id].look, walkPose(POSE.stand, this.t * 1.4 + i, 1, G.t), x, 172, 1, { robe: id === 'bram' ? 'giant' : false, scale: .8 }); });

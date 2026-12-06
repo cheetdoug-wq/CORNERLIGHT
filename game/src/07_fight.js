@@ -9,6 +9,7 @@ const ACT = {
   kick:     { st: .16, ac: .08, rc: .24, miss: .14, cost: 8,  dmg: 5,   stun: 10, rng: 45, kind: 'kick', pose: 'kick', wind: 'kickChamber', name: 'kick' },
   hkick:    { st: .26, ac: .09, rc: .36, miss: .36, cost: 16, dmg: 11,  stun: 31, rng: 48, kind: 'kick', pose: 'rKick', wind: 'rkWind', heavy: true, name: 'heavy kick' },
   // directional moves: pad UP/DOWN while tapping Strike or Kick
+  elbow:    { st: .09, ac: .06, rc: .24, miss: .16, cost: 7, dmg: 6, stun: 18, rng: 27, kind: 'strike', pose: 'elbow', wind: 'elbowWind', cut: true, name: 'elbow' },
   uppercut: { st: .12, ac: .07, rc: .26, miss: .2, cost: 8, dmg: 5.5, stun: 24, rng: 31, kind: 'strike', pose: 'uppercut', wind: 'upWind', snap: true, hitPose: 'snapBack', name: 'uppercut' },
   body:     { st: .11, ac: .07, rc: .22, miss: .12, cost: 6, dmg: 4, stun: 5, rng: 34, kind: 'strike', pose: 'bodyShot', wind: 'bodyWind', drain: 13, low: 'body', hitPose: 'bodyHit', name: 'body shot' },
   legkick:  { st: .12, ac: .07, rc: .22, miss: .12, cost: 5, dmg: 2.6, stun: 3, rng: 44, kind: 'kick', pose: 'legKick', wind: 'legWind', low: 'leg', hitPose: 'legHit', name: 'leg kick' },
@@ -100,13 +101,27 @@ class FightScene {
     this.camX = WORLD_W / 2 - G.W / 2; this.parts = []; this.texts = []; this.stains = []; this.rings = []; this.hitstop = 0; this.koSlow = 0; this.whiteT = 0; this.sigReady = null; this.sigUsed = false; this.sigK = null; this.sigT = 0; this.sigEv = {}; this.sigShown = {}; this.streaks = []; this.shout = null; this.log = [];
     this.timeScale = 1; this.acc = 0; this.ground = null; this.ref = { x: WORLD_W / 2, tx: WORLD_W / 2, show: true, wave: 0 };
     this.cards = [[], [], []]; this.openings = []; this.readT = 0; this.cornerTips = [];
-    this.ctrl = { move: 0, up: false, down: false, btn: { strike: null, kick: null, guard: null, grapple: null }, ptr: new Map(), buffer: null };
+    this.ctrl = { move: 0, up: false, down: false, btn: { strike: null, kick: null, guard: null, grapple: null, elbow: null }, ptr: new Map(), buffer: null };
     this.hud = { pRead: null };
     this.venue = cfg.venue || R.venue || 'local';
     this.cornerName = cfg.cornerName || 'ada';
     this.kdCount = 0;
+    // pick a signature finisher before the bell; a FINISH button shows up once they're hurt
+    this.pickFin = SIGS[Game.S.finPick] ? Game.S.finPick : 'ferry';
+    if (!cfg.scout && !cfg.noFinisher && !cfg.noPick && cfg.mode !== 'drill') { this.afterPick = this.phase; this.phase = 'pick'; }
+  }
+  choosePick(k) {
+    if (this.phase !== 'pick') return;
+    this.pickFin = k; Game.S.finPick = k; Game.saveAll(); Audio_.sfx('chime');
+    this.phaseT = 0;
+    if (this.afterPick === 'ready') { this.phase = 'ready'; this.startReady(); } else this.phase = 'intro';
+  }
+  finBtnOn() {
+    const p = this.p, o = this.o;
+    return this.phase === 'fight' && p.isPlayer && !this.cfg.noFinisher && !this.sigUsed && !this.ground && o.hp <= 35 && o.state !== 'down' && p.state !== 'down';
   }
   enter() { Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
+  pickDesc(k) { return { ferry: 'Catch the leg. Slam. Two elbows.', breakwater: 'Body, body, knee, uppercut.', signal: 'Feint, spin, one kick.' }[k]; }
   exit() { Audio_.ambience([]); }
   quit() { this.finish({ win: false, method: 'FORFEIT', forfeit: true }); }
   clearInputs() { const c = this.ctrl; c.move = 0; c.up = c.down = false; for (const k in c.btn) c.btn[k] = null; c.ptr.clear(); if (this.p.guarding) this.p.guarding = false; this.p.charging = null; }
@@ -117,7 +132,8 @@ class FightScene {
     const r = 18, bx1 = W - s.r - 26, bx0 = bx1 - 44, by1 = H - Math.max(s.b, 2) - 24, by0 = by1 - 42;
     return {
       pad: { x: s.l + 42, y: H - Math.max(s.b, 2) - 42, r: 30 },
-      btns: { strike: { x: bx0, y: by0 + 4, r }, kick: { x: bx1, y: by0 - 4, r }, guard: { x: bx0, y: by1 + 4, r }, grapple: { x: bx1, y: by1 - 4, r } },
+      btns: { strike: { x: bx0, y: by0 + 4, r }, kick: { x: bx1, y: by0 - 4, r }, guard: { x: bx0, y: by1 + 4, r }, grapple: { x: bx1, y: by1 - 4, r }, elbow: { x: bx0 - 40, y: (by0 + by1) / 2 + 12, r: 14 } },
+      fin: { x: (bx0 + bx1) / 2 - 36, y: by0 - 44, w: 72, h: 18 },
       pause: { x: W / 2 - 9, y: 26, w: 18, h: 14 },
     };
   }
@@ -126,6 +142,7 @@ class FightScene {
     const c = this.ctrl, L = this.layout();
     if (type === 'down') {
       if (p.x > L.pause.x - 4 && p.x < L.pause.x + L.pause.w + 4 && p.y > L.pause.y - 4 && p.y < L.pause.y + L.pause.h + 6) { G.paused = true; return; }
+      if (this.finBtnOn() && p.x > L.fin.x - 4 && p.x < L.fin.x + L.fin.w + 4 && p.y > L.fin.y - 4 && p.y < L.fin.y + L.fin.h + 4) { this.beginSig(this.pickFin); return; }
       if (p.x < G.W * .42) { c.ptr.set(p.id, { kind: 'pad' }); this.padMove(p); return; }
       let best = null, bd = 30;
       for (const [k, b] of Object.entries(L.btns)) { const d = Math.hypot(p.x - b.x, p.y - b.y); if (d < bd) { bd = d; best = k; } }
@@ -155,7 +172,9 @@ class FightScene {
   }
   keyEvent(k, down) {
     const c = this.ctrl;
-    const map = { j: 'strike', k: 'kick', l: 'guard', i: 'grapple', z: 'strike', x: 'kick', c: 'guard', v: 'grapple' };
+    if (this.phase === 'pick' && down && ['1', '2', '3'].includes(k)) { this.choosePick(Object.keys(SIGS)[+k - 1]); return; }
+    if (k === 'f' && down && this.finBtnOn()) { this.beginSig(this.pickFin); return; }
+    const map = { j: 'strike', k: 'kick', l: 'guard', i: 'grapple', z: 'strike', x: 'kick', c: 'guard', v: 'grapple', u: 'elbow', b: 'elbow' };
     if (map[k]) { if (down && c.btn[map[k]]) return; this.press(map[k], down); }
     const K = Input.keys;
     c.move = (K['arrowright'] || K['d'] ? 1 : 0) - (K['arrowleft'] || K['a'] ? 1 : 0);
@@ -169,6 +188,7 @@ class FightScene {
     if (down) {
       c.btn[b] = { t: G.t };
       if (this.sigReady && b === SIGS[this.sigReady].btn && this.phase === 'fight') { c.btn[b] = null; this.beginSig(this.sigReady); return; }
+      if (b === 'elbow') { c.btn[b] = null; if (this.ground) this.groundButton(f, 'strike'); else this.intentAttack(f, 'elbow'); return; }
       if (b === 'guard') this.intentGuard(f, true);
       if (b === 'grapple') this.intentGrapple(f);
       if ((b === 'strike' || b === 'kick') && this.finReady(f) && b === this.finBtnFor(f)) { this.beginFinisher(); c.btn[b] = null; return; }
@@ -282,6 +302,7 @@ class FightScene {
   sim(dt) {
     this.simT = (this.simT || 0) + dt;
     const P = this.phase;
+    if (P === 'pick') { this.animate(dt); return; }
     if (P === 'intro') { this.updIntro(dt); this.animate(dt); return; }
     if (P === 'ready') { this.updReady(dt); this.animate(dt); return; }
     if (P === 'knockdown') { this.updKnockdown(dt); this.animate(dt); return; }
@@ -456,6 +477,7 @@ class FightScene {
     // sound: a different layer for head, body and leg
     if (A.low === 'body') Audio_.sfx('body', 1);
     else if (A.low === 'leg') Audio_.sfx('leg', 1);
+    else if (A.cut) { Audio_.sfx('elbow', 1); Audio_.sfx('jab', .6); }
     else if (A.snap) { Audio_.sfx('snap', 1); if (A.heavy) Audio_.sfx('heavy', .9); }
     else Audio_.sfx(A.heavy || a.counter ? 'heavy' : 'jab', A.heavy ? 1 : .8);
     if (big) Audio_.sfx('ooh', A.heavy && a.counter ? 1.3 : 1);
@@ -466,7 +488,7 @@ class FightScene {
     // blood: head shots only, more as the face wears damage
     if (Settings.data.blood && !A.low) {
       const worn = def.hp < 45 ? 2 : def.hp < 70 ? 1 : 0;
-      const n = big ? 2 + (worn >= 2 ? 1 : 0) : (Math.random() < .12 + worn * .12 ? 1 : 0); // a couple of dark flecks, never a fountain
+      const n = A.cut ? 2 + (big ? 1 : 0) : big ? 2 + (worn >= 2 ? 1 : 0) : (Math.random() < .12 + worn * .12 ? 1 : 0); // a couple of dark flecks, never a fountain
       this.bleed(def, n, big ? 1.1 : .8);
       if (big || worn) def.bleedT = Math.max(def.bleedT, 1.5 + worn);
     }
@@ -1089,6 +1111,7 @@ class FightScene {
   }
   drawHUD(ctx) {
     if (this.phase === 'sig') return; // letterboxed cinematic: no HUD
+    if (this.phase === 'pick') { this.drawPick(ctx); return; }
     if (this.phase === 'intro') {
       const s = G.safe;
       Font.draw(ctx, this.p.look.name.toUpperCase(), 10 + s.l, 30, '#9fd3ff', { outline: OUTL });
@@ -1153,6 +1176,22 @@ class FightScene {
     // ---- touch controls
     if (this.phase === 'fight' || this.phase === 'finTiming' || this.phase === 'knockdown' || this.phase === 'ready') this.drawControls(ctx, L);
   }
+  drawPick(ctx) {
+    const W = G.W, s = G.safe;
+    ctx.fillStyle = 'rgba(5,6,10,.8)'; ctx.fillRect(0, 0, W, G.H);
+    UI.title(ctx, 'PICK YOUR FINISHER', 10);
+    Font.draw(ctx, 'vs ' + this.o.look.name.toUpperCase() + '   -   a FINISH button appears when they get hurt', W / 2, 24 + s.t, '#8a90a8', { align: 'center' });
+    const ks = Object.keys(SIGS), cw = Math.min(104, (W - s.l - s.r - 32) / 3), gap = 8, x0 = W / 2 - (cw * 3 + gap * 2) / 2;
+    ks.forEach((k, i) => {
+      const x = x0 + i * (cw + gap), y = 44 + s.t, on = k === this.pickFin;
+      Gfx.rect(ctx, x - 1, y - 1, cw + 2, 92, on ? '#f2c14e' : OUTL); Gfx.rect(ctx, x, y, cw, 90, on ? '#2a2410' : '#141826');
+      Font.draw(ctx, SIGS[k].n, x + cw / 2, y + 6, on ? '#ffe27a' : '#f4efe1', { align: 'center' });
+      Font.wrap(this.pickDesc(k), cw - 10).forEach((l, j) => Font.draw(ctx, l, x + cw / 2, y + 22 + j * 10, '#c9c2b2', { align: 'center' }));
+      Font.draw(ctx, '★ ' + ((Game.S.journal.sigs || {})[k] || 0), x + cw / 2, y + 50, '#8a90a8', { align: 'center' });
+      if (UI.btn(ctx, x + 8, y + 64, cw - 16, 20, on ? 'PICK ▶' : 'PICK', { color: on ? '#7a5a14' : '#2a3350' })) this.choosePick(k);
+    });
+    Font.draw(ctx, 'Last pick is highlighted. You can still earn the others mid-fight.', W / 2, G.H - 16 - s.b, '#6a7090', { align: 'center' });
+  }
   drawControls(ctx, L) {
     const c = this.ctrl, f = this.p;
     // pad
@@ -1169,10 +1208,18 @@ class FightScene {
       kick: g ? (top ? '-' : 'KICK OFF') : (f.charging && f.charging.b === 'kick' && f.charging.t > .22 ? 'HEAVY' : 'KICK'),
       guard: g ? (top ? 'BASE' : 'COVER') : 'GUARD',
       grapple: this.grappleLabel(f),
+      elbow: 'ELBOW',
     };
     const finB = this.sigReady ? SIGS[this.sigReady].btn : this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
     if (finB) lab[finB] = 'FINISH';
-    const cols = { strike: '#c23b3b', kick: '#2c5fae', guard: '#2f7d4f', grapple: '#b5582b' };
+    const cols = { strike: '#c23b3b', kick: '#2c5fae', guard: '#2f7d4f', grapple: '#b5582b', elbow: '#7a3fa0' };
+    if (this.finBtnOn()) {
+      const B = L.fin, pulse = Math.sin(G.t * 10) > 0;
+      ctx.globalAlpha = .5 + Math.sin(G.t * 20) * .4; Gfx.rect(ctx, B.x - 3, B.y - 3, B.w + 6, B.h + 6, '#ffe27a'); ctx.globalAlpha = 1;
+      Gfx.rect(ctx, B.x - 1, B.y - 1, B.w + 2, B.h + 2, OUTL); Gfx.rect(ctx, B.x, B.y, B.w, B.h, pulse ? '#c9a020' : '#a07a10');
+      Font.draw(ctx, '★ FINISH', B.x + B.w / 2, B.y + 2, '#ffffff', { align: 'center', outline: OUTL });
+      Font.draw(ctx, SIGS[this.pickFin].n, B.x + B.w / 2, B.y - 11, '#ffe27a', { align: 'center', outline: OUTL });
+    }
     for (const [k, b] of Object.entries(L.btns)) {
       const held = !!c.btn[k], dis = lab[k] === '-' || lab[k] === 'CLOSE IN';
       ctx.globalAlpha = dis ? .35 : .9;

@@ -14,7 +14,8 @@ hit to parry and open a counter), and a context-sensitive GRAPPLE button. On a
 keyboard, use arrows/WASD plus J K L I, and Esc to pause.
 
 Pad UP or DOWN while tapping STRIKE or KICK throws an uppercut, body shot, leg
-kick or spinning kick.
+kick or spinning kick. The purple ELBOW button (keyboard U) throws a short, fast
+elbow that cuts.
 
 ## Signature finishers
 
@@ -26,6 +27,11 @@ already use:
 | **Last Ferry** | Parry one of their kicks once they're hurt. You catch the leg. | GRAPPLE |
 | **Breakwater** | Land 3 body shots, then get them gassed with their back on the fence. | STRIKE |
 | **Night Signal** | Land 3 leg kicks, then hurt them and stand at kicking range. | KICK |
+
+**Pick your finisher:** before every fight you pick one of the three. When the
+opponent drops to 35% health or less, a gold **★ FINISH** button appears above
+the buttons (keyboard F). Tap it to land your pick. It works once per fight, and
+you can still earn the other two the normal way.
 
 The journal's MOVES tab lists all of this in-game.
 

@@ -89,6 +89,8 @@ Object.assign(POSE, {
   gBottomPush: P({ hx: -14, hy: 4, lean: -1.4, twist: .3, tilt: .3, gFx: -4, gFy: 18, gRx: -8, gRy: 14, fFx: 18, fFy: 9, fRx: 7, fRy: 3, aF: 1.2 }),
   // directional moves + their hit reactions
   upWind: P({ hx: 1, hy: 24.5, lean: .3, twist: .5, tilt: .15, gFx: 12, gFy: 48, gRx: 9, gRy: 33 }),
+  elbowWind: P({ hx: -1, hy: 26, lean: .05, twist: .2, tilt: .05, gFx: 11, gFy: 50, gRx: 4, gRy: 54, elbowUp: 1, fRx: -6, fRy: 4 }),
+  elbow: P({ hx: 4, hy: 25.5, lean: .3, twist: 1, tilt: -.1, gFx: 9, gFy: 47, gRx: 12, gRy: 55, elbowUp: 1, fRx: 4, fRy: 6, aR: -1.2 }),
   uppercut: P({ hx: 3.5, hy: 28.5, lean: .05, twist: .9, tilt: -.25, gFx: 9, gFy: 48, gRx: 19, gRy: 61, fRx: -7, aR: .3 }),
   bodyWind: P({ hx: -1, hy: 24, lean: .22, twist: .3, gFx: 10, gFy: 46, gRx: 6, gRy: 44 }),
   bodyShot: P({ hx: 4, hy: 22.5, lean: .55, twist: .3, tilt: .1, gFx: 29, gFy: 37, gRx: 8, gRy: 47, fRx: -11 }),
