@@ -47,7 +47,7 @@ const Story = {
 
 // ------------------------------------------------------------------ Chapter card
 class ChapterCardScene {
-  constructor(n, then) { this.n = n; this.then = then; this.t = 0; }
+  constructor(n, then) { this.n = n; this.then = then; this.t = 0; BG.rollWeather(n * 31 + (Game.c().started || 0) % 89); }
   enter() { Audio_.play('tension'); Audio_.ambience(['rain']); Audio_.sfx('sting'); }
   update(dt) { this.t += dt; }
   draw(ctx) {
@@ -75,7 +75,7 @@ const LOCS = {
   corridor: { n: 'Service Corridor', x: .84, y: 74, bg: 'corridor', amb: ['buzz', 'crowd'] },
 };
 class HubScene {
-  constructor(n) { this.n = n; this.menu = null; }
+  constructor(n) { this.n = n; this.menu = null; const c = Game.c(); BG.rollWeather(n * 13 + (c.slots || 0) * 5 + (c.started || 0) % 97); }
   enter() { Audio_.play('town'); Audio_.ambience(['rain', 'harbor']); Audio_.muffle(false); }
   update(dt) { Audio_.ambTick(dt, ['harbor']); }
   useSlot(label) { const c = Game.c(); c.slots = (c.slots || 0) + 1; c.slotLog = c.slotLog || []; c.slotLog.push(label); Game.saveAll(); }

@@ -182,6 +182,7 @@ const Audio_ = {
   },
   // ----------------------------------------------------------- ambience beds
   ambience(list) {
+    if (typeof BG !== 'undefined' && !BG.rainy()) list = (list || []).filter(x => x !== 'rain');
     this.pendingAmb = list;
     if (!this.ctx) return;
     const want = new Set(list || []);

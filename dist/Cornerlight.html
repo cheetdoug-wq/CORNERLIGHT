@@ -686,6 +686,7 @@ const Audio_ = {
   },
   // ----------------------------------------------------------- ambience beds
   ambience(list) {
+    if (typeof BG !== 'undefined' && !BG.rainy()) list = (list || []).filter(x => x !== 'rain');
     this.pendingAmb = list;
     if (!this.ctx) return;
     const want = new Set(list || []);
@@ -1494,7 +1495,29 @@ const BG = {
     return this.cache[k];
   },
   rain: [],
+  // weather: Greyhaven isn't always wet any more
+  weather: 'rain',
+  rollWeather(seed) {
+    let r = Math.random(); if (seed != null) { const g = seeded((seed * 2654435761) >>> 0); g(); g(); r = g(); }
+    this.weather = r < .32 ? 'rain' : r < .46 ? 'drizzle' : r < .76 ? 'clear' : r < .9 ? 'fog' : 'snow';
+    return this.weather;
+  },
+  rainy() { return this.weather === 'rain' || this.weather === 'drizzle'; },
   rainDraw(ctx, x0, y0, w, h, t, density = 1, col = 'rgba(170,190,230,.55)', slant = 2) {
+    const wx = this.weather;
+    if (wx === 'clear') return;
+    if (wx === 'fog') { ctx.fillStyle = 'rgba(190,200,220,.07)'; for (let i = 0; i < 4; i++) { const yy = y0 + h * (i + .5) / 4 + Math.sin(t * .3 + i * 2) * 4; ctx.fillRect(x0, Math.round(yy - h / 10), w, Math.max(2, Math.round(h / 5))); } return; }
+    if (wx === 'snow') {
+      const n = Math.floor(w * h / 380 * density);
+      ctx.fillStyle = 'rgba(236,242,252,.85)';
+      for (let i = 0; i < n; i++) {
+        const sx = i * 73.13 % w, sp = 12 + (i * 37 % 16), big = i % 4 === 0;
+        const y = (t * sp + i * 51.7) % (h + 6) - 3, x = ((sx + Math.sin(t * 1.3 + i) * 3) % w + w) % w;
+        ctx.fillRect(Math.round(x0 + x), Math.round(y0 + y), big ? 2 : 1, big ? 2 : 1);
+      }
+      return;
+    }
+    if (wx === 'drizzle') density *= .35;
     ctx.fillStyle = col;
     const n = Math.floor(w * h / 260 * density);
     for (let i = 0; i < n; i++) {
@@ -1805,6 +1828,7 @@ const BG = {
   venue(ctx, camX, t, kind = 'local', worldW = 440) {
     const W = G.W;
     const V = VENUES[kind] || VENUES.local;
+    if (V.out) return this.outdoor(ctx, camX, t, kind, worldW);
     // backdrop (parallax .3)
     const back = this.layer('venue_' + kind, W + 80, 180, (c, w) => {
       Gfx.vgrad(c, 0, 0, w, 120, V.sky1, V.sky2, 8);
@@ -1838,7 +1862,81 @@ const BG = {
     Gfx.rect(ctx, fx0, 68, fx1 - fx0, 3, '#2a2e3a'); Gfx.rect(ctx, fx0, 68, fx1 - fx0, 1, '#4a5060');
     for (let x = fx0; x <= fx1; x += 60) Gfx.rect(ctx, x, 68, 3, fy - 74, '#20242c');
   },
-  venueFront(ctx, camX, worldW = 440) {
+  outdoor(ctx, camX, t, kind, worldW) {
+    const W = G.W, fy = 140, px = Math.round(-camX * .3 - 10), mx = Math.round(-camX * .6 - 20);
+    const wet = this.rainy(), dim = this.weather === 'rain' ? .3 : this.weather === 'fog' ? .18 : this.weather === 'snow' ? .1 : 0;
+    if (kind === 'coast') {
+      ctx.drawImage(this.layer('o_coast', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 96, '#3a2050', '#ff9a4a', 12);
+        Gfx.circle(c, Math.round(w * .62), 88, 18, '#ffd27a');
+        for (let k = 0; k < 4; k++) { c.fillStyle = '#ff9a4a'; c.fillRect(Math.round(w * .62) - 20, 76 + k * 4, 40, 1); }
+        c.fillStyle = '#2a1a3a'; Gfx.poly(c, [[0, 96], [40, 86], [70, 90], [100, 84], [130, 96]], '#3a2448'); Gfx.poly(c, [[w - 140, 96], [w - 90, 82], [w - 60, 88], [w, 80], [w, 96]], '#3a2448');
+        Gfx.vgrad(c, 0, 96, w, 40, '#4a4a8a', '#1e2a5a', 6);
+      }), px, 0);
+      for (let i = 0; i < 18; i++) { const y = 98 + (i % 6) * 6, x = Math.round(W * .62 - 30 + ((i * 17 + t * 8 * (i % 3 + 1)) % 60)); ctx.globalAlpha = .5; Gfx.rect(ctx, x + px * 0 - 0, y, 4 + (i % 3) * 2, 1, '#ffd9a0'); }
+      ctx.globalAlpha = 1;
+      for (let i = 0; i < 3; i++) { const x = ((t * 14 + i * 120) % (W + 40)) - 20, y = 40 + i * 12 + Math.sin(t * 2 + i) * 3; Gfx.px(ctx, x, y, '#2a1a2a'); Gfx.px(ctx, x - 1, y - 1, '#2a1a2a'); Gfx.px(ctx, x + 1, y - 1, '#2a1a2a'); Gfx.px(ctx, x - 2, y - 1, '#2a1a2a'); Gfx.px(ctx, x + 2, y - 1, '#2a1a2a'); }
+      // surf line
+      for (let x = 0; x < W; x += 2) { const y = fy - 10 + Math.round(Math.sin(x / 9 + t * 2) * 1.5); Gfx.rect(ctx, x, y, 2, 1, 'rgba(240,240,255,.7)'); }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#e0bc84', '#a07a4a', 6);
+      for (let i = 0; i < 40; i++) { const wxp = (i * 47) % worldW, x = Math.round(wxp - camX); if (x > -2 && x < W) Gfx.px(ctx, x, fy - 4 + (i * 7) % 30, i % 3 ? '#c9a46c' : '#f4e6c8'); }
+    } else if (kind === 'rooftop') {
+      ctx.drawImage(this.layer('o_roof', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 120, '#06061a', '#2a1a40', 10);
+        const r = seeded(11); for (let i = 0; i < 50; i++) { c.fillStyle = '#8a90c0'; c.fillRect(Math.floor(r() * w), Math.floor(r() * 50), 1, 1); }
+        for (let x = 0; x < w;) { const bw = 18 + Math.floor(r() * 26), bh = 30 + Math.floor(r() * 60); c.fillStyle = r() > .5 ? '#14142a' : '#1a1a34'; c.fillRect(x, 130 - bh, bw - 2, bh); for (let yy = 134 - bh; yy < 124; yy += 6) for (let xx = x + 3; xx < x + bw - 5; xx += 5) if (r() > .55) { c.fillStyle = r() > .3 ? '#e8c060' : '#9fd3ff'; c.fillRect(xx, yy, 2, 3); } x += bw; }
+        c.fillStyle = '#0c0c1c'; c.fillRect(Math.round(w * .3), 56, 22, 18); c.fillRect(Math.round(w * .3) + 3, 74, 2, 20); c.fillRect(Math.round(w * .3) + 17, 74, 2, 20);
+      }), px, 0);
+      const on = Math.sin(t * 7) > -.7 || Math.sin(t * 23) > .5, nx = Math.round(W * .7 + px * .2);
+      Gfx.rect(ctx, nx - 30, 40, 60, 14, '#1a0c1a');
+      if (on) { this.glow(ctx, nx, 47, 22, '#ff4aa0', .2); }
+      Font.draw(ctx, 'GREYHAVEN', nx, 43, on ? '#ff7ac0' : '#5a2a4a', { align: 'center' });
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#3a3a44', '#1e1e26', 6);
+      for (let k = 0; k < 6; k++) { const x = Math.round(k * 90 - camX); Gfx.rect(ctx, x, fy - 8, 1, 48, '#2a2a32'); }
+      for (const wv of [120, 330]) { const x = Math.round(wv - camX); Gfx.rect(ctx, x, fy - 14, 10, 6, '#55555e'); Gfx.rect(ctx, x + 2, fy - 16, 6, 2, '#6a6a74'); }
+    } else if (kind === 'docks') {
+      ctx.drawImage(this.layer('o_docks', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 110, '#1a2440', '#6a6a8a', 10);
+        c.fillStyle = '#141a2a'; c.fillRect(Math.round(w * .7), 20, 4, 90); c.fillRect(Math.round(w * .7) - 50, 20, 90, 4); c.fillRect(Math.round(w * .7) - 46, 24, 1, 30); c.fillRect(Math.round(w * .7) - 4, 24, 8, 6);
+        c.fillStyle = '#1e2232'; Gfx.poly(c, [[20, 104], [170, 104], [160, 118], [30, 118]], '#22283a'); c.fillRect(60, 90, 40, 14); c.fillStyle = '#c23b3b'; c.fillRect(20, 112, 150, 2);
+        Gfx.vgrad(c, 0, 116, w, 20, '#22304a', '#141c30', 4);
+      }), px, 0);
+      const cols = ['#a83a2a', '#2a5a8a', '#3a7a4a', '#c27a2a', '#6a3a7a'];
+      for (let i = 0; i < 9; i++) for (let j = 0; j < (i % 3) + 1; j++) { const x = mx + i * 52, y = fy - 20 - j * 16; Gfx.rect(ctx, x, y, 48, 15, cols[(i + j * 2) % 5]); for (let k = 3; k < 46; k += 4) Gfx.rect(ctx, x + k, y + 1, 1, 13, shade(cols[(i + j * 2) % 5], -.2)); }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#6a6a70', '#3a3a40', 6);
+      Gfx.rect(ctx, 0, fy - 7, W, 1, '#e8b923');
+      if (wet) for (let i = 0; i < 6; i++) { const x = Math.round(i * 80 + 30 - camX); ctx.globalAlpha = .25; Gfx.rect(ctx, x, fy + 6 + (i % 3) * 8, 26, 2, '#9fb8e0'); ctx.globalAlpha = 1; }
+    } else if (kind === 'cliff') {
+      ctx.drawImage(this.layer('o_cliff', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 110, '#020414', '#1a2a5a', 10);
+        const r = seeded(5); for (let i = 0; i < 70; i++) { c.fillStyle = r() > .7 ? '#e9e2c8' : '#5a6a9a'; c.fillRect(Math.floor(r() * w), Math.floor(r() * 80), 1, 1); }
+        Gfx.circle(c, 50, 30, 10, '#e9e2c8'); Gfx.circle(c, 54, 27, 9, '#0a1030');
+        Gfx.vgrad(c, 0, 104, w, 32, '#14204a', '#060a1c', 6);
+        Gfx.poly(c, [[w - 120, 136], [w - 100, 96], [w - 40, 92], [w, 100], [w, 136]], '#141a10');
+        c.fillStyle = '#d9d2c2'; c.fillRect(w - 64, 54, 10, 40); c.fillStyle = '#c23b3b'; c.fillRect(w - 64, 66, 10, 4); c.fillRect(w - 64, 80, 10, 4); c.fillStyle = '#2a2a33'; c.fillRect(w - 66, 48, 14, 6);
+      }), px, 0);
+      const lx = px + W + 80 - 59, beam = Math.sin(t * 1.1);
+      if (beam > 0) { ctx.globalAlpha = beam * .2; Gfx.poly(ctx, [[lx, 51], [lx - 220, 30], [lx - 220, 74]], '#fff2c0'); ctx.globalAlpha = 1; }
+      Gfx.circle(ctx, lx, 51, 3, beam > 0 ? '#fff2c0' : '#8a7a4a');
+      for (let x = 0; x < W; x += 3) { const y = 124 + Math.round(Math.sin(x / 11 + t * 1.5) * 1); Gfx.rect(ctx, x, y, 2, 1, 'rgba(160,180,230,.3)'); }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#3a5a2a', '#2a2a1a', 6);
+      for (let i = 0; i < 60; i++) { const x = Math.round((i * 29) % worldW - camX); if (x > -2 && x < W) Gfx.rect(ctx, x, fy - 9, 1, 2 + i % 3, '#5a8a3a'); }
+    }
+    if (dim) { ctx.fillStyle = `rgba(14,20,34,${dim})`; ctx.fillRect(0, 0, W, fy - 8); }
+    this.rainDraw(ctx, 0, 0, W, 180, t, .55, 'rgba(170,190,230,.45)');
+  },
+  outdoorFront(ctx, camX, worldW, kind) {
+    for (const wx of [30, worldW - 30]) {
+      const x = Math.round(wx - camX), d = wx < 100 ? -1 : 1, bx = d < 0 ? x - 22 : x;
+      if (kind === 'coast') { Gfx.rect(ctx, x - 2, 120, 5, 32, '#6a4a2a'); Gfx.rect(ctx, x - 1, 120, 1, 32, '#8a6a4a'); Gfx.rect(ctx, bx, 128, 24, 2, '#c9b08a'); Gfx.rect(ctx, bx, 138, 24, 2, '#c9b08a'); }
+      else if (kind === 'rooftop') { Gfx.rect(ctx, bx, 118, 24, 34, '#5a5a66'); Gfx.rect(ctx, bx, 118, 24, 2, '#7a7a86'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 3, 124 + k * 6, 18, 1, '#3a3a44'); }
+      else if (kind === 'docks') { const c = d < 0 ? '#2a5a8a' : '#a83a2a'; Gfx.rect(ctx, bx - 10, 90, 34, 62, c); for (let k = 2; k < 32; k += 4) Gfx.rect(ctx, bx - 8 + k, 92, 1, 58, shade(c, -.25)); }
+      else if (kind === 'cliff') { Gfx.poly(ctx, [[bx - 6, 152], [bx + 2, 124], [bx + 16, 118], [bx + 28, 130], [bx + 30, 152]], '#4a4a52'); Gfx.rect(ctx, bx + 6, 124, 8, 2, '#6a6a74'); }
+    }
+  },
+  venueFront(ctx, camX, worldW = 440, kind) {
+    const V = VENUES[kind];
+    if (V && V.out) return this.outdoorFront(ctx, camX, worldW, kind);
     // the side fence panels fighters get pinned against
     for (const wx of [30, worldW - 30]) {
       const x = Math.round(wx - camX);
@@ -1851,6 +1949,11 @@ const BG = {
   },
 };
 const VENUES = {
+  // sandbox maps (Quick Fight): outdoors, no cage, weather on top
+  coast: { out: true, n: 'COAST' },
+  rooftop: { out: true, n: 'ROOFTOP' },
+  docks: { out: true, n: 'DOCKS' },
+  cliff: { out: true, n: 'LIGHTHOUSE CLIFF' },
   gym: { sky1: '#2a1c1a', sky2: '#3a2622', rows: 0, crowd: '#2a2224', light: '#ffd88a', floor: '#2b3a5e', logo: 'MARLOW', bricks: true },
   local: { sky1: '#0a0f22', sky2: '#1f2a4c', rows: 3, crowd: '#2a2a3a', light: '#ffe2a0', floor: '#3a3f52', logo: 'GREYHAVEN', trusses: true, banner: 'CFL LOCAL CARD', bannerC: '#2c5fae' },
   terminal: { sky1: '#0a0f22', sky2: '#24305a', rows: 4, crowd: '#30283a', light: '#ffd88a', floor: '#2f3a5a', logo: 'FERRY BELT', trusses: true, banner: 'THE FERRY BELT', bannerC: '#c23b3b' },
@@ -1983,7 +2086,7 @@ class FightScene {
     const p = this.p, o = this.o;
     return this.phase === 'fight' && p.isPlayer && !this.cfg.noFinisher && !this.sigUsed && !this.ground && o.hp <= 35 && o.state !== 'down' && p.state !== 'down';
   }
-  enter() { Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
+  enter() { Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : VENUES[this.venue] && VENUES[this.venue].out ? ['harbor', 'rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
   pickDesc(k) { return { ferry: 'Catch the leg. Slam. Two elbows.', breakwater: 'Body, body, knee, uppercut.', signal: 'Feint, spin, one kick.' }[k]; }
   exit() { Audio_.ambience([]); }
   quit() { this.finish({ win: false, method: 'FORFEIT', forfeit: true }); }
@@ -2134,7 +2237,7 @@ class FightScene {
     if (this.shout) { this.shout.t -= dt; if (this.shout.t <= 0) this.shout = null; }
     const step = 1 / 60;
     if (this.koSlow > 0) { this.koSlow -= dt; if (this.koSlow <= 0 && this.phase !== 'finTiming') this.timeScale = 1; }
-    this.whiteT = Math.max(0, this.whiteT - dt);
+    if (this.pendingPool) { const pp = this.pendingPool; pp.t -= dt; if (pp.t <= 0 && pp.f.state === 'down') { const h = this.jointW(pp.f, POSE.down, 'head'); (this.pools = this.pools || []).push({ x: h[0], y: FLOOR_Y + 1, r: 1, max: 6 + Math.random() * 3 }); this.pendingPool = null; } }
     if (this.hitstop > 0) this.hitstop -= dt; // freeze-frame on big hits
     else {
       this.acc += dt * this.timeScale;
@@ -2376,6 +2479,12 @@ class FightScene {
     def.react = Object.assign({ t: 0 }, R); def.hitT = Math.max(def.hitT, R.d);
     if (R.k === 'knee') { Audio_.sfx('thud', .5); this.floatText(def, 'ONE KNEE', '#ff9a6a'); }
   }
+  koPool(f) { // the knocked-out fighter, and a little dark pool spreading under their head
+    if (!Settings.data.blood) return;
+    this.pools = this.pools || [];
+    this.pendingPool = { f, t: .45 };
+    this.bleed(f, 3, 1.1);
+  }
   bleed(f, n, pow = 1) {
     const hx = f.x - f.facing * 1, hy = FLOOR_Y - 52, away = -f.facing;
     for (let i = 0; i < n; i++) this.parts.push({ x: hx + rnd(-2, 2), y: hy + rnd(-3, 3), vx: away * rnd(15, 85) * pow + rnd(-15, 15), vy: rnd(-95, -15) * pow, g: 330, t: 2, c: BLOOD_C[i % 4], s: Math.random() < .35 ? 2 : 1, fl: FLOOR_Y + rnd(-2, 7) });
@@ -2463,13 +2572,14 @@ class FightScene {
   }
   // ------------------------------------------------------------ knockdowns / stoppages
   knockdown(f, ko) {
-    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
+    f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.flash = 0; // no white silhouette - just the fighter, out cold f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
     f.getUp = 0; f.downT = 0;
     if (this.ground) { this.ground = null; f.opp.state = 'idle'; }
     Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2);
     const finalBlow = ko || f.kdRound >= 3 || f.hp < 12;
     Audio_.sfx(finalBlow ? 'ko' : 'ooh', finalBlow ? 1 : 1.3);
-    if (!Settings.data.reducedMotion) { this.timeScale = finalBlow ? .25 : .45; this.koSlow = finalBlow ? 1.1 : .45; this.whiteT = finalBlow ? .14 : .06; }
+    if (!Settings.data.reducedMotion) { this.timeScale = finalBlow ? .25 : .45; this.koSlow = finalBlow ? 1.1 : .45; }
+    if (finalBlow) this.koPool(f);
     if (Settings.data.blood) this.bleed(f, finalBlow ? 3 : 2, 1);
     f.react = null; f.caughtT = 0; f.dy = 0; f.rot = 0;
     this.log.push({ r: this.round, who: f.opp.side, ev: 'kd', t: this.clock });
@@ -2770,7 +2880,7 @@ class FightScene {
         const hx = o.x + o.facing * 10; this.streaks.push({ x0: hx - dir * 2, y0: FLOOR_Y - 30, x1: hx, y1: FLOOR_Y - 10, t: .16 });
       });
       this.ev('ref', 2.55, () => { ref.tx = o.x + dir * 6; });
-      this.ev('wave', 2.85, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      this.ev('wave', 2.85, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     if (K === 'breakwater') {
       // fast, fast ... slow: two body shots fold them onto a knee, a breath, then the uppercut
@@ -2783,7 +2893,7 @@ class FightScene {
       this.ev('up', 1.68, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .15, blood: 2, n: 12, col: '#ffe27a', ring: .28, rr: 22, shake: 5, dmg: 30, y: 44 }); });
       this.ev('fall', 2.2, () => { o.state = 'down'; Audio_.sfx('thud', .8); });
       this.ev('ref', 2.25, () => { ref.tx = (p.x + o.x) / 2; });
-      this.ev('wave', 2.5, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      this.ev('wave', 2.5, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     if (K === 'signal') {
       // the long one: a feint low, a slow spin, one kick, a long hold
@@ -2794,7 +2904,7 @@ class FightScene {
       if (T > .86 && T < 1.4) { o.drawFace = Math.floor((T - .86) / .09) % 2 ? o.facing : -o.facing; o.x += dir * 18 * dt; }
       this.ev('fall', 1.4, () => { o.drawFace = -o.facing; o.state = 'down'; Audio_.sfx('thud', 1); this.spark(o, '#8a8fa0', 10, FLOOR_Y - 2); });
       this.ev('ref', 1.6, () => { ref.tx = o.x + dir * 6; });
-      this.ev('wave', 1.9, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+      this.ev('wave', 1.9, () => { this.koPool(o); ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
     }
     this.animate(dt);
     if (T > SIGS[K].end && !this.done) {
@@ -2969,6 +3079,10 @@ class FightScene {
     }
     // blood on the mat
     for (const s of this.stains) Gfx.rect(ctx, Math.round(s.x - cam), Math.round(s.y), s.w, 1, s.c);
+    for (const q of this.pools || []) { // blood pools: grow a little, then stay
+      q.r = Math.min(q.max, q.r + 1 / 60 * 4); const x = Math.round(q.x - cam), y = Math.round(q.y), r = Math.round(q.r);
+      Gfx.rect(ctx, x - r, y, r * 2, 2, '#5a0810'); Gfx.rect(ctx, x - r + 2, y - 1, Math.max(0, r * 2 - 4), 1, '#6e0a12'); Gfx.rect(ctx, x - r + 1, y + 2, Math.max(0, r * 2 - 2), 1, '#4a060c');
+    }
     // referee (behind)
     const r = this.ref;
     const refPose = r.wave > 0 ? P({ gFx: 14 + Math.sin(G.t * 14) * 4, gFy: 50, gRx: -10 - Math.sin(G.t * 14) * 4, gRy: 50 }, POSE.stand) : P({ gFx: 6, gFy: 34, gRx: -2, gRy: 34 }, POSE.stand);
@@ -2981,17 +3095,16 @@ class FightScene {
       const wear = f.hp < 35 ? 3 : f.hp < 55 ? 2 : f.hp < 78 ? 1 : 0;
       const face = f.drawFace || (sp ? -f.facing : f.facing);
       if (f.rot) { ctx.save(); ctx.translate(Math.round(f.x - cam), FLOOR_Y - f.dy); ctx.rotate(f.rot); ctx.translate(-Math.round(f.x - cam), -(FLOOR_Y - f.dy)); }
-      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), Math.round(FLOOR_Y - f.dy), face, { flash: f.flash > 0, robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood, shadow: !f.dy });
+      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), Math.round(FLOOR_Y - f.dy), face, { flash: f.flash > 0 && f.state !== 'down' && this.timeScale >= 1 && this.phase !== 'sig', robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood, shadow: !f.dy });
       if (f.rot) ctx.restore();
       if (Settings.data.blood && f.bleedT > 0 && wear >= 2 && !this.ground && f.state !== 'down' && Math.random() < .015) { f.bleedT -= .3; this.parts.push({ x: f.x + f.facing * 4, y: FLOOR_Y - 47, vx: rnd(-6, 6), vy: 30, g: 520, t: 2, c: BLOOD_C[1], s: 1, fl: FLOOR_Y + rnd(-1, 5) }); }
       if (f.tells > 0 && f === this.o) { const hx = Math.round(f.x - cam), hy = FLOOR_Y - 72; Font.draw(ctx, '!', hx, hy, '#ff6a6a', { outline: OUTL }); }
       if (f.counterT > 0 && f.isPlayer) { const g = f.pose; const gx = Math.round(f.x - cam + f.facing * g.gRx), gy = FLOOR_Y - g.gRy; ctx.globalAlpha = .5 + Math.sin(G.t * 30) * .3; Gfx.circle(ctx, gx, gy, 5, '#9fd3ff'); ctx.globalAlpha = 1; }
     }
-    BG.venueFront(ctx, cam, WORLD_W);
+    BG.venueFront(ctx, cam, WORLD_W, this.venue);
     for (const q of this.parts) Gfx.rect(ctx, Math.round(q.x - cam), Math.round(q.y), q.s || 1, q.s || 1, q.c);
     for (const r of this.rings) { const k = 1 - r.t / r.d, rad = 3 + k * r.r; ctx.globalAlpha = 1 - k; for (let an = 0; an < 6.28; an += .45) Gfx.rect(ctx, Math.round(r.x - cam + Math.cos(an) * rad), Math.round(r.y + Math.sin(an) * rad * .8), 1, 1, r.c); ctx.globalAlpha = 1; }
     for (const k of this.streaks) { ctx.globalAlpha = Math.min(1, k.t * 8); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0, Math.round(k.x1 - cam), k.y1, '#ffffff'); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0 + 1, Math.round(k.x1 - cam), k.y1 + 1, '#ffe27a'); ctx.globalAlpha = 1; }
-    if (this.whiteT > 0) { ctx.globalAlpha = Math.min(.8, this.whiteT * 6); Gfx.rect(ctx, 0, 0, G.W, G.H, '#ffffff'); ctx.globalAlpha = 1; }
     for (const q of this.texts) Font.draw(ctx, q.s, q.x - cam, q.y, q.c, { align: 'center', outline: OUTL });
   }
   drawFinisherFX(ctx) {
@@ -3017,7 +3130,6 @@ class FightScene {
       if (st === 'kicker' && T > .3 && T < 1.4) { ctx.globalAlpha = .35; const cx = G.W / 2, ang = (T - .3) * 4; Gfx.poly(ctx, [[cx, 100], [cx + Math.cos(ang) * 400, 100 + Math.sin(ang) * 140], [cx + Math.cos(ang + .25) * 400, 100 + Math.sin(ang + .25) * 140]], '#fff2c0'); ctx.globalAlpha = 1; }
       if (st === 'grapple') { const h = Math.min(60, T * 40); ctx.globalAlpha = .35; Gfx.rect(ctx, 0, G.H - h, G.W, h, '#2a6aa8'); ctx.globalAlpha = 1; }
       // the far camera flash
-      if (T > .9 && T < 1.15) { ctx.globalAlpha = 1 - (T - .9) / .25; Gfx.rect(ctx, 0, 0, G.W, G.H, '#ffffff'); ctx.globalAlpha = 1; }
       if (T > .85 && T < 1.0) { Gfx.circle(ctx, G.W - 40, 30, 4, '#ffffff'); }
       if (T > 1.6) { const name = STYLES[st].fin, a = Math.min(1, (T - 1.6) * 3); ctx.globalAlpha = a; Font.draw(ctx, name, G.W / 2, 26, '#ffe27a', { align: 'center', outline: OUTL, scale: name.length > 18 ? 1 : 2 }); ctx.globalAlpha = 1; }
     }
@@ -3576,7 +3688,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.10';
+const GAME_VER = '1.11';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -3613,7 +3725,7 @@ class BootScene {
   }
 }
 class TitleScene {
-  enter() { Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
+  enter() { if (!TitleScene.rolled) { TitleScene.rolled = true; BG.rollWeather(); } Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
   update(dt) { Audio_.ambTick(dt, ['harbor']); }
   draw(ctx) {
     BG.harbor(ctx, G.t);
@@ -3688,6 +3800,8 @@ class SettingsScene {
 
 // ------------------------------------------------------------------ Quick Fight
 const QUICK_RIVALS = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett'];
+const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
+const QUICK_SKY = [['random', 'RANDOM'], ['clear', 'CLEAR'], ['rain', 'RAIN'], ['snow', 'SNOW'], ['fog', 'FOG']];
 class QuickFightScene {
   enter() { Audio_.play('title'); }
   draw(ctx) {
@@ -3714,28 +3828,84 @@ class QuickFightScene {
     sk.forEach((k, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1 + 21, 54, 17, STYLES[k].n.split(' ')[0].toUpperCase(), { sel: Q.style === k })) { Q.style = k; Game.saveAll(); } });
     Font.draw(ctx, STYLES[Q.style].desc, G.W / 2, y1 + 43, '#6a7090', { align: 'center' });
     if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) QuickFightScene.start();
+    Q.map = Q.map || 'auto'; Q.sky = Q.sky || 'random';
+    const mi = Math.max(0, QUICK_MAPS.findIndex(m => m[0] === Q.map)), si = Math.max(0, QUICK_SKY.findIndex(m => m[0] === Q.sky));
+    if (UI.btn(ctx, 106 + s.l, G.H - 28 - s.b, 82, 22, 'MAP: ' + QUICK_MAPS[mi][1], { color: '#1d3326' })) { Q.map = QUICK_MAPS[(mi + 1) % QUICK_MAPS.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+    if (UI.btn(ctx, 192 + s.l, G.H - 28 - s.b, 50, 22, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
     if (UI.btn(ctx, 10 + s.l, G.H - 28 - s.b, 90, 22, 'WARDROBE')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
     if (UI.back(ctx)) G.go(new TitleScene());
   }
   static start() {
     const Q = Game.S.quick;
     const look = Object.assign({}, Game.look(), { style: Q.style });
-    G.go(new FightScene({ mode: 'quick', rival: Q.rival, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
+    if (!Q.sky || Q.sky === 'random') BG.rollWeather(); else BG.weather = Q.sky;
+    G.go(new FightScene({ mode: 'quick', rival: Q.rival, venue: Q.map && Q.map !== 'auto' ? Q.map : undefined, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
       onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }));
   }
 }
 
 // ------------------------------------------------------------------ Results
 class ResultScene {
-  constructor(fight, res) { this.f = fight; this.res = res; this.t = 0; this.cfg = fight.cfg; }
+  constructor(fight, res) { this.f = fight; this.res = res; this.t = 0; this.cfg = fight.cfg; this.rv = { style: Math.floor(Math.random() * 4), len: 2.6, fx: [], ev: {} }; }
   enter() {
     Audio_.play(this.res.win ? 'credits' : 'tension'); Audio_.ambience(['crowd']);
     if (this.res.win) Audio_.sfx('cheer', 1.4); else Audio_.sfx('gasp');
     if (this.cfg.mode !== 'scout') Game.saveAll();
   }
-  update(dt) { this.t += dt; }
+  update(dt) { this.t += dt; for (const q of this.rv.fx) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.g || 60) * dt; q.t -= dt; } this.rv.fx = this.rv.fx.filter(q => q.t > 0); }
+  // the big "<NAME> WINS" moment, a different flavour each time
+  drawReveal(ctx) {
+    const W = G.W, H = G.H, T = this.t, R = this.rv, r = this.res, f = this.f;
+    const once = (k, at, fn) => { if (T >= at && !R.ev[k]) { R.ev[k] = 1; fn(); } };
+    const name = (r.method === 'DRAW' ? 'DRAW' : (r.win ? f.p.look.name : f.o.look.name).toUpperCase() + ' WINS'), col = r.method === 'DRAW' ? '#f4efe1' : r.win ? '#ffe27a' : '#ff8a7a';
+    const sub = { KO: 'BY KNOCKOUT', TKO: 'REFEREE STOPPAGE', UD: 'UNANIMOUS DECISION', SD: 'SPLIT DECISION', MD: 'MAJORITY DECISION', FINISH: r.finName, FORFEIT: 'BY FORFEIT' }[r.method] || '';
+    const out = T > R.len - .4 ? 1 - (T - (R.len - .4)) / .4 : 1;
+    ctx.globalAlpha = .5 * out; Gfx.rect(ctx, 0, 0, W, H, '#05060a'); ctx.globalAlpha = out;
+    const burst = (x, y, n, cols, sp = 90) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(sp * .4, sp); R.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rnd(.5, 1.1), c: pick(cols) }); } };
+    const conf = () => { if (r.win) for (let i = 0; i < 40; i++) R.fx.push({ x: rnd(0, W), y: rnd(-30, 0), vx: rnd(-10, 10), vy: rnd(20, 50), g: 20, t: rnd(1.5, 2.4), c: pick(['#ffe27a', '#ff7ac0', '#9fd3ff', '#9fffb0', '#f4efe1']), conf: 1 }); };
+    let sc = Font.width(name, 3) < W - 20 ? 3 : 2;
+    const cy = H / 2 - 12;
+    if (R.style === 0) { // STAMP: slams down, shockwave
+      const k = T < .1 ? Math.min(5, sc + 2) : T < .18 ? sc + 1 : sc;
+      once('thud', .18, () => { Audio_.sfx('slam', 1); burst(W / 2, cy + 8, 26, ['#ffe27a', '#f4efe1', '#c9a020']); conf(); });
+      if (T > .18 && T < .7) { const rr = (T - .18) * 260; ctx.globalAlpha = out * (1 - (T - .18) / .52); for (let a = 0; a < 6.28; a += .05) Gfx.px(ctx, W / 2 + Math.cos(a) * rr, cy + 8 + Math.sin(a) * rr * .45, col); ctx.globalAlpha = out; }
+      Font.draw(ctx, name, W / 2, cy - (k - sc) * 3, col, { align: 'center', scale: k, outline: OUTL });
+    } else if (R.style === 1) { // SLICE: two bars sweep in, light runs across
+      const k = Math.min(1, T / .35), e = 1 - Math.pow(1 - k, 3);
+      Gfx.rect(ctx, Math.round(-W + e * W), cy - 6, W, 4, col); Gfx.rect(ctx, Math.round(W - e * W), cy + 26, W, 4, col);
+      once('swish', 0, () => Audio_.sfx('swish', 1.4)); once('hit', .35, () => { Audio_.sfx('snap', 1); conf(); });
+      if (T > .3) { Font.draw(ctx, name, W / 2, cy, col, { align: 'center', scale: sc, outline: OUTL });
+        const sx = (T - .45) * 380 - 40; if (sx > -40 && sx < W + 40) { ctx.globalAlpha = .55 * out; for (let i = 0; i < 6; i++) Gfx.rect(ctx, Math.round(sx + i), cy - 2, 2, 24, '#ffffff'); ctx.globalAlpha = out; } }
+    } else if (R.style === 2) { // DROP: letters fall in one by one
+      const x0 = W / 2 - Font.width(name, sc) / 2; let x = x0;
+      [...name].forEach((ch, i) => {
+        const at = .05 + i * .06, k = clamp((T - at) / .18, 0, 1), bounce = k < 1 ? -60 * (1 - k) * (1 - k) : Math.sin(Math.min(1, (T - at - .18) / .2) * Math.PI) * -3;
+        once('l' + i, at + .18, () => { if (ch !== ' ') Audio_.sfx('jab', .35); });
+        if (T >= at) Font.draw(ctx, ch, x, cy + bounce, col, { scale: sc, outline: OUTL });
+        x += Font.width(ch + 'a', sc) - Font.width('a', sc);
+      });
+      once('done', .05 + name.length * .06 + .2, () => { Audio_.sfx('heavy', 1); conf(); });
+    } else { // FIREWORKS
+      for (let i = 0; i < 5; i++) once('fw' + i, .1 + i * .32, () => { Audio_.sfx('snap', .45); burst(rnd(40, W - 40), rnd(20, 70), 34, i % 2 ? ['#ff7ac0', '#ffe27a', '#ffffff'] : ['#9fd3ff', '#9fffb0', '#ffffff'], 70); });
+      once('c', .4, conf);
+      const a = clamp((T - .25) / .4, 0, 1); ctx.globalAlpha = a * out;
+      Font.draw(ctx, name, W / 2, cy, col, { align: 'center', scale: sc, outline: OUTL }); ctx.globalAlpha = out;
+    }
+    if (T > .55 && sub) Font.draw(ctx, sub, W / 2, cy + 30, '#f4efe1', { align: 'center', outline: OUTL });
+    for (const q of R.fx) { ctx.globalAlpha = out * Math.min(1, q.t * 2); Gfx.rect(ctx, Math.round(q.x), Math.round(q.y), q.conf ? 2 : 1, q.conf ? (Math.sin(q.t * 20) > 0 ? 2 : 1) : 1, q.c); }
+    ctx.globalAlpha = 1;
+    Font.draw(ctx, 'TAP TO SKIP', W / 2, H - 12 - G.safe.b, '#4a5070', { align: 'center' });
+    if (UI.anyTap() && T > .3) this.t = Math.max(this.t, R.len);
+  }
   draw(ctx) {
     const r = this.res, W = G.W, s = G.safe, f = this.f;
+    if (this.cfg.mode !== 'scout' && this.t < this.rv.len) {
+      BG.venue(ctx, WORLD_W / 2 - W / 2, G.t, f.venue, WORLD_W);
+      const pl = f.p.look, op = f.o.look, win = r.win;
+      drawFighter(ctx, win ? pl : op, POSE['win_' + ((win ? pl : op).victory || 'arms')] || POSE.win_arms, W / 2 - 30, FLOOR_Y, 1, {});
+      drawFighter(ctx, win ? op : pl, POSE.down, W / 2 + 40, FLOOR_Y, -1, { tired: true, wear: 3, blood: Settings.data.blood });
+      this.drawReveal(ctx); return;
+    }
     BG.venue(ctx, WORLD_W / 2 - W / 2, G.t, f.venue, WORLD_W);
     ctx.fillStyle = 'rgba(5,6,10,.55)'; ctx.fillRect(0, 0, W, G.H);
     ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(144 + G.safe.l, 0, W, G.H);
@@ -4170,7 +4340,7 @@ const Story = {
 
 // ------------------------------------------------------------------ Chapter card
 class ChapterCardScene {
-  constructor(n, then) { this.n = n; this.then = then; this.t = 0; }
+  constructor(n, then) { this.n = n; this.then = then; this.t = 0; BG.rollWeather(n * 31 + (Game.c().started || 0) % 89); }
   enter() { Audio_.play('tension'); Audio_.ambience(['rain']); Audio_.sfx('sting'); }
   update(dt) { this.t += dt; }
   draw(ctx) {
@@ -4198,7 +4368,7 @@ const LOCS = {
   corridor: { n: 'Service Corridor', x: .84, y: 74, bg: 'corridor', amb: ['buzz', 'crowd'] },
 };
 class HubScene {
-  constructor(n) { this.n = n; this.menu = null; }
+  constructor(n) { this.n = n; this.menu = null; const c = Game.c(); BG.rollWeather(n * 13 + (c.slots || 0) * 5 + (c.started || 0) % 97); }
   enter() { Audio_.play('town'); Audio_.ambience(['rain', 'harbor']); Audio_.muffle(false); }
   update(dt) { Audio_.ambTick(dt, ['harbor']); }
   useSlot(label) { const c = Game.c(); c.slots = (c.slots || 0) + 1; c.slotLog = c.slotLog || []; c.slotLog.push(label); Game.saveAll(); }

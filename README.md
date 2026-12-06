@@ -58,4 +58,13 @@ is stronger, smarter and hits harder than in the story. Win to climb and get
 paid. After rung 10 it keeps going ("Endless"). The TRAIN button on the ladder
 screen raises your stats between rungs.
 
-The title screen shows the version number in the bottom-right corner (now v1.10).
+The title screen shows the version number in the bottom-right corner (now v1.11).
+
+## Maps and weather
+
+Quick Fight has a **MAP** button (Their gym, Coast, Rooftop, Docks, Lighthouse
+Cliff, and the story arenas) and a weather button (Random, Clear, Rain, Snow, Fog).
+Greyhaven isn't always rainy any more: each story day rolls its own weather.
+
+When a fight ends, the winner's name gets a big reveal in one of four styles
+(stamp, slice, letter drop or fireworks). Tap to skip it.

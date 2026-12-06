@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.10';
+const GAME_VER = '1.11';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -73,7 +73,7 @@ class BootScene {
   }
 }
 class TitleScene {
-  enter() { Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
+  enter() { if (!TitleScene.rolled) { TitleScene.rolled = true; BG.rollWeather(); } Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
   update(dt) { Audio_.ambTick(dt, ['harbor']); }
   draw(ctx) {
     BG.harbor(ctx, G.t);
@@ -148,6 +148,8 @@ class SettingsScene {
 
 // ------------------------------------------------------------------ Quick Fight
 const QUICK_RIVALS = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett'];
+const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
+const QUICK_SKY = [['random', 'RANDOM'], ['clear', 'CLEAR'], ['rain', 'RAIN'], ['snow', 'SNOW'], ['fog', 'FOG']];
 class QuickFightScene {
   enter() { Audio_.play('title'); }
   draw(ctx) {
@@ -174,28 +176,84 @@ class QuickFightScene {
     sk.forEach((k, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1 + 21, 54, 17, STYLES[k].n.split(' ')[0].toUpperCase(), { sel: Q.style === k })) { Q.style = k; Game.saveAll(); } });
     Font.draw(ctx, STYLES[Q.style].desc, G.W / 2, y1 + 43, '#6a7090', { align: 'center' });
     if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) QuickFightScene.start();
+    Q.map = Q.map || 'auto'; Q.sky = Q.sky || 'random';
+    const mi = Math.max(0, QUICK_MAPS.findIndex(m => m[0] === Q.map)), si = Math.max(0, QUICK_SKY.findIndex(m => m[0] === Q.sky));
+    if (UI.btn(ctx, 106 + s.l, G.H - 28 - s.b, 82, 22, 'MAP: ' + QUICK_MAPS[mi][1], { color: '#1d3326' })) { Q.map = QUICK_MAPS[(mi + 1) % QUICK_MAPS.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+    if (UI.btn(ctx, 192 + s.l, G.H - 28 - s.b, 50, 22, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
     if (UI.btn(ctx, 10 + s.l, G.H - 28 - s.b, 90, 22, 'WARDROBE')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
     if (UI.back(ctx)) G.go(new TitleScene());
   }
   static start() {
     const Q = Game.S.quick;
     const look = Object.assign({}, Game.look(), { style: Q.style });
-    G.go(new FightScene({ mode: 'quick', rival: Q.rival, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
+    if (!Q.sky || Q.sky === 'random') BG.rollWeather(); else BG.weather = Q.sky;
+    G.go(new FightScene({ mode: 'quick', rival: Q.rival, venue: Q.map && Q.map !== 'auto' ? Q.map : undefined, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
       onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }));
   }
 }
 
 // ------------------------------------------------------------------ Results
 class ResultScene {
-  constructor(fight, res) { this.f = fight; this.res = res; this.t = 0; this.cfg = fight.cfg; }
+  constructor(fight, res) { this.f = fight; this.res = res; this.t = 0; this.cfg = fight.cfg; this.rv = { style: Math.floor(Math.random() * 4), len: 2.6, fx: [], ev: {} }; }
   enter() {
     Audio_.play(this.res.win ? 'credits' : 'tension'); Audio_.ambience(['crowd']);
     if (this.res.win) Audio_.sfx('cheer', 1.4); else Audio_.sfx('gasp');
     if (this.cfg.mode !== 'scout') Game.saveAll();
   }
-  update(dt) { this.t += dt; }
+  update(dt) { this.t += dt; for (const q of this.rv.fx) { q.x += q.vx * dt; q.y += q.vy * dt; q.vy += (q.g || 60) * dt; q.t -= dt; } this.rv.fx = this.rv.fx.filter(q => q.t > 0); }
+  // the big "<NAME> WINS" moment, a different flavour each time
+  drawReveal(ctx) {
+    const W = G.W, H = G.H, T = this.t, R = this.rv, r = this.res, f = this.f;
+    const once = (k, at, fn) => { if (T >= at && !R.ev[k]) { R.ev[k] = 1; fn(); } };
+    const name = (r.method === 'DRAW' ? 'DRAW' : (r.win ? f.p.look.name : f.o.look.name).toUpperCase() + ' WINS'), col = r.method === 'DRAW' ? '#f4efe1' : r.win ? '#ffe27a' : '#ff8a7a';
+    const sub = { KO: 'BY KNOCKOUT', TKO: 'REFEREE STOPPAGE', UD: 'UNANIMOUS DECISION', SD: 'SPLIT DECISION', MD: 'MAJORITY DECISION', FINISH: r.finName, FORFEIT: 'BY FORFEIT' }[r.method] || '';
+    const out = T > R.len - .4 ? 1 - (T - (R.len - .4)) / .4 : 1;
+    ctx.globalAlpha = .5 * out; Gfx.rect(ctx, 0, 0, W, H, '#05060a'); ctx.globalAlpha = out;
+    const burst = (x, y, n, cols, sp = 90) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, v = rnd(sp * .4, sp); R.fx.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: rnd(.5, 1.1), c: pick(cols) }); } };
+    const conf = () => { if (r.win) for (let i = 0; i < 40; i++) R.fx.push({ x: rnd(0, W), y: rnd(-30, 0), vx: rnd(-10, 10), vy: rnd(20, 50), g: 20, t: rnd(1.5, 2.4), c: pick(['#ffe27a', '#ff7ac0', '#9fd3ff', '#9fffb0', '#f4efe1']), conf: 1 }); };
+    let sc = Font.width(name, 3) < W - 20 ? 3 : 2;
+    const cy = H / 2 - 12;
+    if (R.style === 0) { // STAMP: slams down, shockwave
+      const k = T < .1 ? Math.min(5, sc + 2) : T < .18 ? sc + 1 : sc;
+      once('thud', .18, () => { Audio_.sfx('slam', 1); burst(W / 2, cy + 8, 26, ['#ffe27a', '#f4efe1', '#c9a020']); conf(); });
+      if (T > .18 && T < .7) { const rr = (T - .18) * 260; ctx.globalAlpha = out * (1 - (T - .18) / .52); for (let a = 0; a < 6.28; a += .05) Gfx.px(ctx, W / 2 + Math.cos(a) * rr, cy + 8 + Math.sin(a) * rr * .45, col); ctx.globalAlpha = out; }
+      Font.draw(ctx, name, W / 2, cy - (k - sc) * 3, col, { align: 'center', scale: k, outline: OUTL });
+    } else if (R.style === 1) { // SLICE: two bars sweep in, light runs across
+      const k = Math.min(1, T / .35), e = 1 - Math.pow(1 - k, 3);
+      Gfx.rect(ctx, Math.round(-W + e * W), cy - 6, W, 4, col); Gfx.rect(ctx, Math.round(W - e * W), cy + 26, W, 4, col);
+      once('swish', 0, () => Audio_.sfx('swish', 1.4)); once('hit', .35, () => { Audio_.sfx('snap', 1); conf(); });
+      if (T > .3) { Font.draw(ctx, name, W / 2, cy, col, { align: 'center', scale: sc, outline: OUTL });
+        const sx = (T - .45) * 380 - 40; if (sx > -40 && sx < W + 40) { ctx.globalAlpha = .55 * out; for (let i = 0; i < 6; i++) Gfx.rect(ctx, Math.round(sx + i), cy - 2, 2, 24, '#ffffff'); ctx.globalAlpha = out; } }
+    } else if (R.style === 2) { // DROP: letters fall in one by one
+      const x0 = W / 2 - Font.width(name, sc) / 2; let x = x0;
+      [...name].forEach((ch, i) => {
+        const at = .05 + i * .06, k = clamp((T - at) / .18, 0, 1), bounce = k < 1 ? -60 * (1 - k) * (1 - k) : Math.sin(Math.min(1, (T - at - .18) / .2) * Math.PI) * -3;
+        once('l' + i, at + .18, () => { if (ch !== ' ') Audio_.sfx('jab', .35); });
+        if (T >= at) Font.draw(ctx, ch, x, cy + bounce, col, { scale: sc, outline: OUTL });
+        x += Font.width(ch + 'a', sc) - Font.width('a', sc);
+      });
+      once('done', .05 + name.length * .06 + .2, () => { Audio_.sfx('heavy', 1); conf(); });
+    } else { // FIREWORKS
+      for (let i = 0; i < 5; i++) once('fw' + i, .1 + i * .32, () => { Audio_.sfx('snap', .45); burst(rnd(40, W - 40), rnd(20, 70), 34, i % 2 ? ['#ff7ac0', '#ffe27a', '#ffffff'] : ['#9fd3ff', '#9fffb0', '#ffffff'], 70); });
+      once('c', .4, conf);
+      const a = clamp((T - .25) / .4, 0, 1); ctx.globalAlpha = a * out;
+      Font.draw(ctx, name, W / 2, cy, col, { align: 'center', scale: sc, outline: OUTL }); ctx.globalAlpha = out;
+    }
+    if (T > .55 && sub) Font.draw(ctx, sub, W / 2, cy + 30, '#f4efe1', { align: 'center', outline: OUTL });
+    for (const q of R.fx) { ctx.globalAlpha = out * Math.min(1, q.t * 2); Gfx.rect(ctx, Math.round(q.x), Math.round(q.y), q.conf ? 2 : 1, q.conf ? (Math.sin(q.t * 20) > 0 ? 2 : 1) : 1, q.c); }
+    ctx.globalAlpha = 1;
+    Font.draw(ctx, 'TAP TO SKIP', W / 2, H - 12 - G.safe.b, '#4a5070', { align: 'center' });
+    if (UI.anyTap() && T > .3) this.t = Math.max(this.t, R.len);
+  }
   draw(ctx) {
     const r = this.res, W = G.W, s = G.safe, f = this.f;
+    if (this.cfg.mode !== 'scout' && this.t < this.rv.len) {
+      BG.venue(ctx, WORLD_W / 2 - W / 2, G.t, f.venue, WORLD_W);
+      const pl = f.p.look, op = f.o.look, win = r.win;
+      drawFighter(ctx, win ? pl : op, POSE['win_' + ((win ? pl : op).victory || 'arms')] || POSE.win_arms, W / 2 - 30, FLOOR_Y, 1, {});
+      drawFighter(ctx, win ? op : pl, POSE.down, W / 2 + 40, FLOOR_Y, -1, { tired: true, wear: 3, blood: Settings.data.blood });
+      this.drawReveal(ctx); return;
+    }
     BG.venue(ctx, WORLD_W / 2 - W / 2, G.t, f.venue, WORLD_W);
     ctx.fillStyle = 'rgba(5,6,10,.55)'; ctx.fillRect(0, 0, W, G.H);
     ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(144 + G.safe.l, 0, W, G.H);
