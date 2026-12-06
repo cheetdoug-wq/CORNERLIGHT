@@ -1,0 +1,403 @@
+// ---------------------------------------------------------------------------
+// Game state + menus: title, settings, quick fight, results, wardrobe, journal
+// ---------------------------------------------------------------------------
+const Game = {
+  S: null,
+  fresh() { return { v: 1, look: defaultLook(), unlocks: {}, bought: {}, presets: [null, null, null], journal: { posters: {}, clues: {}, results: [], rivalry: [] }, career: null, chapterSelect: false, quick: { rival: 'moreno', style: 'counter' } }; },
+  load() {
+    Settings.load();
+    const s = Store.read();
+    this.S = this.fresh();
+    if (s) { Object.assign(this.S, s); this.S.journal = Object.assign(this.fresh().journal, s.journal || {}); this.S.look = defaultLook(s.look || {}); }
+  },
+  saveAll() { if (!this.S) return; this.S.settings = Settings.data; Store.write(this.S); },
+  c() { return this.S.career || (this._qc = this._qc || this.newCareerObj()); },
+  look() { return this.S.look; },
+  newCareerObj() { return { chapter: 0, stage: 'prologue', slots: 0, money: 40, stats: { str: 0, kick: 0, wres: 0, cardio: 0 }, flags: {}, rel: { ada: 0, june: 0, kit: 0, soap: 0 }, scouted: {}, wins: 0, losses: 0, exWins: 0, rested: false, started: Date.now() }; },
+  has(cat, item) {
+    if (item.lock && !this.S.unlocks[item.lock]) return false;
+    if (item.price && !this.S.bought[cat + ':' + item.id]) return false;
+    return true;
+  },
+  unlock(key, label) { if (this.S.unlocks[key]) return; this.S.unlocks[key] = true; if (label) G.toast('Unlocked: ' + label, 3.5); this.saveAll(); },
+  clue(id) { if (this.S.journal.clues[id]) return; this.S.journal.clues[id] = Date.now(); G.toast('Clue added to the journal', 3); Audio_.sfx('chime'); this.saveAll(); },
+  poster(id) { if (this.S.journal.posters[id]) return false; this.S.journal.posters[id] = Date.now(); this.saveAll(); return true; },
+  rivalry(t) { const r = this.S.journal.rivalry; if (!r.includes(t)) r.push(t); this.saveAll(); },
+  record(res, label) { const j = this.S.journal.results; j.unshift({ opp: res.oppName, win: res.win, m: res.method, label: label || '', d: Date.now() }); if (j.length > 30) j.pop(); this.saveAll(); },
+  rel(who, n) { const c = this.c(); c.rel[who] = (c.rel[who] || 0) + n; },
+};
+
+// ------------------------------------------------------------------ Confirm overlay
+class ConfirmScene {
+  constructor(msg, onYes, onNo, yes = 'YES', no = 'NO') { this.msg = msg; this.onYes = onYes; this.onNo = onNo; this.yes = yes; this.no = no; const [cv, c] = makeCanvas(G.W, G.H); c.drawImage(G.cv, 0, 0); this.snap = cv; }
+  draw(ctx) {
+    ctx.drawImage(this.snap, 0, 0); ctx.fillStyle = 'rgba(5,6,10,.8)'; ctx.fillRect(0, 0, G.W, G.H);
+    const w = Math.min(300, G.W - 40), x = G.W / 2 - w / 2, lines = Font.wrap(this.msg, w - 20), h = lines.length * 10 + 50, y = G.H / 2 - h / 2;
+    UI.panel(ctx, x, y, w, h, '#1a1626', '#e8b923');
+    lines.forEach((l, i) => Font.draw(ctx, l, G.W / 2, y + 10 + i * 10, '#f4efe1', { align: 'center' }));
+    if (UI.btn(ctx, x + 14, y + h - 30, w / 2 - 20, 22, this.yes, { color: '#7a2a28' })) this.onYes();
+    if (UI.btn(ctx, x + w / 2 + 6, y + h - 30, w / 2 - 20, 22, this.no)) this.onNo();
+    if (UI.backPressed) this.onNo();
+  }
+}
+
+// ------------------------------------------------------------------ Boot / Title
+class BootScene {
+  draw(ctx) {
+    BG.harbor(ctx, G.t);
+    drawLogo(ctx, G.W / 2, 40);
+    const a = .5 + Math.sin(G.t * 3) * .5;
+    ctx.globalAlpha = a; Font.draw(ctx, 'TAP TO BEGIN', G.W / 2, 122, '#f4efe1', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1;
+    Font.draw(ctx, 'Sound starts when you tap. Best with headphones.', G.W / 2, G.H - 14 - G.safe.b, '#6a7090', { align: 'center' });
+    if (UI.anyTap()) { Audio_.unlock(); G.go(new TitleScene()); }
+  }
+}
+class TitleScene {
+  enter() { Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
+  update(dt) { Audio_.ambTick(dt, ['harbor']); }
+  draw(ctx) {
+    BG.harbor(ctx, G.t);
+    drawLogo(ctx, G.W / 2, 18 + G.safe.t);
+    const S = Game.S, hasCareer = !!(S.career && S.career.stage !== 'prologue_new');
+    const items = [];
+    if (hasCareer) items.push(['CONTINUE', () => Story.resume()]);
+    items.push(['NEW CAREER', () => {
+      if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
+      else Story.newCareer();
+    }]);
+    items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
+    items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
+    items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
+    if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
+    items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
+    const bw = 124, bh = 15, gap = 3, x = G.W / 2 - bw / 2;
+    let y = 66 + G.safe.t;
+    const maxY = G.H - 6 - G.safe.b, need = items.length * (bh + gap);
+    if (y + need > maxY) y = maxY - need;
+    items.forEach(([l, fn], i) => { if (UI.btn(ctx, x, y + i * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
+    if (hasCareer) Font.draw(ctx, 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, G.W / 2, y - 9, '#8a90a8', { align: 'center' });
+  }
+}
+
+// ------------------------------------------------------------------ Settings
+class SettingsScene {
+  constructor(back) { this.back = back; }
+  draw(ctx) {
+    ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, G.W, G.H);
+    UI.title(ctx, 'SETTINGS');
+    const S = Settings.data, s = G.safe;
+    const rows = [
+      ['Music', Math.round(S.music * 10), v => S.music = clamp(v, 0, 10) / 10, 'vol'],
+      ['Sound effects', Math.round(S.sfx * 10), v => S.sfx = clamp(v, 0, 10) / 10, 'vol'],
+      ['Mute all', S.mute ? 'ON' : 'OFF', () => S.mute = !S.mute],
+      ['Reduced motion', S.reducedMotion ? 'ON' : 'OFF', () => S.reducedMotion = !S.reducedMotion],
+      ['Camera shake', S.shake ? 'ON' : 'OFF', () => S.shake = !S.shake],
+      ['Text speed', ['SLOW', 'NORMAL', 'FAST', 'INSTANT'][S.textSpeed], () => S.textSpeed = (S.textSpeed + 1) % 4],
+      ['Difficulty', DIFF[S.difficulty].n.toUpperCase(), () => S.difficulty = (S.difficulty + 1) % 3],
+      ['Round length', ['45 SEC', '60 SEC', '90 SEC'][S.roundLen], () => S.roundLen = (S.roundLen + 1) % 3],
+    ];
+    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 17;
+    rows.forEach((r, i) => {
+      const y = 24 + i * (rh + 2) + s.t;
+      Font.draw(ctx, r[0], x0, y + 5, '#f4efe1');
+      if (r[3] === 'vol') {
+        if (UI.btn(ctx, x1 - 112, y, 22, rh, '-')) { r[2](r[1] - 1); Audio_.applyVolume(); Game.saveAll(); }
+        for (let k = 0; k < 10; k++) Gfx.rect(ctx, x1 - 86 + k * 6, y + 4, 4, 9, k < r[1] ? '#f2c14e' : '#2a3350');
+        if (UI.btn(ctx, x1 - 22, y, 22, rh, '+')) { r[2](r[1] + 1); Audio_.applyVolume(); Game.saveAll(); }
+      } else if (UI.btn(ctx, x1 - 112, y, 112, rh, r[1])) { r[2](); Audio_.applyVolume(); Game.saveAll(); }
+    });
+    Font.draw(ctx, 'Difficulty changes AI decisions, reaction time and habits - never your controls.', G.W / 2, G.H - 14 - s.b, '#6a7090', { align: 'center' });
+    if (UI.back(ctx)) this.back();
+  }
+}
+
+// ------------------------------------------------------------------ Quick Fight
+const QUICK_RIVALS = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett'];
+class QuickFightScene {
+  enter() { Audio_.play('title'); }
+  draw(ctx) {
+    ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, G.W, G.H);
+    UI.title(ctx, 'QUICK FIGHT');
+    const Q = Game.S.quick, s = G.safe;
+    const cw = 52, gap = 6, total = QUICK_RIVALS.length * cw + (QUICK_RIVALS.length - 1) * gap;
+    const x0 = Math.round(G.W / 2 - total / 2), y0 = 22 + s.t;
+    QUICK_RIVALS.forEach((id, i) => {
+      const R = RIVALS[id], c = CAST[R.cast], x = x0 + i * (cw + gap), sel = Q.rival === id;
+      UI.panel(ctx, x, y0, cw, 64, sel ? '#2a2440' : '#141826', sel ? '#f2c14e' : '#3b4466');
+      ctx.drawImage(Portrait.get(R.cast, c.look, sel ? 'amused' : 'neutral'), 2, 0, 36, 40, x + 8, y0 + 3, 36, 40);
+      Font.draw(ctx, c.look.name.split(' ')[0].toUpperCase(), x + cw / 2, y0 + 45, sel ? '#f2c14e' : '#f4efe1', { align: 'center' });
+      Font.draw(ctx, STYLES[R.style].n.split(' ')[0], x + cw / 2, y0 + 54, '#8a90a8', { align: 'center' });
+      if (UI.clicked(x, y0, cw, 64)) { Q.rival = id; Audio_.sfx('ui'); }
+    });
+    const R = RIVALS[Q.rival], c = CAST[R.cast];
+    Font.draw(ctx, `"${c.look.nick}"  ${R.record || ''}  -  ${STYLES[R.style].n}`, G.W / 2, y0 + 70, '#c9c2b2', { align: 'center' });
+    const y1 = y0 + 84;
+    Font.draw(ctx, 'DIFFICULTY', 40 + s.l, y1 + 5, '#8a90a8');
+    DIFF.forEach((d, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1, 54, 17, d.n.toUpperCase(), { sel: Settings.data.difficulty === i })) { Settings.data.difficulty = i; Game.saveAll(); } });
+    Font.draw(ctx, 'YOUR STYLE', 40 + s.l, y1 + 26, '#8a90a8');
+    const sk = Object.keys(STYLES);
+    sk.forEach((k, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1 + 21, 54, 17, STYLES[k].n.split(' ')[0].toUpperCase(), { sel: Q.style === k })) { Q.style = k; Game.saveAll(); } });
+    Font.draw(ctx, STYLES[Q.style].desc, G.W / 2, y1 + 43, '#6a7090', { align: 'center' });
+    if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) QuickFightScene.start();
+    if (UI.btn(ctx, 10 + s.l, G.H - 28 - s.b, 90, 22, 'WARDROBE')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
+    if (UI.back(ctx)) G.go(new TitleScene());
+  }
+  static start() {
+    const Q = Game.S.quick;
+    const look = Object.assign({}, Game.look(), { style: Q.style });
+    G.go(new FightScene({ mode: 'quick', rival: Q.rival, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
+      onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }));
+  }
+}
+
+// ------------------------------------------------------------------ Results
+class ResultScene {
+  constructor(fight, res) { this.f = fight; this.res = res; this.t = 0; this.cfg = fight.cfg; }
+  enter() {
+    Audio_.play(this.res.win ? 'credits' : 'tension'); Audio_.ambience(['crowd']);
+    if (this.res.win) Audio_.sfx('cheer', 1.4); else Audio_.sfx('gasp');
+    if (this.cfg.mode !== 'scout') Game.saveAll();
+  }
+  update(dt) { this.t += dt; }
+  draw(ctx) {
+    const r = this.res, W = G.W, s = G.safe, f = this.f;
+    BG.venue(ctx, WORLD_W / 2 - W / 2, G.t, f.venue, WORLD_W);
+    ctx.fillStyle = 'rgba(5,6,10,.55)'; ctx.fillRect(0, 0, W, G.H);
+    ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(144 + G.safe.l, 0, W, G.H);
+    // podium / aftermath
+    const pl = f.p.look, op = f.o.look;
+    const vp = POSE['win_' + (pl.victory || 'arms')] || POSE.win_arms;
+    if (r.win) {
+      Gfx.rect(ctx, 34 + s.l, 138, 60, 12, '#2a2440'); Gfx.rect(ctx, 34 + s.l, 138, 60, 2, '#f2c14e');
+      drawFighter(ctx, pl, P({ hy: vp.hy + Math.sin(G.t * 3) * .5 }, vp), 64 + s.l, 138, 1, { robe: this.t > 1.5 && pl.robe !== 'none' ? true : false });
+      drawFighter(ctx, op, POSE.kneel, 120 + s.l, FLOOR_Y, -1, { tired: true });
+    } else {
+      drawFighter(ctx, pl, POSE.kneel, 54 + s.l, FLOOR_Y, 1, { tired: true });
+      const ov = POSE['win_' + (op.victory || 'arms')] || POSE.win_arms;
+      drawFighter(ctx, op, ov, 110 + s.l, FLOOR_Y, -1, { robe: f.rival.cast === 'bram' && this.t > 1 });
+    }
+    const tx = 150 + s.l, tw = W - tx - 10 - s.r;
+    Font.draw(ctx, r.win ? 'VICTORY' : r.method === 'DRAW' ? 'DRAW' : 'DEFEAT', tx, 10 + s.t, r.win ? '#f2c14e' : '#ff8a7a', { scale: 2, outline: OUTL });
+    const mname = { KO: 'Knockout', TKO: 'Referee stoppage', UD: 'Unanimous decision', SD: 'Split decision', MD: 'Majority decision', DRAW: 'Draw', FINISH: r.finName, FORFEIT: 'Forfeit' }[r.method] || r.method;
+    const when = r.decision || r.method === 'FORFEIT' ? '' : `  -  R${r.round} ${Math.floor((r.time || 0) / 60)}:${String(Math.floor((r.time || 0) % 60)).padStart(2, '0')}`;
+    Font.draw(ctx, mname + when, tx, 30 + s.t, '#f4efe1');
+    let y = 44 + s.t;
+    if (r.decision) {
+      const judges = ['Delgado', 'Fenwick', 'Moss'];
+      if (r.close) {
+        // round-by-round judges' cards
+        Font.draw(ctx, 'JUDGE', tx, y, '#8a90a8'); for (let k = 0; k < r.cards[0].length; k++) Font.draw(ctx, 'R' + (k + 1), tx + 50 + k * 24, y, '#8a90a8'); Font.draw(ctx, 'TOTAL', tx + 50 + r.cards[0].length * 24, y, '#8a90a8');
+        y += 10;
+        r.cards.forEach((rs, j) => {
+          Font.draw(ctx, judges[j], tx, y, '#c9c2b2');
+          rs.forEach((c, k) => Font.draw(ctx, c[0] + '-' + c[1], tx + 50 + k * 24, y, c[0] > c[1] ? '#9fd3ff' : c[0] < c[1] ? '#ff9a8a' : '#f4efe1'));
+          const t = r.totals[j]; Font.draw(ctx, t[0] + '-' + t[1], tx + 50 + rs.length * 24, y, t[0] > t[1] ? '#9fd3ff' : '#ff9a8a');
+          y += 10;
+        });
+      } else { r.totals.forEach((t, j) => { Font.draw(ctx, judges[j] + '  ' + t[0] + '-' + t[1], tx, y, '#c9c2b2'); y += 10; }); }
+      y += 4;
+    }
+    const ex = Font.wrap(r.explain, tw);
+    UI.panel(ctx, tx - 4, y, tw + 8, ex.length * 10 + 8, '#1a1626', r.win ? '#3b4466' : '#7a3a3a');
+    ex.forEach((l, i) => Font.draw(ctx, l, tx, y + 5 + i * 10, '#f4efe1'));
+    y += ex.length * 10 + 14;
+    Font.draw(ctx, `Landed ${r.stats.landed} - ${r.stats.oLanded}   Counters ${r.stats.counters}   Takedowns ${r.stats.tds}`, tx, Math.min(y, G.H - 44 - s.b), '#8a90a8');
+    if (this.t < .8) return;
+    const by = G.H - 28 - s.b;
+    if (this.cfg.allowRematch !== false && UI.btn(ctx, tx, by, 100, 22, 'REMATCH', { color: '#2a3350' })) { const c2 = Object.assign({}, this.cfg, { skipIntro: true }); G.go(new FightScene(c2)); return; }
+    if (UI.btn(ctx, W - 110 - s.r, by, 100, 22, 'CONTINUE ▶', { color: '#3a2e18' })) { this.cfg.onEnd && this.cfg.onEnd(r); }
+  }
+}
+
+// ------------------------------------------------------------------ Wardrobe / creator
+const W_TABS = { create: ['ID', 'BODY', 'HAIR', 'GEAR', 'WALKOUT'], normal: ['ID', 'BODY', 'HAIR', 'GEAR', 'WALKOUT', 'SETS', 'PRESETS'] };
+class WardrobeScene {
+  constructor(opt = {}) { this.opt = opt; this.mode = opt.create ? 'create' : 'normal'; this.tab = this.mode === 'create' ? 'ID' : 'GEAR'; this.view = 0; this.msg = null; this.setI = 0; }
+  enter() { Audio_.play('town'); Audio_.ambience(['rain']); }
+  rows() {
+    const L = Game.look();
+    const R = (lab, cat, key, list, fmt) => ({ lab, cat, key, list, fmt });
+    switch (this.tab) {
+      case 'ID': return [{ lab: 'Name', text: 'name', max: 14 }, { lab: 'Nickname', text: 'nick', max: 16 }, this.mode === 'create' ? { lab: 'Style', style: true } : null].filter(Boolean);
+      case 'BODY': return [R('Skin tone', 'skin', 'skin', SKIN.map((c, i) => ({ id: i, n: 'Tone ' + (i + 1) }))), R('Build', 'build', 'build', ITEMS.build), R('Face', 'face', 'face', ITEMS.face), R('Nose', 'nose', 'nose', ITEMS.nose), R('Brow', 'brow', 'brow', ITEMS.brow)];
+      case 'HAIR': return [R('Hairstyle', 'hair', 'hair', ITEMS.hair), R('Hair color', 'hairColor', 'hairColor', HAIRC_N.map((n, i) => ({ id: i, n }))), R('Facial hair', 'facial', 'facial', ITEMS.facial)];
+      case 'GEAR': return [R('Gloves', 'gloves', 'gloves', ITEMS.gloves), R('Shorts cut', 'shortsCut', 'shortsCut', ITEMS.shortsCut), R('Pattern', 'shortsPat', 'shortsPat', ITEMS.shortsPat), R('Waistband', 'waist', 'waist', ITEMS.waist), R('Corner colors', 'corner', 'corner', CORNERS.map((c, i) => ({ id: i, n: c.n })))];
+      case 'WALKOUT': return [R('Entrance robe', 'robe', 'robe', ITEMS.robe), R('Victory pose', 'victory', 'victory', ITEMS.victory)];
+    }
+    return [];
+  }
+  cycle(row, dir) {
+    const L = Game.look(), list = row.list;
+    let i = list.findIndex(o => o.id === L[row.key]);
+    for (let k = 0; k < list.length; k++) {
+      i = (i + dir + list.length) % list.length;
+      const it = list[i];
+      L[row.key] = it.id;
+      if (Game.has(row.cat, it)) { this.msg = null; break; }
+      // locked/unbought items preview but are flagged
+      this.msg = it.lock ? 'LOCKED: ' + (it.how || 'Keep playing.') : 'BUY AT SECOND ROUND SPORTS - $' + it.price;
+      break;
+    }
+    Audio_.sfx('ui');
+  }
+  validLook() {
+    // never leave a locked piece equipped
+    const L = Game.look();
+    for (const cat of ['gloves', 'shortsPat', 'waist', 'robe', 'victory']) { const it = ITEMS[cat].find(o => o.id === L[cat]); if (it && !Game.has(cat, it)) L[cat] = ITEMS[cat][0].id; }
+    if (L.robe === 'none' && this.mode === 'create') L.robe = 'hoodie';
+  }
+  leave() { this.validLook(); Game.saveAll(); if (this.opt.back) this.opt.back(); }
+  draw(ctx) {
+    const W = G.W, s = G.safe, L = Game.look();
+    BG.gym(ctx, G.t, { bulb: 'lit', chapter: 1, ladder: false });
+    ctx.fillStyle = 'rgba(8,10,18,.78)'; ctx.fillRect(0, 0, W, G.H);
+    UI.title(ctx, this.mode === 'create' ? 'WHO WALKED IN THIS MORNING?' : 'WARDROBE', 6);
+    // ---- preview
+    const px = 8 + s.l, py = 22, pw = 116, ph = 134;
+    UI.panel(ctx, px, py, pw, ph, '#141826', '#3b4466');
+    const views = ['STANCE', 'WALKOUT', 'PORTRAIT', 'VICTORY'];
+    if (!this.pv) [this.pv, this.pvc] = makeCanvas(58, 66);
+    const c = this.pvc; c.clearRect(0, 0, 58, 66);
+    const v = views[this.view];
+    if (v === 'PORTRAIT') { ctx.drawImage(Portrait.get('player', L, ['neutral', 'amused', 'angry', 'vulnerable'][Math.floor(G.t / 1.6) % 4], (G.t % 3) < .12), px + 18, py + 14, 80, 88); }
+    else {
+      let pose = POSE.guard;
+      if (v === 'WALKOUT') pose = walkPose(POSE.stand, G.t * 1.4, 1, G.t);
+      else if (v === 'VICTORY') pose = POSE['win_' + L.victory] || POSE.win_arms;
+      else pose = P({ hy: 27 + Math.sin(G.t * 2.4) * .45 }, POSE.guard);
+      drawFighter(c, L, pose, 29, 62, Math.floor(G.t / 4) % 2 ? -1 : 1, { robe: v === 'WALKOUT' });
+      ctx.drawImage(this.pv, px + 1, py + 1, 116, 132);
+    }
+    if (UI.btn(ctx, px, py + ph + 4, pw, 16, 'VIEW: ' + v + ' ▶')) this.view = (this.view + 1) % views.length;
+    // ---- tabs
+    const tabs = W_TABS[this.mode];
+    const tx = px + pw + 8, tw = W - tx - 8 - s.r;
+    const tabw = Math.floor(tw / tabs.length);
+    tabs.forEach((t, i) => { if (UI.btn(ctx, tx + i * tabw, 20, tabw - 2, 15, ({ WALKOUT: 'ROBE', PRESETS: 'SAVED' })[t] || t, { sel: this.tab === t, color: '#1a1f30' })) { this.tab = t; this.msg = null; } });
+    let y = 42;
+    if (this.tab === 'SETS') return this.drawSets(ctx, tx, tw, y);
+    if (this.tab === 'PRESETS') return this.drawPresets(ctx, tx, tw, y);
+    for (const row of this.rows()) {
+      Font.draw(ctx, row.lab, tx + 2, y + 5, '#c9c2b2');
+      const vx = tx + 80, vw = tw - 80;
+      if (row.text) {
+        if (UI.btn(ctx, vx, y, vw, 17, (L[row.text] || '-') + '  (EDIT)', { color: '#1e2438' })) askText(row.lab, L[row.text], row.max, v => { if (v) { L[row.text] = v; Game.saveAll(); } });
+      } else if (row.style) {
+        const keys = Object.keys(STYLES), st = Game.c().style || L.style || 'counter';
+        if (UI.btn(ctx, vx, y, 20, 17, '<')) { L.style = keys[(keys.indexOf(L.style) + keys.length - 1) % keys.length]; }
+        Font.draw(ctx, STYLES[L.style].n, vx + vw / 2, y + 5, '#f2c14e', { align: 'center' });
+        if (UI.btn(ctx, vx + vw - 20, y, 20, 17, '>')) { L.style = keys[(keys.indexOf(L.style) + 1) % keys.length]; }
+        y += 19; Font.wrap(STYLES[L.style].desc, tw - 6).forEach(l => { Font.draw(ctx, l, tx + 2, y + 2, '#8a90a8'); y += 9; });
+        y -= 19;
+      } else {
+        const it = row.list.find(o => o.id === L[row.key]) || row.list[0];
+        const ok = Game.has(row.cat, it);
+        if (UI.btn(ctx, vx, y, 20, 17, '<')) this.cycle(row, -1);
+        if (row.key === 'skin') Gfx.rect(ctx, vx + 26, y + 4, 9, 9, SKIN[L.skin]);
+        if (row.key === 'hairColor') Gfx.rect(ctx, vx + 26, y + 4, 9, 9, HAIRC[L.hairColor]);
+        if (row.key === 'corner') { Gfx.rect(ctx, vx + 26, y + 4, 5, 9, CORNERS[L.corner].a); Gfx.rect(ctx, vx + 31, y + 4, 4, 9, CORNERS[L.corner].b); }
+        Font.draw(ctx, (ok ? '' : (it.lock ? '[LOCKED] ' : '[$' + it.price + '] ')) + it.n, vx + vw / 2 + 6, y + 5, ok ? '#f4efe1' : '#ff9a8a', { align: 'center' });
+        if (UI.btn(ctx, vx + vw - 20, y, 20, 17, '>')) this.cycle(row, 1);
+      }
+      y += 21;
+    }
+    if (this.msg) { Font.wrap(this.msg, tw).forEach((l, i) => Font.draw(ctx, l, tx + 2, G.H - 44 - s.b + i * 9, '#ff9a8a')); }
+    if (this.tab === 'GEAR' || this.tab === 'WALKOUT') Font.draw(ctx, 'Cosmetics never change fight stats.', tx + 2, G.H - 52 - s.b, '#6a7090');
+    if (this.mode === 'create') { if (UI.btn(ctx, W - 100 - s.r, G.H - 26 - s.b, 92, 20, 'DONE ▶', { color: '#3a2e18' })) this.leave(); }
+    else if (UI.back(ctx)) this.leave();
+    if (this.mode === 'create' && UI.backPressed) this.leave();
+  }
+  drawSets(ctx, tx, tw, y) {
+    const s = G.safe, L = Game.look();
+    OUTFIT_SETS.forEach((o, i) => {
+      const ok = Game.S.unlocks[o.lock];
+      if (UI.btn(ctx, tx, y + i * 20, tw, 18, (ok ? '' : '[LOCKED] ') + o.n, { left: true, sel: this.setI === i, color: '#1e2438' })) this.setI = i;
+    });
+    const o = OUTFIT_SETS[this.setI], ok = Game.S.unlocks[o.lock];
+    let yy = y + OUTFIT_SETS.length * 20 + 4;
+    Font.wrap(o.story, tw).forEach(l => { Font.draw(ctx, l, tx + 2, yy, '#c9c2b2'); yy += 9; });
+    if (ok) { if (UI.btn(ctx, tx, G.H - 28 - s.b, 110, 20, 'WEAR THIS SET', { color: '#3a2e18' })) { Object.assign(L, o.set); Game.saveAll(); G.toast('Wearing: ' + o.n); } }
+    else Font.draw(ctx, 'Unlock through the story, relationships and bouts.', tx + 2, G.H - 22 - s.b, '#ff9a8a');
+    if (UI.back(ctx)) this.leave();
+  }
+  drawPresets(ctx, tx, tw, y) {
+    const S = Game.S, keys = ['skin', 'build', 'face', 'nose', 'brow', 'hair', 'hairColor', 'facial', 'gloves', 'shortsCut', 'shortsPat', 'waist', 'corner', 'robe', 'victory'];
+    for (let i = 0; i < 3; i++) {
+      const p = S.presets[i], yy = y + i * 34;
+      UI.panel(ctx, tx, yy, tw, 30, '#141826', '#3b4466');
+      Font.draw(ctx, 'OUTFIT ' + (i + 1), tx + 6, yy + 4, '#f2c14e');
+      Font.draw(ctx, p ? `${ITEMS.robe.find(o => o.id === p.robe).n}, ${ITEMS.gloves.find(o => o.id === p.gloves).n}` : 'Empty', tx + 6, yy + 16, '#c9c2b2');
+      if (UI.btn(ctx, tx + tw - 104, yy + 6, 48, 18, 'SAVE')) { const o = {}; keys.forEach(k => o[k] = Game.look()[k]); S.presets[i] = o; Game.saveAll(); G.toast('Saved outfit ' + (i + 1)); }
+      if (p && UI.btn(ctx, tx + tw - 52, yy + 6, 48, 18, 'WEAR')) { Object.assign(Game.look(), p); this.validLook(); Game.saveAll(); G.toast('Wearing outfit ' + (i + 1)); }
+    }
+    if (UI.back(ctx)) this.leave();
+  }
+}
+
+// ------------------------------------------------------------------ Journal
+class JournalScene {
+  constructor(back) { this.back = back; this.tab = 'CLUES'; this.sel = 0; }
+  draw(ctx) {
+    const W = G.W, s = G.safe, J = Game.S.journal;
+    // paper journal look
+    ctx.fillStyle = '#2a1e16'; ctx.fillRect(0, 0, W, G.H);
+    Gfx.rect(ctx, 8 + s.l, 18, W - 16 - s.l - s.r, G.H - 22, '#e9dfc4'); Gfx.rect(ctx, W / 2 - 1, 18, 2, G.H - 22, '#c9b98f');
+    for (let y = 40; y < G.H - 6; y += 10) Gfx.rect(ctx, 12 + s.l, y, W - 24 - s.l - s.r, 1, '#d9cba8');
+    const tabs = ['RIVALRY', 'CLUES', 'POSTERS', 'RESULTS', 'OUTFITS'];
+    const bx = 60 + s.l, tw = Math.floor((W - bx - 8 - s.r) / tabs.length);
+    tabs.forEach((t, i) => { if (UI.btn(ctx, bx + i * tw, 3 + s.t, tw - 2, 14, t, { sel: this.tab === t, color: '#3a2a1e' })) { this.tab = t; this.sel = 0; } });
+    const lx = 16 + s.l, rx = W / 2 + 8, cw = W / 2 - 24 - s.r;
+    const ink = '#2a1e16', faded = '#8a7a5a';
+    if (this.tab === 'CLUES') {
+      const got = CLUES.filter(c => J.clues[c.id]);
+      Font.draw(ctx, `THE FORTY-THREE SECONDS  (${got.length}/${CLUES.length})`, lx, 24, '#7a2a28');
+      CLUES.forEach((c, i) => { const has = J.clues[c.id]; if (i > 11) return; const y = 34 + i * 10; if (has && UI.clicked(lx, y, W / 2 - 24, 10)) this.sel = i; Font.draw(ctx, (has ? (this.sel === i ? '▶ ' : '- ') + c.n : '- ???'), lx, y + 1, has ? ink : faded); });
+      const c = CLUES[this.sel];
+      if (c && J.clues[c.id]) { let y = 24; Font.draw(ctx, c.n.toUpperCase(), rx, y, '#7a2a28'); y += 12; Font.wrap(c.t, cw).forEach(l => { Font.draw(ctx, l, rx, y, ink); y += 10; }); }
+      else Font.wrap('Clues about the disputed title night fill in as you play. Ask around town. Look closely at old photos and posters.', cw).forEach((l, i) => Font.draw(ctx, l, rx, 24 + i * 10, faded));
+    }
+    if (this.tab === 'POSTERS') {
+      const got = POSTERS.filter(p => J.posters[p.id]).length;
+      Font.draw(ctx, `POSTERS FOUND  ${got}/${POSTERS.length}`, lx, 24, '#7a2a28');
+      POSTERS.forEach((p, i) => {
+        const x = lx + (i % 5) * 34, y = 36 + Math.floor(i / 5) * 46, has = J.posters[p.id];
+        if (has) { drawPosterArt(ctx, p, x, y, 30, 42); if (UI.clicked(x, y, 30, 42)) this.sel = i; if (this.sel === i) Gfx.rect(ctx, x, y + 43, 30, 2, '#c23b3b'); }
+        else { Gfx.rect(ctx, x, y, 30, 42, '#d9cba8'); Font.draw(ctx, '?', x + 15, y + 17, faded, { align: 'center' }); }
+      });
+      const p = POSTERS[this.sel];
+      if (p && J.posters[p.id]) { let y = 24; Font.draw(ctx, p.title, rx, y, '#7a2a28'); y += 11; for (const [h, t] of [['WHO', p.who], ['THE TOWN REMEMBERS', p.mem], ['WHY IT WAS KEPT', p.kept]]) { Font.draw(ctx, h, rx, y, faded); y += 9; Font.wrap(t, cw).forEach(l => { Font.draw(ctx, l, rx, y, ink); y += 9; }); y += 2; } }
+      else Font.wrap('Old fight posters hide all over Greyhaven. Visit places and use SEARCH. Each one was kept by somebody for a reason.', cw).forEach((l, i) => Font.draw(ctx, l, rx, 24 + i * 10, faded));
+    }
+    if (this.tab === 'RIVALRY') {
+      const c = Game.S.career, kitLook = CAST.kit.look;
+      ctx.drawImage(Portrait.get('kit', kitLook, (c && c.rel.kit >= 2) ? 'amused' : 'neutral'), lx, 24);
+      Font.draw(ctx, 'KIT NAVARRO', lx + 46, 26, '#7a2a28'); Font.draw(ctx, '"Second Wind"', lx + 46, 36, ink);
+      Font.draw(ctx, c ? 'Bond: ' + ['Strangers', 'Acquainted', 'Friendly', 'Close', 'Family'][clamp(c.rel.kit + 1, 0, 4)] : 'Not met yet', lx + 46, 48, faded);
+      let y = 72; (J.rivalry.length ? J.rivalry : ['You have not met your rival yet.']).slice(-9).forEach(t => { Font.wrap('- ' + t, W / 2 - 30).forEach(l => { if (y < G.H - 10) Font.draw(ctx, l, lx, y, ink); y += 9; }); });
+      Font.draw(ctx, 'PEOPLE OF GREYHAVEN', rx, 24, '#7a2a28');
+      ['ada', 'june', 'soap', 'kit'].forEach((k, i) => { const r = c ? (c.rel[k] || 0) : 0; ctx.drawImage(Portrait.get(k, CAST[k].look, r >= 2 ? 'amused' : 'neutral'), 4, 2, 32, 34, rx + i * 40, 36, 32, 34); for (let h = 0; h < 5; h++) Font.draw(ctx, '♥', rx + i * 40 + h * 6 + 1, 74, h < r ? '#c23b3b' : '#c9b98f'); Font.draw(ctx, CAST[k].name.split(' ')[0], rx + i * 40 + 16, 84, ink, { align: 'center' }); });
+    }
+    if (this.tab === 'RESULTS') {
+      Font.draw(ctx, 'FIGHT RECORD', lx, 24, '#7a2a28');
+      const c = Game.S.career; if (c) Font.draw(ctx, `Career: ${c.wins}-${c.losses}   Exhibitions won: ${c.exWins}`, rx, 24, ink);
+      J.results.slice(0, 13).forEach((r, i) => { const y = 36 + i * 10, x = i < 13 ? lx : rx; Font.draw(ctx, `${r.win ? 'W' : 'L'}  ${r.opp}  (${r.m})  ${r.label}`, x, y, r.win ? '#2f5d3f' : '#7a2a28'); });
+      if (!J.results.length) Font.draw(ctx, 'No fights yet.', lx, 36, faded);
+    }
+    if (this.tab === 'OUTFITS') {
+      Font.draw(ctx, 'UNLOCKED PIECES', lx, 24, '#7a2a28');
+      let y = 36;
+      for (const cat of ['gloves', 'shortsPat', 'waist', 'robe']) for (const it of ITEMS[cat]) if ((it.lock || it.price) && y < G.H - 8) { const ok = Game.has(cat, it); Font.draw(ctx, (ok ? '★ ' : '- ') + it.n + (ok ? '' : it.lock ? ' (locked)' : ' ($' + it.price + ')'), lx, y, ok ? ink : faded); y += 9; }
+      y = 24; Font.draw(ctx, 'HANDMADE SETS', rx, y, '#7a2a28'); y += 12;
+      OUTFIT_SETS.forEach(o => { const ok = Game.S.unlocks[o.lock]; Font.draw(ctx, (ok ? '★ ' : '- ') + o.n, rx, y, ok ? ink : faded); y += 10; if (ok) { Font.wrap(o.story, cw).slice(0, 3).forEach(l => { Font.draw(ctx, l, rx + 6, y, faded); y += 9; }); } });
+    }
+    if (UI.back(ctx)) this.back();
+  }
+}
+function drawPosterArt(ctx, p, x, y, w, h) {
+  Gfx.rect(ctx, x, y, w, h, '#f1e8cf'); Gfx.rect(ctx, x + 1, y + 1, w - 2, Math.round(h * .45), p.c || '#c23b3b');
+  const a = CAST[p.a], b = CAST[p.b];
+  if (a) ctx.drawImage(Portrait.get(a.port || p.a, a.look, 'angry'), 6, 4, 28, 30, x + 1, y + 2, Math.round(w * .45), Math.round(h * .42));
+  if (b) ctx.drawImage(Portrait.get(b.port || p.b, b.look, 'angry'), 6, 4, 28, 30, x + w - 1 - Math.round(w * .45), y + 2, Math.round(w * .45), Math.round(h * .42));
+  Gfx.rect(ctx, x + 3, y + Math.round(h * .55), w - 6, 2, '#2a1e16'); Gfx.rect(ctx, x + 5, y + Math.round(h * .55) + 5, w - 10, 1, '#5a4a3a'); Gfx.rect(ctx, x + 5, y + Math.round(h * .55) + 9, w - 14, 1, '#5a4a3a');
+  Gfx.rect(ctx, x + w / 2 - 3, y + h - 7, 6, 3, p.c || '#c23b3b');
+}

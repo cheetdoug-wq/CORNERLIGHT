@@ -1,0 +1,18 @@
+node_modules/
+out/
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+xcuserdata/
+.DS_Store
+# signing material must never be committed
+*.p12
+*.key
+*.csr
+*.cer
+*.pem
+*.mobileprovision
+*.p8
+p12.txt
+profile.txt
