@@ -283,10 +283,18 @@ class QuizScene {
 }
 
 class TrainScene {
+  quickTrain(k) { // one tap: train it, +1, done
+    const c = Game.c();
+    this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
+    c.stats[k] = Math.min(5, c.stats[k] + 1); Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
+    Audio_.sfx('chime');
+    this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[k]);
+  }
   constructor(hub) { this.hub = hub; this.focus = null; this.reps = 0; this.hits = 0; this.pos = 0; this.dir = 1; this.flash = 0; this.done = false; this.zone = .5; this.zw = .32; this.pose = 0; }
   enter() { Audio_.play('town'); Audio_.ambience(['rain']); }
   update(dt) {
-    if (!this.focus || this.done) return;
+    if (this.done) { this.anim = (this.anim || 0) + dt; if (this.anim < 1.8) { const ph = this.anim % .45; if (ph < .2) { if (!this.hitOn) { this.hitOn = true; Audio_.sfx(this.focus === 'kick' ? 'heavy' : 'jab', .7); } this.pose = .2; } else this.hitOn = false; } return; }
+    if (!this.focus) return;
     const sp = .7 + this.reps * .08;
     this.pos += this.dir * dt * sp; if (this.pos > 1) { this.pos = 1; this.dir = -1; } if (this.pos < 0) { this.pos = 0; this.dir = 1; }
     this.flash = Math.max(0, this.flash - dt); this.pose = Math.max(0, this.pose - dt);
@@ -302,17 +310,18 @@ class TrainScene {
     Gfx.rect(ctx, ax - 14, FLOOR_Y - 54, 5, 7, '#c23b3b'); Gfx.rect(ctx, ax - 13, FLOOR_Y - 45, 5, 7, '#c23b3b');
     if (!this.focus) {
       ctx.fillStyle = 'rgba(5,6,10,.75)'; ctx.fillRect(0, 0, W, G.H);
-      UI.title(ctx, 'TRAINING - PICK A FOCUS');
+      UI.title(ctx, 'TRAINING - TAP ONE TO TRAIN IT (+1)');
       const opts = [['str', 'STRIKING', 'Harder punches. Suits counter and pressure styles.'], ['kick', 'KICKING', 'Harder, cheaper kicks. Suits long kickers.'], ['wres', 'WRESTLING', 'Better takedowns, sweeps and ground control.'], ['cardio', 'CARDIO', 'Faster stamina recovery for every style.']];
       opts.forEach(([k, n, d], i) => {
         const y = 28 + i * 30, lvl = c.stats[k];
-        if (UI.btn(ctx, 30 + s.l, y, 110, 24, n, { disabled: lvl >= 5 })) { this.focus = k; }
+        if (UI.btn(ctx, 30 + s.l, y, 110, 24, n, { disabled: lvl >= 5 })) this.quickTrain(k);
         for (let j = 0; j < 5; j++) Gfx.rect(ctx, 150 + s.l + j * 8, y + 8, 6, 8, j < lvl ? '#f2c14e' : '#2a3350');
         Font.draw(ctx, d, 200 + s.l, y + 9, '#c9c2b2');
       });
       if (UI.back(ctx, 'CANCEL')) G.go(new HubScene(this.hub.n));
       return;
     }
+    if (!this.done) {
     // timing bar
     const bx = 50 + s.l, bw = W - 100 - s.l - s.r, by = 34;
     UI.panel(ctx, bx, by, bw, 14, '#141826', '#3b4466');
@@ -320,11 +329,12 @@ class TrainScene {
     Gfx.rect(ctx, bx + this.pos * bw - 1, by - 3, 3, 20, '#f2c14e');
     Font.draw(ctx, `REP ${Math.min(this.reps + 1, 6)}/6   CLEAN ${this.hits}`, W / 2, by + 20, '#f4efe1', { align: 'center', outline: OUTL });
     Font.draw(ctx, 'Tap anywhere when the marker is in the green.', W / 2, 18, '#c9c2b2', { align: 'center', outline: OUTL });
+    }
     if (this.done) {
       const up = this.gain > 0;
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
-      Font.draw(ctx, up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
+      Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
       if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, 'BACK TO WEEK')) G.go(new HubScene(this.hub.n));
       return;
     }

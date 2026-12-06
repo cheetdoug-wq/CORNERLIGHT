@@ -857,9 +857,11 @@ class FightScene {
     this.phase = 'sig'; this.phaseT = 0; this.timeScale = 1; this.koSlow = 0; this.hitstop = 0;
     for (const f of [p, o]) { f.act = null; f.guarding = false; f.charging = null; f.react = null; f.hitT = 0; f.blockT = 0; f.dy = 0; f.rot = 0; f.drawFace = 0; }
     o.caughtT = 0; this.ctrl.buffer = null;
+    this.sigStart = { p: Object.assign({}, p.pose), o: Object.assign({}, o.pose) };
+    const JE = fighterJoints(p.look, POSE.gElbowDrop); this.ferryElbow = JE.elbowN[1] < JE.elbowF[1] ? 'elbowN' : 'elbowF';
     const dir = p.facing;
     if (k === 'ferry') o.x = p.x + dir * 38;
-    if (k === 'signal') o.x = clamp(p.x + dir * 44, FENCE_L, FENCE_R);
+    if (k === 'signal') o.x = clamp(p.x + dir * 36, FENCE_L, FENCE_R);
     if (k === 'breakwater') o.x = clamp(p.x + dir * 26, FENCE_L, FENCE_R);
     o.facing = -dir;
     Audio_.sfx('sting'); Audio_.drop(.3);
@@ -898,7 +900,7 @@ class FightScene {
         this.sigHit(o, { sfx: ['slam'], stop: .16, blood: 2, n: 14, col: '#ffffff', ring: .3, rr: 26, shake: 5, dmg: 30, y: 6 });
         for (let i = 0; i < 14; i++) this.parts.push({ x: o.x + rnd(-18, 18), y: FLOOR_Y - 1, vx: rnd(-50, 50), vy: rnd(-40, -10), t: rnd(.3, .6), c: '#8a8fa0' }); // canvas dust
       });
-      if (T > 1.6 && T < 2.4) p.x += clamp(o.x - dir * 8 - p.x, -60 * dt, 60 * dt);
+      if (T > 1.58 && T < 2.6) { const hx = this.jointW(o, POSE.down, 'head')[0], ex = fighterJoints(p.look, POSE.gElbowDrop)[this.ferryElbow][0]; p.x += clamp(hx - dir * ex - p.x, -70 * dt, 70 * dt); }
       for (const [n, at] of [['el1', 2.0], ['el2', 2.32]]) this.ev(n, at, () => {
         this.sigSnap = true;
         this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 1, n: 5, col: '#ffffff', ring: .12, rr: 8, dmg: 8, y: 9 });
@@ -938,22 +940,69 @@ class FightScene {
       this.finish({ win: true, method: 'FINISH', finisher: true, finName: SIGS[K].n, sig: K, round: this.round, time: this.roundLen - this.clock });
     }
   }
+  // ---- finisher aiming: world point of a joint, and a pose bent so a limb lands on a target
+  faceOf(f) { return f.drawFace || f.facing; }
+  jointW(f, pose, name) { const q = fighterJoints(f.look, pose)[name], fc = this.faceOf(f); return [f.x + fc * q[0], FLOOR_Y - (f.dy || 0) - q[1]]; }
+  aim(att, pose, limb, tgt, w) {
+    if (w <= 0) return pose;
+    const fc = this.faceOf(att), J = fighterJoints(att.look, pose), z = J.z;
+    const lx = (tgt[0] - att.x) * fc, ly = FLOOR_Y - (att.dy || 0) - tgt[1];
+    const q = Object.assign({}, pose);
+    const shift = (dx, dy) => { q.hx += dx; q.hy += dy; q.gFx += dx; q.gFy += dy; q.gRx += dx; q.gRy += dy; };
+    if (limb === 'elbowN' || limb === 'elbowF') { const e = J[limb]; shift((lx - e[0]) / z * w, (ly - e[1]) / z * w); return q; }
+    const [kx, ky, rootK, lenK, off] = { gloveN: ['gFx', 'gFy', 'shN', 'armLen', 0], gloveF: ['gRx', 'gRy', 'shF', 'armLen', 0], footN: ['fFx', 'fFy', 'hipN', 'legLen', 2], footF: ['fRx', 'fRy', 'hipF', 'legLen', 2] }[limb];
+    const root = J[rootK], d = Math.hypot(lx - root[0], ly - root[1]), reach = J[lenK] * .96;
+    if (d > reach) { const k = (d - reach) / d * w; shift((lx - root[0]) * k / z, (ly - root[1]) * k / z); } // lean / step in so it reaches
+    q[kx] += (lx / z - q[kx]) * w; q[ky] += (ly / z - off - q[ky]) * w;
+    return q;
+  }
+  trk(T, keys) { // smooth keyframe track: [[time, pose], ...]
+    if (T <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (T < keys[i][0]) { const [t0, a] = keys[i - 1], [t1, b] = keys[i]; return lerpPose(a, b, ease.inOut((T - t0) / (t1 - t0))); }
+    return keys[keys.length - 1][1];
+  }
+  pk(T, at, pre, hold, post) { // 0 -> 1 at the moment of contact, held, then released
+    if (T < at - pre || T > at + hold + post) return 0;
+    if (T < at) return ease.inOut((T - at + pre) / pre);
+    return T <= at + hold ? 1 : 1 - ease.inOut((T - at - hold) / post);
+  }
   sigPose(f) {
-    const T = this.sigT, K = this.sigK, me = f === this.p;
+    const T = this.sigT, K = this.sigK, me = f === this.p, p = this.p, o = this.o, S0 = this.sigStart[me ? 'p' : 'o'];
+    const head = () => this.jointW(o, o.pose, 'head');
     if (K === 'ferry') {
-      if (me) return T < 1.05 ? POSE.catchLeg : T < 1.55 ? POSE.slamLift : T < 1.8 ? POSE.gTop : T < 2.0 ? POSE.gElbowUp : T < 2.16 ? POSE.gElbow : T < 2.32 ? POSE.gElbowUp : T < 2.6 ? POSE.gElbow : T < 3.1 ? POSE.gTop : POSE.stand;
-      return T < .45 ? POSE.caughtLeg : T < 1.05 ? POSE.hopBalance : T < 1.55 ? POSE.caughtLeg : POSE.down;
+      if (me) {
+        let q = this.trk(T, [[0, S0], [.22, POSE.catchLeg], [1.0, POSE.catchLeg], [1.2, POSE.slamLift], [1.5, POSE.slamLift], [1.75, POSE.gTop], [1.88, POSE.gElbowCock], [2.0, POSE.gElbowDrop], [2.15, POSE.gElbowCock], [2.32, POSE.gElbowDrop], [2.5, POSE.gElbowCock], [2.85, POSE.gTop], [3.3, POSE.stand]]);
+        const w = Math.max(this.pk(T, 2.0, .1, .05, .1), this.pk(T, 2.32, .1, .05, .1));
+        if (w > 0) { const h = head(); q = this.aim(p, q, this.ferryElbow, [h[0], h[1] - 4], w); }
+        return q;
+      }
+      let q = this.trk(T, [[0, S0], [.25, POSE.caughtLeg], [.45, POSE.caughtLeg], [.72, POSE.hopBalance], [1.02, POSE.caughtLeg], [1.5, POSE.caughtLeg], [1.58, POSE.down]]);
+      const j = Math.max(this.pk(T, 2.0, .02, .04, .22), this.pk(T, 2.32, .02, .04, .22)); // head snaps with each elbow
+      return j > 0 ? P({ tilt: q.tilt + .45 * j, hy: q.hy - j }, q) : q;
     }
     if (K === 'breakwater') {
-      if (me) return T < .14 ? POSE.bodyShot : T < .24 ? POSE.bodyWind : T < .42 ? POSE.bodyShot : T < 1.3 ? POSE.guard : T < 1.66 ? POSE.upWind : T < 2.2 ? POSE.uppercut : POSE.stand;
-      return T < .14 ? POSE.guard : T < .55 ? POSE.bodyHit : T < 1.35 ? POSE.kneel : T < 1.68 ? lerpPose(POSE.kneel, POSE.tired, (T - 1.35) / .33) : T < 2.2 ? POSE.snapBack : POSE.down;
+      if (me) {
+        let q = this.trk(T, [[0, S0], [.07, POSE.bodyWind], [.14, POSE.bodyShot], [.25, POSE.bodyWind], [.36, POSE.bodyShot], [.55, POSE.guard], [1.3, POSE.guard], [1.56, POSE.upWind], [1.68, POSE.uppercut], [1.95, POSE.uppercut], [2.35, POSE.guard], [2.7, POSE.stand]]);
+        const wb = Math.max(this.pk(T, .14, .07, .03, .08), this.pk(T, .36, .08, .03, .08));
+        if (wb > 0) { const b = this.jointW(o, o.pose, 'body'); q = this.aim(p, q, 'gloveN', [b[0] - p.facing * 3, b[1]], wb); }
+        const wu = this.pk(T, 1.68, .12, .06, .15);
+        if (wu > 0) { const h = head(); q = this.aim(p, q, 'gloveF', [h[0] - p.facing, h[1] + 2], wu); }
+        return q;
+      }
+      return this.trk(T, [[0, S0], [.12, POSE.guard], [.19, POSE.bodyHit], [.3, lerpPose(POSE.bodyHit, POSE.guard, .4)], [.4, POSE.bodyHit], [.75, POSE.kneel], [1.35, POSE.kneel], [1.66, POSE.tired], [1.74, POSE.snapBack], [2.15, POSE.snapBack], [2.35, POSE.down]]);
     }
     if (K === 'signal') {
-      if (me) return T < .28 ? POSE.legWind : T < .86 ? POSE.spinWind : T < 1.3 ? POSE.spinKick : T < 1.6 ? POSE.guard : POSE.stand;
-      return T < .25 ? POSE.guard : T < .86 ? POSE.legHit : T < 1.4 ? POSE.snapBack : POSE.down;
+      if (me) {
+        let q = this.trk(T, [[0, S0], [.15, POSE.legWind], [.3, POSE.legWind], [.55, POSE.spinWind], [.78, POSE.spinWind], [.86, POSE.spinKick], [1.1, POSE.spinKick], [1.45, POSE.guard], [1.8, POSE.stand]]);
+        const w = this.pk(T, .86, .1, .08, .15);
+        if (w > 0) { const h = head(); q = this.aim(p, q, 'footF', [h[0] - p.facing * 2, h[1]], w); }
+        return q;
+      }
+      return this.trk(T, [[0, S0], [.2, POSE.guard], [.3, POSE.legHit], [.84, POSE.legHit], [.92, POSE.snapBack], [1.35, POSE.snapBack], [1.45, POSE.down]]);
     }
     return POSE.guard;
   }
+
   reactPose(f) {
     const R = f.react, k = R.t / R.d;
     if (R.k === 'knee') return k < .7 ? POSE.kneel : lerpPose(POSE.kneel, POSE.guard, (k - .7) / .3);
@@ -968,10 +1017,10 @@ class FightScene {
       if (this.phase === 'intro') target = walkPose(POSE.stand, f.walkPh, Math.min(1, Math.abs(f.vx) / 20), G.t);
       else if (this.phase === 'ready' && this.rival.tug && f === this.o && this.round === 1) target = Math.sin(this.phaseT * 6) > 0 ? POSE.tug : P({ hy: 29, gFx: 6, gFy: 31, gRx: -4, gRy: 31 }, POSE.tug);
       else if (this.phase === 'finisher') target = this.finPose(f);
+      else if (this.phase === 'sig') target = this.sigPose(f);
       else if (f.state === 'down') target = this.phase === 'knockdown' && f.isPlayer && f.getUp > 2 ? POSE.sitUp : POSE.down;
       else if (this.ground) target = this.groundPose(f);
       else if ((this.phase === 'over' || this.phase === 'roundEnd' || this.phase === 'corner') && f.state !== 'down') target = POSE.stand;
-      else if (this.phase === 'sig') target = this.sigPose(f);
       else if (f.caughtT > 0) target = Math.sin(G.t * 9) > .3 ? POSE.hopBalance : POSE.caughtLeg;
       else if (f.opp.caughtT > 0 && !a) target = POSE.catchLeg;
       else if (f.react) target = this.reactPose(f);
@@ -991,7 +1040,8 @@ class FightScene {
         if (f.counterT > 0) base = P({ gRx: 9, gRy: 50 }, base);
         target = Math.abs(f.vx) > 4 ? walkPose(base, f.walkPh, Math.min(1, Math.abs(f.vx) / 40), G.t) : P({ hy: base.hy + Math.sin(G.t * 2.4 + f.side) * .45 * (f.tired ? 2 : 1) }, base);
       }
-      const k = this.phase === 'sig' ? Math.min(1, dt * (this.sigSnap ? 60 : 16)) : (a && a.ph === 'ac') || (f.hitT > .1 && !f.react) ? 1 : Math.min(1, dt * 22);
+      // finishers follow smooth keyframe tracks exactly; strikes and hits blend over ~2 frames instead of popping
+      const k = this.phase === 'sig' ? 1 : (a && a.ph === 'ac') ? Math.min(1, dt * 45) : (f.hitT > .1 && !f.react) ? Math.min(1, dt * 32) : Math.min(1, dt * 20);
       f.pose = lerpPose(f.pose, target, k);
     }
     // referee

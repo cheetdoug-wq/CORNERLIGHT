@@ -104,6 +104,9 @@ Object.assign(POSE, {
   caughtLeg: P({ hx: -2, hy: 29, lean: -.3, twist: .2, fFx: 20, fFy: 26, fRx: -4, fRy: 0, aF: .2, gFx: 8, gFy: 58, gRx: -6, gRy: 55, tilt: -.1 }),
   hopBalance: P({ hx: -3, hy: 29.5, lean: -.4, twist: .2, fFx: 20, fFy: 27, fRx: -3, fRy: 0, aF: .2, gFx: 15, gFy: 64, gRx: -13, gRy: 61, tilt: -.2 }),
   slamLift: P({ hx: -3, hy: 28, lean: -.35, twist: .5, gFx: 14, gFy: 62, gRx: 10, gRy: 60, tilt: .2 }),
+  // ground elbows from the top: cock the arm high, then drop the point of the elbow straight down
+  gElbowCock: P({ hx: 0, hy: 15, lean: .4, twist: .7, tilt: -.25, gFx: 12, gFy: 44, gRx: 8, gRy: 46, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
+  gElbowDrop: P({ hx: 2, hy: 12, lean: .9, twist: .7, tilt: -.5, gFx: 20, gFy: 27, gRx: 22, gRy: 25, elbowUp: 0, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
   gElbowUp: P({ hx: 2, hy: 14, lean: .35, twist: .8, tilt: -.2, gFx: 15, gFy: 16, gRx: 6, gRy: 36, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
   gElbow: P({ hx: 4, hy: 12, lean: .75, twist: .9, tilt: -.45, gFx: 15, gFy: 14, gRx: 13, gRy: 12, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
   fenceLean: P({ hx: -4, hy: 26, lean: -.32, tilt: -.25, twist: .4, gFx: -5, gFy: 46, gRx: -10, gRy: 42, fFx: 11, fRx: -6 }),
@@ -146,6 +149,26 @@ const FACE = [
 ];
 
 // Main renderer -------------------------------------------------------------
+// Joint positions for a look + pose, in local units scaled by build size (x toward the opponent, y up).
+// Mirrors the maths in drawFighter so finishers can aim a glove, elbow or foot at a real head.
+function fighterJoints(look, p) {
+  const B = BUILDS[look.build] || BUILDS.mid, z = B.size;
+  const thigh = 15 * B.leg, shin = 15 * B.leg, torso = 19 * B.tor, ua = 10 * B.arm, fa = 9.6 * B.arm, hr = 5.5;
+  const u = [Math.sin(p.lean), Math.cos(p.lean)], f = [Math.cos(p.lean), -Math.sin(p.lean)];
+  const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k];
+  const H = [p.hx, p.hy], N = add(H, u, torso), Sh = add(N, u, -2.2), tw = p.twist || 0;
+  const shN = add(Sh, f, .8 + tw * 1.4), shF = add(Sh, f, -2.2 + tw * 4.2);
+  const ha = p.lean + (p.tilt || 0), hu = [Math.sin(ha), Math.cos(ha)];
+  const C = add(add(N, u, 2.2), hu, hr * .85);
+  const pickElbow = (a, b) => p.elbowUp > .5 ? (a[1] > b[1]) : (a[1] < b[1]);
+  const armN = ik(shN[0], shN[1], p.gFx, p.gFy, ua, fa, pickElbow), armF = ik(shF[0], shF[1], p.gRx, p.gRy, ua, fa, pickElbow);
+  const hipN = add(H, f, .6), hipF = add(H, f, -.6);
+  const pickKnee = back => (a, b) => back ? (a[0] < b[0]) : (a[0] > b[0]);
+  const legN = ik(hipN[0], hipN[1], p.fFx, p.fFy + 2, thigh, shin, pickKnee(p.kneeBack > .5)), legF = ik(hipF[0], hipF[1], p.fRx, p.fRy + 2, thigh, shin, pickKnee(p.kneeBack > .5));
+  const S = v => [v[0] * z, v[1] * z];
+  return { z, head: S(C), body: S(add(H, u, torso * .55)), shN: S(shN), shF: S(shF), hipN: S(hipN), hipF: S(hipF), gloveN: S(armN.e), gloveF: S(armF.e), elbowN: S(armN.j), elbowF: S(armF.j), footN: S(legN.e), footF: S(legF.e), armLen: (ua + fa) * z, legLen: (thigh + shin) * z };
+}
+
 function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
   const B = BUILDS[look.build] || BUILDS.mid;
   const S = (opt.scale || 1), sz = B.size;
