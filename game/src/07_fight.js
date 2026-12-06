@@ -853,6 +853,10 @@ class FightScene {
     const L = this.layout();
     // pause button
     Gfx.rect(ctx, L.pause.x, L.pause.y, L.pause.w, L.pause.h, 'rgba(20,24,38,.7)'); Gfx.rect(ctx, L.pause.x + 6, L.pause.y + 3, 2, 8, '#c9d6e6'); Gfx.rect(ctx, L.pause.x + 10, L.pause.y + 3, 2, 8, '#c9d6e6');
+    // the opponent has read a repeated opening: say so plainly under their bars
+    if (this.o.ai && this.o.ai.read && !this.cfg.scout) Font.draw(ctx, 'READING YOUR ' + ACT[this.o.ai.read].name.toUpperCase(), rx + bw, ty + 21, Math.sin(G.t * 6) > 0 ? '#ff8a6a' : '#ffb07a', { align: 'right', outline: OUTL });
+    // opening streak warning on the player side (3 in a row = one more and they have it)
+    if (this.D.read && !(this.o.ai && this.o.ai.read)) { const o = this.openings, k = o.length; if (k >= 3 && o[k - 1] === o[k - 2] && o[k - 2] === o[k - 3]) Font.draw(ctx, 'SAME OPENING x3', lx, ty + 21, '#c9a86a', { outline: OUTL }); }
     // finisher meter (small pips) + status
     const fp = this.finProgressText();
     if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
