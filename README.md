@@ -12,3 +12,26 @@ Controls: the movement pad is on the left. On the right are STRIKE and KICK (tap
 for quick, hold and release for heavy), GUARD (hold to block; press just before a
 hit to parry and open a counter), and a context-sensitive GRAPPLE button. On a
 keyboard, use arrows/WASD plus J K L I, and Esc to pause.
+
+Pad UP or DOWN while tapping STRIKE or KICK throws an uppercut, body shot, leg
+kick or spinning kick.
+
+## Signature finishers
+
+Any style can earn these. Each one fires once per fight, from a button you
+already use:
+
+| Finisher | How to earn it | Button |
+|---|---|---|
+| **Last Ferry** | Parry one of their kicks once they're hurt. You catch the leg. | GRAPPLE |
+| **Breakwater** | Land 3 body shots, then get them gassed with their back on the fence. | STRIKE |
+| **Night Signal** | Land 3 leg kicks, then hurt them and stand at kicking range. | KICK |
+
+The journal's MOVES tab lists all of this in-game.
+
+## After the ending
+
+Chapters 6 (*First Defense*) and 7 (*Hometown*) follow the original ending. A
+finished save continues straight into Chapter 6 from CONTINUE on the title
+screen. Each chapter has a walkout, one hard bout and one unlockable outfit set
+(Defense Night, Bucket Brigade).

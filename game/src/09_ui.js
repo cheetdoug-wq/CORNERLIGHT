@@ -60,7 +60,8 @@ class TitleScene {
     drawLogo(ctx, G.W / 2, 18 + G.safe.t);
     const S = Game.S, hasCareer = !!(S.career && S.career.stage !== 'prologue_new');
     const items = [];
-    if (hasCareer) items.push(['CONTINUE', () => Story.resume()]);
+    const fresh = hasCareer && (S.career.stage === 'done' || S.career.stage === 'credits');
+    if (hasCareer) items.push([fresh ? 'CONTINUE ★ CH.6' : 'CONTINUE', () => Story.resume()]);
     items.push(['NEW CAREER', () => {
       if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
       else Story.newCareer();
@@ -70,12 +71,12 @@ class TitleScene {
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
     if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
-    const bw = 124, bh = 15, gap = 3, x = G.W / 2 - bw / 2;
+    const bw = 124, bh = items.length > 6 ? 13 : 15, gap = items.length > 6 ? 2 : 3, x = G.W / 2 - bw / 2;
     let y = 66 + G.safe.t;
     const maxY = G.H - 6 - G.safe.b, need = items.length * (bh + gap);
     if (y + need > maxY) y = maxY - need;
     items.forEach(([l, fn], i) => { if (UI.btn(ctx, x, y + i * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
-    if (hasCareer) Font.draw(ctx, 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, G.W / 2, y - 9, '#8a90a8', { align: 'center' });
+    if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, x + bw + 6, y + 3, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { outline: OUTL });
   }
 }
 
@@ -312,11 +313,11 @@ class WardrobeScene {
     const s = G.safe, L = Game.look();
     OUTFIT_SETS.forEach((o, i) => {
       const ok = Game.S.unlocks[o.lock];
-      if (UI.btn(ctx, tx, y + i * 20, tw, 18, (ok ? '' : '[LOCKED] ') + o.n, { left: true, sel: this.setI === i, color: '#1e2438' })) this.setI = i;
+      if (UI.btn(ctx, tx, y + i * 15, tw, 13, (ok ? '' : '[LOCKED] ') + o.n, { left: true, sel: this.setI === i, color: '#1e2438' })) this.setI = i;
     });
     const o = OUTFIT_SETS[this.setI], ok = Game.S.unlocks[o.lock];
-    let yy = y + OUTFIT_SETS.length * 20 + 4;
-    Font.wrap(o.story, tw).forEach(l => { Font.draw(ctx, l, tx + 2, yy, '#c9c2b2'); yy += 9; });
+    let yy = y + OUTFIT_SETS.length * 15 + 3;
+    Font.wrap(o.story, tw).slice(0, 3).forEach(l => { Font.draw(ctx, l, tx + 2, yy, '#c9c2b2'); yy += 9; });
     if (ok) { if (UI.btn(ctx, tx, G.H - 28 - s.b, 110, 20, 'WEAR THIS SET', { color: '#3a2e18' })) { Object.assign(L, o.set); Game.saveAll(); G.toast('Wearing: ' + o.n); } }
     else Font.draw(ctx, 'Unlock through the story, relationships and bouts.', tx + 2, G.H - 22 - s.b, '#ff9a8a');
     if (UI.back(ctx)) this.leave();
@@ -344,7 +345,7 @@ class JournalScene {
     ctx.fillStyle = '#2a1e16'; ctx.fillRect(0, 0, W, G.H);
     Gfx.rect(ctx, 8 + s.l, 18, W - 16 - s.l - s.r, G.H - 22, '#e9dfc4'); Gfx.rect(ctx, W / 2 - 1, 18, 2, G.H - 22, '#c9b98f');
     for (let y = 40; y < G.H - 6; y += 10) Gfx.rect(ctx, 12 + s.l, y, W - 24 - s.l - s.r, 1, '#d9cba8');
-    const tabs = ['RIVALRY', 'CLUES', 'POSTERS', 'RESULTS', 'OUTFITS'];
+    const tabs = ['RIVALRY', 'CLUES', 'POSTERS', 'RESULTS', 'OUTFITS', 'MOVES'];
     const bx = 60 + s.l, tw = Math.floor((W - bx - 8 - s.r) / tabs.length);
     tabs.forEach((t, i) => { if (UI.btn(ctx, bx + i * tw, 3 + s.t, tw - 2, 14, t, { sel: this.tab === t, color: '#3a2a1e' })) { this.tab = t; this.sel = 0; } });
     const lx = 16 + s.l, rx = W / 2 + 8, cw = W / 2 - 24 - s.r;
@@ -383,6 +384,13 @@ class JournalScene {
       const c = Game.S.career; if (c) Font.draw(ctx, `Career: ${c.wins}-${c.losses}   Exhibitions won: ${c.exWins}`, rx, 24, ink);
       J.results.slice(0, 13).forEach((r, i) => { const y = 36 + i * 10, x = i < 13 ? lx : rx; Font.draw(ctx, `${r.win ? 'W' : 'L'}  ${r.opp}  (${r.m})  ${r.label}`, x, y, r.win ? '#2f5d3f' : '#7a2a28'); });
       if (!J.results.length) Font.draw(ctx, 'No fights yet.', lx, 36, faded);
+    }
+    if (this.tab === 'MOVES') {
+      Font.draw(ctx, 'PAD + BUTTON', lx, 24, '#7a2a28');
+      [['UP + STRIKE', 'Uppercut. Short range, big stun.'], ['DOWN + STRIKE', 'Body shot. Drains their stamina.'], ['DOWN + KICK', 'Leg kick. Slows them down.'], ['UP + KICK', 'Spinning kick. Slow to start, huge.'], ['HOLD + LET GO', 'Heavy strike or heavy kick.']].forEach(([k, t], i) => { Font.draw(ctx, k, lx, 36 + i * 20, ink); Font.draw(ctx, t, lx + 6, 45 + i * 20, faded); });
+      let y = 24; Font.draw(ctx, 'SIGNATURE FINISHES', rx, y, '#7a2a28'); y += 12;
+      const got = J.sigs || {};
+      for (const [k, S] of Object.entries(SIGS)) { Font.draw(ctx, (got[k] ? '★ ' : '- ') + S.n + (got[k] ? '  x' + got[k] : ''), rx, y, ink); y += 10; Font.wrap(S.how, cw - 6).forEach(l => { Font.draw(ctx, l, rx + 6, y, faded); y += 9; }); y += 3; }
     }
     if (this.tab === 'OUTFITS') {
       Font.draw(ctx, 'UNLOCKED PIECES', lx, 24, '#7a2a28');

@@ -371,5 +371,7 @@ const VENUES = {
   local: { sky1: '#0a0f22', sky2: '#1f2a4c', rows: 3, crowd: '#2a2a3a', light: '#ffe2a0', floor: '#3a3f52', logo: 'GREYHAVEN', trusses: true, banner: 'CFL LOCAL CARD', bannerC: '#2c5fae' },
   terminal: { sky1: '#0a0f22', sky2: '#24305a', rows: 4, crowd: '#30283a', light: '#ffd88a', floor: '#2f3a5a', logo: 'FERRY BELT', trusses: true, banner: 'THE FERRY BELT', bannerC: '#c23b3b' },
   tv: { sky1: '#100818', sky2: '#2a1838', rows: 5, crowd: '#3a2440', light: '#ffffff', floor: '#2a2a3a', logo: 'CFL LIVE', trusses: true, banner: 'COAST FIGHTING LEAGUE', bannerC: '#7a2f3f' },
+  defense: { sky1: '#050a10', sky2: '#14303a', rows: 5, crowd: '#22343e', light: '#e9f4ff', floor: '#1e3038', logo: 'CFL TITLE', trusses: true, banner: 'FIRST DEFENSE', bannerC: '#1f7f7a' },
+  hometown: { sky1: '#140a08', sky2: '#3a2418', rows: 4, crowd: '#3a2a22', light: '#ffd88a', floor: '#3a3a44', logo: 'GREYHAVEN', trusses: true, banner: 'HOMETOWN NIGHT', bannerC: '#b5582b' },
   title: { sky1: '#06040c', sky2: '#2a1020', rows: 5, crowd: '#40202e', light: '#ffe2a0', floor: '#3a1e2a', logo: 'CFL TITLE', trusses: true, banner: 'LAST BOAT HOME', bannerC: '#b8862a' },
 };

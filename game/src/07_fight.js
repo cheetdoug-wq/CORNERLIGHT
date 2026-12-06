@@ -24,7 +24,13 @@ const ACT = {
 };
 const DMG_SCALE = .5, STUN_SCALE = .6;
 const SPECIALS = ['uppercut', 'body', 'legkick', 'spinkick'];
-const BLOOD_C = ['#b3121c', '#8e0c14', '#d42232', '#a01018'];
+const BLOOD_C = ['#6e0a12', '#5a0810', '#7e0c14', '#640a10'];
+// Signature finishers: open to every style, each earned by one fight condition and fired with an existing button.
+const SIGS = {
+  ferry: { n: 'LAST FERRY', btn: 'grapple', how: 'Parry one of their kicks once they are hurt, then hit GRAPPLE while you hold the leg.', end: 4.6 },
+  breakwater: { n: 'BREAKWATER', btn: 'strike', how: 'Land 3 body shots. When they are gassed with their back on the fence, hit STRIKE.', end: 3.9 },
+  signal: { n: 'NIGHT SIGNAL', btn: 'kick', how: 'Land 3 leg kicks. Once they are hurt, hit KICK from kicking range.', end: 3.7 },
+};
 const PARRY_WIN = .2, COUNTER_WIN = .65, WORLD_W = 440, FENCE_L = 42, FENCE_R = WORLD_W - 42, MIN_SEP = 22, FLOOR_Y = 148;
 const DIFF = [
   { n: 'Easy', react: .44, think: .34, habit: .92, read: false, aggro: .55, pdmg: 1.15, odmg: .8 },
@@ -55,6 +61,10 @@ const RIVALS = {
   bram: { cast: 'bram', style: 'pressure', habit: 'answerBack', stats: { str: 3, kick: 1, wres: 2, cardio: 1 }, venue: 'tv', record: '14-2' },
   sora: { cast: 'sora', style: 'grapple', habit: 'guardShoot', stats: { str: 2, kick: 1, wres: 3, cardio: 2 }, venue: 'tv', record: '11-1' },
   jett: { cast: 'jett', style: 'kicker', habit: 'tiredLunge', stats: { str: 3, kick: 4, wres: 2, cardio: 3 }, venue: 'title', record: '16-0' },
+  // the after-story: same people, a year harder
+  kit2: { cast: 'kit', style: 'kicker', habit: 'jabKick', stats: { str: 2, kick: 3, wres: 2, cardio: 3 }, venue: 'defense', record: '9-1' },
+  jett2: { cast: 'jett', style: 'kicker', habit: 'tiredLunge', stats: { str: 3, kick: 4, wres: 2, cardio: 4 }, venue: 'defense', record: '17-1' },
+  moreno2: { cast: 'moreno', style: 'pressure', habit: 'answerBack', stats: { str: 3, kick: 1, wres: 2, cardio: 3 }, venue: 'hometown', record: '11-5' },
 };
 
 class Fighter {
@@ -64,11 +74,11 @@ class Fighter {
     this.act = null; this.hitT = 0; this.blockT = 0; this.guarding = false; this.guardT = 0; this.counterT = 0; this.sprawlT = 0;
     this.moveIn = 0; this.vx = 0; this.walkPh = 0; this.lastAtkT = -9; this.regenDelay = 0; this.state = 'idle';
     this.pose = Object.assign({}, POSE.guard); this.flash = 0; this.kd = 0; this.kdRound = 0; this.headgear = o.headgear || null;
-    this.rs = []; this.newRound(); this.dmgTrail = 100; this.hitsInRow = 0; this.lastHitT = -9; this.tells = 0; this.legDmg = 0; this.hitPose = 'recoil'; this.bleedT = 0;
+    this.rs = []; this.newRound(); this.dmgTrail = 100; this.hitsInRow = 0; this.lastHitT = -9; this.tells = 0; this.legDmg = 0; this.hitPose = 'recoil'; this.bleedT = 0; this.react = null; this.caughtT = 0; this.sig = { bodies: 0, legs: 0 }; this.dy = 0; this.rot = 0;
     this.fin = { counters: 0, fenceHits: 0, rangeKicks: 0, tds: 0, mounted: false, ready: false, lockT: 0, used: false };
   }
   newRound() { this.r = { landed: 0, dmg: 0, heavyLanded: 0, kicksLanded: 0, thrown: 0, missHeavy: 0, missKick: 0, missAny: 0, tds: 0, ctrl: 0, kd: 0, agg: 0, parries: 0, counters: 0, blocked: 0, absorbedKicks: 0, absorbed: 0, gassed: 0, tdAgainst: 0, missLog: [] }; this.rs.push(this.r); this.kdRound = 0; }
-  get free() { return !this.act && this.hitT <= 0 && this.blockT <= 0 && this.state !== 'down'; }
+  get free() { return !this.act && this.hitT <= 0 && this.blockT <= 0 && this.state !== 'down' && !this.react && this.caughtT <= 0; }
   get tired() { return this.st < 25; }
 }
 
@@ -81,13 +91,13 @@ class FightScene {
     this.rival = R;
     const oppLook = cfg.oppLook || CAST[R.cast].look;
     this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
-    this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: R.stats, style: R.style, headgear: R.headgear });
+    this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: cfg.oStats || R.stats, style: R.style, headgear: R.headgear });
     this.p.opp = this.o; this.o.opp = this.p;
     this.o.ai = new AIBrain(this.o, this, D, R.habit, R.style, cfg.scout ? 1 : 0);
     if (cfg.scout) { this.p.ai = new AIBrain(this.p, this, DIFF[0], null, 'pressure', 0); this.p.isPlayer = false; }
     this.rounds = cfg.rounds || 3; this.roundLen = cfg.roundLen || [45, 60, 90][Settings.data.roundLen];
     this.round = 1; this.clock = this.roundLen; this.phase = cfg.skipIntro ? 'ready' : 'intro'; this.phaseT = 0;
-    this.camX = WORLD_W / 2 - G.W / 2; this.parts = []; this.texts = []; this.stains = []; this.rings = []; this.hitstop = 0; this.koSlow = 0; this.whiteT = 0; this.shout = null; this.log = [];
+    this.camX = WORLD_W / 2 - G.W / 2; this.parts = []; this.texts = []; this.stains = []; this.rings = []; this.hitstop = 0; this.koSlow = 0; this.whiteT = 0; this.sigReady = null; this.sigUsed = false; this.sigK = null; this.sigT = 0; this.sigEv = {}; this.sigShown = {}; this.streaks = []; this.shout = null; this.log = [];
     this.timeScale = 1; this.acc = 0; this.ground = null; this.ref = { x: WORLD_W / 2, tx: WORLD_W / 2, show: true, wave: 0 };
     this.cards = [[], [], []]; this.openings = []; this.readT = 0; this.cornerTips = [];
     this.ctrl = { move: 0, up: false, down: false, btn: { strike: null, kick: null, guard: null, grapple: null }, ptr: new Map(), buffer: null };
@@ -153,10 +163,12 @@ class FightScene {
   }
   press(b, down, cancelled) {
     const c = this.ctrl, f = this.p;
+    if (this.phase === 'sig' || this.phase === 'finisher' || this.phase === 'over' || this.done) { if (!down) c.btn[b] = null; f.charging = null; return; }
     if (this.phase === 'knockdown' && f.state === 'down' && down) { f.getUp = (f.getUp || 0) + 1; return; }
     if (this.phase === 'finTiming') { if (down && b === this.finBtn) this.finTap(); return; }
     if (down) {
       c.btn[b] = { t: G.t };
+      if (this.sigReady && b === SIGS[this.sigReady].btn && this.phase === 'fight') { c.btn[b] = null; this.beginSig(this.sigReady); return; }
       if (b === 'guard') this.intentGuard(f, true);
       if (b === 'grapple') this.intentGrapple(f);
       if ((b === 'strike' || b === 'kick') && this.finReady(f) && b === this.finBtnFor(f)) { this.beginFinisher(); c.btn[b] = null; return; }
@@ -261,6 +273,8 @@ class FightScene {
     }
     this.parts = this.parts.filter(q => q.t > 0);
     for (const r of this.rings) r.t -= dt;
+    for (const k of this.streaks) k.t -= dt;
+    this.streaks = this.streaks.filter(k => k.t > 0);
     this.rings = this.rings.filter(r => r.t > 0);
     for (const q of this.texts) { q.t -= dt; q.y -= 10 * dt; }
     this.texts = this.texts.filter(q => q.t > 0);
@@ -271,8 +285,13 @@ class FightScene {
     if (P === 'intro') { this.updIntro(dt); this.animate(dt); return; }
     if (P === 'ready') { this.updReady(dt); this.animate(dt); return; }
     if (P === 'knockdown') { this.updKnockdown(dt); this.animate(dt); return; }
+    if (P === 'roundEnd') { // ref steps between them, both walk back to their corners
+      for (const f of [this.p, this.o]) if (f.state !== 'down') { const tx = f === this.p ? WORLD_W / 2 - 60 : WORLD_W / 2 + 60, d = tx - f.x; f.vx = Math.abs(d) > 2 ? 24 : 0; f.x += clamp(d, -24 * dt, 24 * dt); f.walkPh += dt * Math.abs(f.vx) / 22; }
+      this.ref.tx = (this.p.x + this.o.x) / 2;
+    }
     if (P === 'roundEnd' || P === 'corner' || P === 'result' || P === 'over') { this.animate(dt); if (P === 'roundEnd' && this.phaseT > 2.2) this.toCorner(); return; }
     if (P === 'finisher') { this.updFinisher(dt); return; }
+    if (P === 'sig') { this.updSig(dt); return; }
     if (P === 'finTiming') { this.updFinTiming(dt); }
     // FIGHT
     if (P === 'fight') {
@@ -304,6 +323,7 @@ class FightScene {
     for (const a of fs) if (a.act && a.act.ph === 'ac' && !a.act.hit) this.resolve(a, a.opp);
     this.animate(dt);
     this.checkFinisherReady();
+    this.checkSig();
   }
   updFighter(f, dt) {
     const S = f.stats;
@@ -313,6 +333,14 @@ class FightScene {
     f.dmgTrail += (f.hp - f.dmgTrail) * Math.min(1, dt * 2.5);
     if (f.hitT > 0) { f.hitT -= dt; }
     f.legDmg = Math.max(0, f.legDmg - dt * .02);
+    if (f.caughtT > 0) { f.caughtT -= dt; if (f.caughtT <= 0) { f.caughtT = 0; f.hitT = .15; if (f.opp.isPlayer) this.floatText(f, 'FREED THE LEG', '#c9d6e6'); } }
+    if (f.react) {
+      const R = f.react; R.t += dt;
+      if (R.k === 'stumble') f.x += R.dir * (R.dist / R.d) * dt * 1.6 * Math.max(0, 1 - R.t / R.d);
+      if (R.k === 'fence') f.x += clamp(R.fx - f.x, -90 * dt, 90 * dt);
+      if (R.k === 'fence' && R.t > .12 && !R.bang) { R.bang = true; Audio_.sfx('fence'); }
+      if (R.t >= R.d) { f.react = null; }
+    }
     if (f.blockT > 0) f.blockT -= dt;
     if (f.guarding) f.guardT += dt;
     // stamina
@@ -376,8 +404,10 @@ class FightScene {
       if (def.guardT <= PARRY_WIN) {
         // PARRY: perfect timing opens a counter window
         a.rc += .3; att.hitT = .18; def.counterT = COUNTER_WIN; def.r.parries++;
-        this.floatText(def, 'PARRY', '#9fd3ff'); Audio_.sfx('parry'); this.spark(def, '#9fd3ff', 6);
+        if (!(def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher)) this.floatText(def, 'PARRY', '#9fd3ff');
+        Audio_.sfx('parry'); this.spark(def, '#9fd3ff', 6);
         if (def.isPlayer) this.cornerTipOnce('parry', 'That timing! Now answer - Strike while the window is open.');
+        if (def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher) { att.caughtT = 1.1; att.act = null; att.x = def.x + def.facing * 38; this.floatText(att, 'LEG CAUGHT', '#ffe27a'); Audio_.sfx('block'); }
         if (def.ai) def.ai.onParry();
         return;
       }
@@ -401,7 +431,7 @@ class FightScene {
     if (def.act && def.act.ph !== 'st') def.act = null;
     dmg *= (att.isPlayer ? D.pdmg : D.odmg) * DMG_SCALE; stun *= STUN_SCALE;
     def.hp -= dmg; def.stun += stun; def.hitT = A.heavy ? .42 : A.snap ? .32 : .22; def.flash = .08;
-    def.hitPose = A.hitPose || 'recoil';
+    def.hitPose = A.hitPose || 'recoil'; def.caughtT = 0;
     def.x -= att.facing * (A.heavy ? 9 : A.snap ? 6 : 3);
     if (A.drain) def.st = Math.max(0, def.st - A.drain * (def.tired ? .7 : 1));
     if (A.low === 'leg') { def.legDmg = Math.min(5, def.legDmg + 1); if (def.legDmg >= 3 && !def.limpShown) { def.limpShown = true; this.floatText(def, 'LEG HURT', '#ff9a6a'); } }
@@ -436,21 +466,36 @@ class FightScene {
     // blood: head shots only, more as the face wears damage
     if (Settings.data.blood && !A.low) {
       const worn = def.hp < 45 ? 2 : def.hp < 70 ? 1 : 0;
-      const n = big ? 7 + worn * 3 : (Math.random() < .25 + worn * .25 ? 2 + worn * 2 : 0);
-      this.bleed(def, n, big ? 1.4 : 1);
+      const n = big ? 2 + (worn >= 2 ? 1 : 0) : (Math.random() < .12 + worn * .12 ? 1 : 0); // a couple of dark flecks, never a fountain
+      this.bleed(def, n, big ? 1.1 : .8);
       if (big || worn) def.bleedT = Math.max(def.bleedT, 1.5 + worn);
     }
     if (tag) this.floatText(def, tag, '#ffe27a');
     // weight: freeze-frame, then shake
-    if (big) { this.hitstop = Math.max(this.hitstop, a.counter && A.heavy ? .13 : A.heavy ? .09 : .07); G.shake(A.heavy ? 2.5 : 1.5, .18); }
+    if (big) this.hitstop = Math.max(this.hitstop, a.counter && A.heavy ? .11 : A.heavy ? .08 : .06); // tiny pause; shake is saved for finishers
     else if (A.low === 'body' || A.low === 'leg') this.hitstop = Math.max(this.hitstop, .035);
     if (G.haptic) G.haptic(big ? 25 : 8);
+    if (att.isPlayer && A.low === 'body') att.sig.bodies++;
+    if (att.isPlayer && A.low === 'leg') att.sig.legs++;
+    // weight: big shots move people. How depends on the stamina they have left.
+    if (def.hp > 0 && ((a.counter && A.heavy) || (A.snap && dmg > 3) || (A.heavy && def.stun > 45))) this.stagger(def, att);
+  }
+  stagger(def, att) {
+    const dir = att.facing, st = def.st, d = def.react;
+    const fenceX = dir > 0 ? FENCE_R : FENCE_L, room = Math.abs(fenceX - def.x);
+    let R;
+    if (st <= 25) R = { k: 'knee', d: 1.05 };                                  // empty tank: down to one knee, then back up
+    else if (room < 36) R = { k: 'fence', d: .8, fx: fenceX - dir * 4 };          // catches themselves on the fence
+    else R = { k: 'stumble', d: st > 55 ? .42 : .6, dist: st > 55 ? 11 : 20, dir }; // one step back, two if tiring
+    if (d && d.k === 'knee' && R.k !== 'knee') return;
+    def.react = Object.assign({ t: 0 }, R); def.hitT = Math.max(def.hitT, R.d);
+    if (R.k === 'knee') { Audio_.sfx('thud', .5); this.floatText(def, 'ONE KNEE', '#ff9a6a'); }
   }
   bleed(f, n, pow = 1) {
     const hx = f.x - f.facing * 1, hy = FLOOR_Y - 52, away = -f.facing;
     for (let i = 0; i < n; i++) this.parts.push({ x: hx + rnd(-2, 2), y: hy + rnd(-3, 3), vx: away * rnd(15, 85) * pow + rnd(-15, 15), vy: rnd(-95, -15) * pow, g: 330, t: 2, c: BLOOD_C[i % 4], s: Math.random() < .35 ? 2 : 1, fl: FLOOR_Y + rnd(-2, 7) });
   }
-  floatText(f, s, c) { this.texts.push({ x: f.x, y: FLOOR_Y - 72, s, c, t: .9 }); }
+  floatText(f, s, c) { const n = this.texts.filter(q => q.t > .55 && Math.abs(q.x - f.x) < 40).length; this.texts.push({ x: f.x, y: FLOOR_Y - 72 - n * 9, s, c, t: .9 }); }
   cornerShout(s, expr = 'neutral', t = 4.2) { this.shout = { s, expr, t, who: this.cfg.spar ? 'ada' : this.cornerName }; }
   cornerTipOnce(key, s) { this.tipped = this.tipped || {}; if (this.tipped[key]) return; this.tipped[key] = 1; this.cornerShout(s, 'amused', 3); }
 
@@ -461,7 +506,7 @@ class FightScene {
     bot.state = 'ground'; top.state = 'ground'; bot.hitT = 0; top.hitT = 0;
     top.r.tds++; bot.r.tdAgainst++; top.fin.tds++;
     top.x = bot.x - bot.facing * 0 + (top.x < bot.x ? -10 : 10);
-    Audio_.sfx('thud'); G.shake(2, .2);
+    Audio_.sfx('thud');
     this.floatText(bot, 'TAKEDOWN', '#e8b923');
     this.log.push({ r: this.round, who: top.side, ev: 'td' });
     if (bot.isPlayer) this.cornerTipOnce('ground', 'On your back! Kick to push off, or hold the pad up to stand. Sweep when they over-reach.');
@@ -536,11 +581,12 @@ class FightScene {
     f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
     f.getUp = 0; f.downT = 0;
     if (this.ground) { this.ground = null; f.opp.state = 'idle'; }
-    Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2); G.shake(3, .35);
+    Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2);
     const finalBlow = ko || f.kdRound >= 3 || f.hp < 12;
     Audio_.sfx(finalBlow ? 'ko' : 'ooh', finalBlow ? 1 : 1.3);
     if (!Settings.data.reducedMotion) { this.timeScale = finalBlow ? .25 : .45; this.koSlow = finalBlow ? 1.1 : .45; this.whiteT = finalBlow ? .14 : .06; }
-    if (Settings.data.blood) this.bleed(f, finalBlow ? 12 : 6, 1.2);
+    if (Settings.data.blood) this.bleed(f, finalBlow ? 3 : 2, 1);
+    f.react = null; f.caughtT = 0; f.dy = 0; f.rot = 0;
     this.log.push({ r: this.round, who: f.opp.side, ev: 'kd', t: this.clock });
     if (ko) { this.stoppage(f.opp, f, 'KO'); return; }
     if (f.kdRound >= 3 || f.hp < 12) { this.stoppage(f.opp, f, 'TKO'); return; }
@@ -586,8 +632,10 @@ class FightScene {
   }
   updReady(dt) { if (this.phaseT > 1.6) { this.phase = 'fight'; this.phaseT = 0; Audio_.sfx('bell', 1); this.simT0 = this.simT; } }
   endRound() {
-    this.phase = 'roundEnd'; this.phaseT = 0; this.ground = null;
-    for (const f of [this.p, this.o]) { f.act = null; f.state = 'idle'; f.guarding = false; f.charging = null; }
+    this.phase = 'roundEnd'; this.phaseT = 0; this.ground = null; this.sigReady = null;
+    this.timeScale = 1; this.koSlow = 0; this.hitstop = 0;
+    for (const f of [this.p, this.o]) { f.act = null; f.state = 'idle'; f.guarding = false; f.charging = null; f.react = null; f.caughtT = 0; f.hitT = 0; f.blockT = 0; f.dy = 0; f.rot = 0; }
+    this.ref.wave = 1.4; this.ref.tx = (this.p.x + this.o.x) / 2; this.shout = null;
     Audio_.sfx('bell', 3);
     this.scoreRound();
   }
@@ -629,6 +677,7 @@ class FightScene {
     if (scouted) tips.push(`Remember what we scouted: ${HABITS[this.rival.habit].txt}`);
     if (pr.landed > or.landed + 4) tips.push("You're winning the exchanges. Don't get greedy - same plan, cleaner.");
     if (this.p.fin.ready || this.finProgressText()) tips.push(this.finProgressText());
+    tips.push(this.sigProgressText());
     tips.push('Hands up, chin down. Win the next minute.');
     return tips.filter(Boolean).slice(0, 2);
   }
@@ -686,7 +735,7 @@ class FightScene {
   }
   // ------------------------------------------------------------ finishers
   finBtnFor(f) { return STYLES[f.style] ? STYLES[f.style].finBtn : 'strike'; }
-  finReady(f) { return f.isPlayer && f.fin.ready && !f.fin.used && f.fin.lockT <= 0 && this.phase === 'fight' && f.free && this.finInRange(f); }
+  finReady(f) { return f.isPlayer && f.fin.ready && !f.fin.used && !this.sigUsed && !this.sigReady && f.fin.lockT <= 0 && this.phase === 'fight' && f.free && this.finInRange(f); }
   finInRange(f) {
     const st = f.style, d = Math.abs(f.x - f.opp.x);
     if (st === 'grapple') return this.ground && this.ground.top === f;
@@ -743,7 +792,7 @@ class FightScene {
   }
   finSuccess() {
     this.timeScale = 1; this.phase = 'finisher'; this.phaseT = 0; this.finT = 0;
-    this.p.fin.used = true;
+    this.p.fin.used = true; this.sigUsed = true; this.sigReady = null;
     Audio_.drop(.35);
     const cue = { counter: 'finCounter', pressure: 'finPressure', kicker: 'finKick', grapple: 'finGrapple' }[this.p.style];
     setTimeout(() => Audio_.sfx(cue), 380);
@@ -759,6 +808,136 @@ class FightScene {
     this.animate(dt);
     if (T > 3.6 && !this.done) { this.ground = null; this.finish({ win: true, method: 'FINISH', finisher: true, finName: STYLES[f.style].fin, round: this.round, time: this.roundLen - this.clock }); }
   }
+  // ------------------------------------------------------------ signature finishers
+  checkSig() {
+    const p = this.p, o = this.o;
+    if (!p.isPlayer || this.cfg.noFinisher || this.sigUsed || this.phase !== 'fight' || this.ground) { this.sigReady = null; return; }
+    const d = Math.abs(p.x - o.x), oFree = o.state !== 'down' && !o.react;
+    let k = null;
+    if (o.caughtT > 0) k = 'ferry';
+    else if (p.free && oFree && p.sig.bodies >= 3 && o.atFence && o.st <= 40 && d <= 40) k = 'breakwater';
+    else if (p.free && oFree && p.sig.legs >= 3 && o.hp <= 40 && d >= 28 && d <= 54) k = 'signal';
+    if (k && k !== this.sigReady) { Audio_.sfx('chime'); if (!this.sigShown[k]) { this.sigShown[k] = 1; this.cornerShout(`${SIGS[k].n}! Now - ${SIGS[k].btn.toUpperCase()}!`, 'amused', 2.2); } }
+    this.sigReady = k;
+  }
+  sigProgressText() {
+    const p = this.p, o = this.o;
+    if (this.cfg.noFinisher || this.sigUsed) return null;
+    if (p.sig.bodies > 0 && p.sig.bodies < 3) return `${p.sig.bodies}/3 body shots. Three, then pin them on the fence when they are gassed: BREAKWATER.`;
+    if (p.sig.legs > 0 && p.sig.legs < 3) return `${p.sig.legs}/3 leg kicks. Three, then hurt them: NIGHT SIGNAL.`;
+    if (o.hp <= 50 && (o.style === 'kicker' || o.ai && o.ai.style === 'kicker')) return 'They kick when they are hurt. Parry one and you have the leg - LAST FERRY.';
+    return null;
+  }
+  beginSig(k) {
+    if (this.sigUsed || this.phase !== 'fight') return; // only ever once per fight
+    const p = this.p, o = this.o;
+    this.sigUsed = true; this.sigReady = null; this.sigK = k; this.sigT = 0; this.sigEv = {}; this.sigSnap = false;
+    this.phase = 'sig'; this.phaseT = 0; this.timeScale = 1; this.koSlow = 0; this.hitstop = 0;
+    for (const f of [p, o]) { f.act = null; f.guarding = false; f.charging = null; f.react = null; f.hitT = 0; f.blockT = 0; f.dy = 0; f.rot = 0; f.drawFace = 0; }
+    o.caughtT = 0; this.ctrl.buffer = null;
+    const dir = p.facing;
+    if (k === 'ferry') o.x = p.x + dir * 38;
+    if (k === 'signal') o.x = clamp(p.x + dir * 44, FENCE_L, FENCE_R);
+    if (k === 'breakwater') o.x = clamp(p.x + dir * 26, FENCE_L, FENCE_R);
+    o.facing = -dir;
+    Audio_.sfx('sting'); Audio_.drop(.3);
+    this.shout = null; this.texts = []; this.ref.tx = clamp(p.x - dir * 46, FENCE_L, FENCE_R);
+    this.log.push({ r: this.round, ev: 'sig', k });
+  }
+  ev(name, at, fn) { if (this.sigT >= at && !this.sigEv[name]) { this.sigEv[name] = 1; fn(); } }
+  sigHit(f, o) { // shared impact beat: sound, tiny pause, flecks, sparks
+    const hx = f.x - f.facing * 2, hy = FLOOR_Y - (o.y || 50);
+    if (o.sfx) o.sfx.forEach(s => Audio_.sfx(s, 1));
+    this.hitstop = Math.max(this.hitstop, o.stop || .06);
+    if (Settings.data.blood && o.blood) this.bleed(f, o.blood, .9);
+    this.spark(f, o.col || '#ffe27a', o.n || 8, hy);
+    this.rings.push({ x: hx, y: hy, t: o.ring || .18, d: o.ring || .18, r: o.rr || 14, c: o.col || '#ffe27a' });
+    if (o.shake) G.shake(o.shake, .45);
+    if (o.dmg) f.hp = Math.max(0, f.hp - o.dmg);
+  }
+  updSig(dt) {
+    this.sigT += dt;
+    const T = this.sigT, p = this.p, o = this.o, dir = p.facing, K = this.sigK, ref = this.ref;
+    this.sigSnap = false;
+    if (K === 'ferry') {
+      // catch -> one hop -> lift -> SLAM -> two elbows -> ref waves it off
+      this.ev('grab', 0, () => Audio_.sfx('block'));
+      if (T > .45 && T < 1.05) o.dy = Math.sin((T - .45) / .6 * Math.PI) * 7; // the hop
+      this.ev('hop1', .5, () => Audio_.sfx('step'));
+      this.ev('hop2', 1.02, () => Audio_.sfx('step'));
+      if (T >= 1.05 && T < 1.55) {
+        const k = (T - 1.05) / .5, up = k < .6 ? k / .6 : 1 - (k - .6) / .4;
+        o.dy = up * 16; o.rot = -o.facing * (k < .6 ? k / .6 * .9 : .9 + (k - .6) / .4 * .67);
+        o.x += dir * 22 * dt;
+        this.ev('lift', 1.05, () => Audio_.sfx('swish', 1.4));
+      }
+      this.ev('slam', 1.55, () => {
+        o.dy = 0; o.rot = 0; o.state = 'down'; this.sigSnap = true;
+        this.sigHit(o, { sfx: ['slam'], stop: .16, blood: 2, n: 14, col: '#ffffff', ring: .3, rr: 26, shake: 5, dmg: 30, y: 6 });
+        for (let i = 0; i < 14; i++) this.parts.push({ x: o.x + rnd(-18, 18), y: FLOOR_Y - 1, vx: rnd(-50, 50), vy: rnd(-40, -10), t: rnd(.3, .6), c: '#8a8fa0' }); // canvas dust
+      });
+      if (T > 1.6 && T < 2.4) p.x += clamp(o.x - dir * 8 - p.x, -60 * dt, 60 * dt);
+      for (const [n, at] of [['el1', 2.0], ['el2', 2.32]]) this.ev(n, at, () => {
+        this.sigSnap = true;
+        this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 1, n: 5, col: '#ffffff', ring: .12, rr: 8, dmg: 8, y: 9 });
+        const hx = o.x + o.facing * 10; this.streaks.push({ x0: hx - dir * 2, y0: FLOOR_Y - 30, x1: hx, y1: FLOOR_Y - 10, t: .16 });
+      });
+      this.ev('ref', 2.55, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 2.85, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    if (K === 'breakwater') {
+      // fast, fast ... slow: two body shots fold them onto a knee, a breath, then the uppercut
+      const wall = o.facing < 0 ? FENCE_R - 2 : FENCE_L + 2;
+      o.x += clamp(wall - o.x, -40 * dt, 40 * dt);
+      p.x += clamp(o.x - dir * 24 - p.x, -40 * dt, 40 * dt);
+      this.ev('b1', .14, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .05, n: 5, col: '#cfe8ff', y: 36, dmg: 6 }); });
+      this.ev('b2', .36, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .06, n: 6, col: '#cfe8ff', y: 34, dmg: 6 }); });
+      this.ev('knee', .55, () => { Audio_.sfx('thud', .6); Audio_.sfx('ooh', 1.2); });
+      this.ev('up', 1.68, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .15, blood: 2, n: 12, col: '#ffe27a', ring: .28, rr: 22, shake: 5, dmg: 30, y: 44 }); });
+      this.ev('fall', 2.2, () => { o.state = 'down'; Audio_.sfx('thud', .8); });
+      this.ev('ref', 2.25, () => { ref.tx = (p.x + o.x) / 2; });
+      this.ev('wave', 2.5, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    if (K === 'signal') {
+      // the long one: a feint low, a slow spin, one kick, a long hold
+      p.drawFace = T > .38 && T < .72 ? -dir : 0;
+      this.ev('feint', .1, () => Audio_.sfx('swish', .6));
+      this.ev('spin', .45, () => Audio_.sfx('swish', 1.5));
+      this.ev('hit', .86, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .2, blood: 2, n: 14, col: '#ffe27a', ring: .3, rr: 26, shake: 5, dmg: 34, y: 54 }); });
+      if (T > .86 && T < 1.4) { o.drawFace = Math.floor((T - .86) / .09) % 2 ? o.facing : -o.facing; o.x += dir * 18 * dt; }
+      this.ev('fall', 1.4, () => { o.drawFace = -o.facing; o.state = 'down'; Audio_.sfx('thud', 1); this.spark(o, '#8a8fa0', 10, FLOOR_Y - 2); });
+      this.ev('ref', 1.6, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 1.9, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    this.animate(dt);
+    if (T > SIGS[K].end && !this.done) {
+      this.phase = 'over'; o.dy = 0; o.rot = 0;
+      const J = Game.S.journal; J.sigs = J.sigs || {}; J.sigs[K] = (J.sigs[K] || 0) + 1; Game.saveAll();
+      this.finish({ win: true, method: 'FINISH', finisher: true, finName: SIGS[K].n, sig: K, round: this.round, time: this.roundLen - this.clock });
+    }
+  }
+  sigPose(f) {
+    const T = this.sigT, K = this.sigK, me = f === this.p;
+    if (K === 'ferry') {
+      if (me) return T < 1.05 ? POSE.catchLeg : T < 1.55 ? POSE.slamLift : T < 1.8 ? POSE.gTop : T < 2.0 ? POSE.gElbowUp : T < 2.16 ? POSE.gElbow : T < 2.32 ? POSE.gElbowUp : T < 2.6 ? POSE.gElbow : T < 3.1 ? POSE.gTop : POSE.stand;
+      return T < .45 ? POSE.caughtLeg : T < 1.05 ? POSE.hopBalance : T < 1.55 ? POSE.caughtLeg : POSE.down;
+    }
+    if (K === 'breakwater') {
+      if (me) return T < .14 ? POSE.bodyShot : T < .24 ? POSE.bodyWind : T < .42 ? POSE.bodyShot : T < 1.3 ? POSE.guard : T < 1.66 ? POSE.upWind : T < 2.2 ? POSE.uppercut : POSE.stand;
+      return T < .14 ? POSE.guard : T < .55 ? POSE.bodyHit : T < 1.35 ? POSE.kneel : T < 1.68 ? lerpPose(POSE.kneel, POSE.tired, (T - 1.35) / .33) : T < 2.2 ? POSE.snapBack : POSE.down;
+    }
+    if (K === 'signal') {
+      if (me) return T < .28 ? POSE.legWind : T < .86 ? POSE.spinWind : T < 1.3 ? POSE.spinKick : T < 1.6 ? POSE.guard : POSE.stand;
+      return T < .25 ? POSE.guard : T < .86 ? POSE.legHit : T < 1.4 ? POSE.snapBack : POSE.down;
+    }
+    return POSE.guard;
+  }
+  reactPose(f) {
+    const R = f.react, k = R.t / R.d;
+    if (R.k === 'knee') return k < .7 ? POSE.kneel : lerpPose(POSE.kneel, POSE.guard, (k - .7) / .3);
+    if (R.k === 'fence') return k < .7 ? POSE.fenceLean : lerpPose(POSE.fenceLean, POSE.guard, (k - .7) / .3);
+    return walkPose(k < .5 ? POSE.snapBack : POSE.recoil, R.t * 3.2, 1, G.t);
+  }
   // ------------------------------------------------------------ animation
   animate(dt) {
     for (const f of [this.p, this.o]) {
@@ -770,6 +949,10 @@ class FightScene {
       else if (f.state === 'down') target = this.phase === 'knockdown' && f.isPlayer && f.getUp > 2 ? POSE.sitUp : POSE.down;
       else if (this.ground) target = this.groundPose(f);
       else if ((this.phase === 'over' || this.phase === 'roundEnd' || this.phase === 'corner') && f.state !== 'down') target = POSE.stand;
+      else if (this.phase === 'sig') target = this.sigPose(f);
+      else if (f.caughtT > 0) target = Math.sin(G.t * 9) > .3 ? POSE.hopBalance : POSE.caughtLeg;
+      else if (f.opp.caughtT > 0 && !a) target = POSE.catchLeg;
+      else if (f.react) target = this.reactPose(f);
       else if (a) {
         const A = a.A, ext = POSE[A.pose], wind = A.wind ? POSE[A.wind] : POSE.guard;
         if (a.ph === 'st') target = lerpPose(wind, ext, ease.in(clamp(a.t / a.st, 0, 1)) * .55);
@@ -786,7 +969,7 @@ class FightScene {
         if (f.counterT > 0) base = P({ gRx: 9, gRy: 50 }, base);
         target = Math.abs(f.vx) > 4 ? walkPose(base, f.walkPh, Math.min(1, Math.abs(f.vx) / 40), G.t) : P({ hy: base.hy + Math.sin(G.t * 2.4 + f.side) * .45 * (f.tired ? 2 : 1) }, base);
       }
-      const k = (a && a.ph === 'ac') || f.hitT > .1 ? 1 : Math.min(1, dt * 22);
+      const k = this.phase === 'sig' ? Math.min(1, dt * (this.sigSnap ? 60 : 16)) : (a && a.ph === 'ac') || (f.hitT > .1 && !f.react) ? 1 : Math.min(1, dt * 22);
       f.pose = lerpPose(f.pose, target, k);
     }
     // referee
@@ -827,6 +1010,12 @@ class FightScene {
       const mx = (this.p.x + this.o.x) / 2 - cam, my = st === 'grapple' ? FLOOR_Y - 10 : FLOOR_Y - 40;
       zx = mx; zy = my;
     }
+    if (this.phase === 'sig') {
+      const T = this.sigT, K = this.sigK;
+      zoom = K === 'ferry' ? 1.45 : K === 'breakwater' ? 1.55 : 1.3;
+      if (T > SIGS[K].end - 1.4) zoom = lerp(zoom, 1, clamp((T - (SIGS[K].end - 1.4)) / .6, 0, 1));
+      zx = (this.p.x + this.o.x) / 2 - cam; zy = K === 'ferry' && T > 1.5 ? FLOOR_Y - 18 : FLOOR_Y - 38;
+    }
     if (zoom !== 1) {
       if (!this.zbuf || this.zbuf.width !== G.W) [this.zbuf, this.zctx] = makeCanvas(G.W, G.H);
       this.drawWorld(this.zctx, cam);
@@ -855,7 +1044,10 @@ class FightScene {
       const robe = this.phase === 'intro' ? true : false;
       const a = f.act, sp = a && a.A.spin && a.ph === 'st' && a.t / a.st > .35 && a.t / a.st < .85; // back turned mid-spin
       const wear = f.hp < 35 ? 3 : f.hp < 55 ? 2 : f.hp < 78 ? 1 : 0;
-      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), FLOOR_Y, sp ? -f.facing : f.facing, { flash: f.flash > 0, robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood });
+      const face = f.drawFace || (sp ? -f.facing : f.facing);
+      if (f.rot) { ctx.save(); ctx.translate(Math.round(f.x - cam), FLOOR_Y - f.dy); ctx.rotate(f.rot); ctx.translate(-Math.round(f.x - cam), -(FLOOR_Y - f.dy)); }
+      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), Math.round(FLOOR_Y - f.dy), face, { flash: f.flash > 0, robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood, shadow: !f.dy });
+      if (f.rot) ctx.restore();
       if (Settings.data.blood && f.bleedT > 0 && wear >= 2 && !this.ground && f.state !== 'down' && Math.random() < .015) { f.bleedT -= .3; this.parts.push({ x: f.x + f.facing * 4, y: FLOOR_Y - 47, vx: rnd(-6, 6), vy: 30, g: 520, t: 2, c: BLOOD_C[1], s: 1, fl: FLOOR_Y + rnd(-1, 5) }); }
       if (f.tells > 0 && f === this.o) { const hx = Math.round(f.x - cam), hy = FLOOR_Y - 72; Font.draw(ctx, '!', hx, hy, '#ff6a6a', { outline: OUTL }); }
       if (f.counterT > 0 && f.isPlayer) { const g = f.pose; const gx = Math.round(f.x - cam + f.facing * g.gRx), gy = FLOOR_Y - g.gRy; ctx.globalAlpha = .5 + Math.sin(G.t * 30) * .3; Gfx.circle(ctx, gx, gy, 5, '#9fd3ff'); ctx.globalAlpha = 1; }
@@ -863,10 +1055,16 @@ class FightScene {
     BG.venueFront(ctx, cam, WORLD_W);
     for (const q of this.parts) Gfx.rect(ctx, Math.round(q.x - cam), Math.round(q.y), q.s || 1, q.s || 1, q.c);
     for (const r of this.rings) { const k = 1 - r.t / r.d, rad = 3 + k * r.r; ctx.globalAlpha = 1 - k; for (let an = 0; an < 6.28; an += .45) Gfx.rect(ctx, Math.round(r.x - cam + Math.cos(an) * rad), Math.round(r.y + Math.sin(an) * rad * .8), 1, 1, r.c); ctx.globalAlpha = 1; }
+    for (const k of this.streaks) { ctx.globalAlpha = Math.min(1, k.t * 8); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0, Math.round(k.x1 - cam), k.y1, '#ffffff'); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0 + 1, Math.round(k.x1 - cam), k.y1 + 1, '#ffe27a'); ctx.globalAlpha = 1; }
     if (this.whiteT > 0) { ctx.globalAlpha = Math.min(.8, this.whiteT * 6); Gfx.rect(ctx, 0, 0, G.W, G.H, '#ffffff'); ctx.globalAlpha = 1; }
     for (const q of this.texts) Font.draw(ctx, q.s, q.x - cam, q.y, q.c, { align: 'center', outline: OUTL });
   }
   drawFinisherFX(ctx) {
+    if (this.phase === 'sig' || (this.phase === 'over' && this.sigK)) {
+      const T = this.sigT, K = this.sigK, lb = Math.min(18, T * 60), titleAt = { ferry: 2.9, breakwater: 2.5, signal: 1.95 }[K];
+      Gfx.rect(ctx, 0, 0, G.W, lb, '#000'); Gfx.rect(ctx, 0, G.H - lb, G.W, lb, '#000');
+      if (T > titleAt) { ctx.globalAlpha = Math.min(1, (T - titleAt) * 3); Font.draw(ctx, SIGS[K].n, G.W / 2, 26, '#ffe27a', { align: 'center', outline: OUTL, scale: 2 }); Font.draw(ctx, 'SIGNATURE FINISH', G.W / 2, 46, '#f4efe1', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1; }
+    }
     if (this.phase === 'finTiming') {
       // shrinking timing ring around the opponent
       const o = this.o, cx = Math.round(o.x - this.camX), cy = this.ground ? FLOOR_Y - 10 : FLOOR_Y - 40;
@@ -890,6 +1088,7 @@ class FightScene {
     }
   }
   drawHUD(ctx) {
+    if (this.phase === 'sig') return; // letterboxed cinematic: no HUD
     if (this.phase === 'intro') {
       const s = G.safe;
       Font.draw(ctx, this.p.look.name.toUpperCase(), 10 + s.l, 30, '#9fd3ff', { outline: OUTL });
@@ -930,7 +1129,8 @@ class FightScene {
     if (this.D.read && !(this.o.ai && this.o.ai.read)) { const o = this.openings, k = o.length; if (k >= 3 && o[k - 1] === o[k - 2] && o[k - 2] === o[k - 3]) Font.draw(ctx, 'SAME OPENING x3', lx, ty + 21, '#c9a86a', { outline: OUTL }); }
     // finisher meter (small pips) + status
     const fp = this.finProgressText();
-    if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
+    if (this.sigReady) Font.draw(ctx, '★ ' + SIGS[this.sigReady].n + ' - ' + SIGS[this.sigReady].btn.toUpperCase() + '!', W / 2, ty + 26, Math.sin(G.t * 10) > 0 ? '#ffe27a' : '#ff9a6a', { align: 'center', outline: OUTL });
+    else if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
     // phase banners
     if (this.phase === 'ready') { const txt = this.phaseT < 1.1 ? 'ROUND ' + this.round : 'FIGHT!'; Font.draw(ctx, txt, W / 2, 66, '#f4efe1', { align: 'center', scale: 2, outline: OUTL }); }
     if (this.phase === 'knockdown') { Font.draw(ctx, String(Math.min(10, Math.max(1, Math.floor(this.count) + 1))), W / 2, 56, '#ff6a6a', { align: 'center', scale: 3, outline: OUTL }); if (this.downF.isPlayer) Font.draw(ctx, 'TAP TAP TAP TO GET UP', W / 2, 86, '#f4efe1', { align: 'center', outline: OUTL }); }
@@ -970,7 +1170,7 @@ class FightScene {
       guard: g ? (top ? 'BASE' : 'COVER') : 'GUARD',
       grapple: this.grappleLabel(f),
     };
-    const finB = this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
+    const finB = this.sigReady ? SIGS[this.sigReady].btn : this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
     if (finB) lab[finB] = 'FINISH';
     const cols = { strike: '#c23b3b', kick: '#2c5fae', guard: '#2f7d4f', grapple: '#b5582b' };
     for (const [k, b] of Object.entries(L.btns)) {

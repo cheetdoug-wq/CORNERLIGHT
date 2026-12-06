@@ -10,8 +10,13 @@ const Story = {
     const L = Game.look(); L.robe = 'hoodie';
     LOG.length = 0; Game.saveAll(); this.go('prologue');
   },
-  resume() { Audio_.unlock(); this.go(Game.c().stage); },
-  set(stage) { const c = Game.c(); c.stage = stage; const m = /:(\d)/.exec(stage); if (m) c.chapter = +m[1]; Game.saveAll(); },
+  resume() {
+    Audio_.unlock(); const st = Game.c().stage;
+    if (st === 'done' || st === 'credits') return this.go('card:6');       // a finished save rolls straight into the new chapters
+    if (st === 'complete') return G.go(new ChapterSelectScene());
+    this.go(st);
+  },
+  set(stage) { const c = Game.c(); c.stage = stage; const m = /:(\d)/.exec(stage); if (m) c.chapter = +m[1]; if (c.chapter >= 6) Game.S.ext = true; Game.saveAll(); },
   go(stage) {
     this.set(stage);
     const [k, n] = stage.split(':'), N = +n;
@@ -23,7 +28,7 @@ const Story = {
     if (k === 'fight') return Chapters.fightNight(N);
     if (k === 'post') return Chapters.post(N, Game.c().lastResult || { win: true });
     if (k === 'finale') return Chapters.finale();
-    if (k === 'credits') return G.go(new CreditsScene(), { slow: true });
+    if (k === 'credits') return G.go(new CreditsScene(N), { slow: true });
     G.go(new TitleScene());
   },
   fight(o) {
@@ -438,14 +443,14 @@ class TapeScene extends Cutscene {
 
 // ------------------------------------------------------------------ Credits & chapter select
 class CreditsScene {
-  constructor() { this.t = 0; }
-  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = 'done'; } Game.S.chapterSelect = true; Game.saveAll(); }
+  constructor(n) { this.t = 0; this.n = n || 5; }
+  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = this.n >= 7 ? 'complete' : 'done'; } Game.S.chapterSelect = true; Game.saveAll(); }
   update(dt) { this.t += dt; }
   draw(ctx) {
     const W = G.W;
     BG.harbor(ctx, G.t);
     ctx.fillStyle = 'rgba(5,6,10,.5)'; ctx.fillRect(0, 0, W, G.H);
-    const lines = ['CORNERLIGHT', '', 'A Coast Fighting League story', '', 'Greyhaven, in the rain', '', `Starring ${Game.look().name} "${Game.look().nick}"`, '', 'Ada Marlow - the corner', 'Teddy "Soap" Rook - the cutman', 'June Pell - the bell', 'Kit Navarro - the other corner', 'Victor Hale - the cards', 'Lane Cutter - the broadcast', 'Mr. Okafor - the shop', '', 'Dez Moreno  Hollis Grady  Bram Okonkwo-Vale', 'Sora Venn  Jett Dorsey', '', 'Every bulb, glove and raindrop', 'drawn in code, pixel by pixel.', 'Every sound synthesized in your browser.', '', 'Thank you for staying to the last bout.', '', 'Free pie at the diner.'];
+    const lines = ['CORNERLIGHT', '', ...(this.n >= 7 ? ['First Defense  -  Hometown', ''] : []), 'A Coast Fighting League story', '', 'Greyhaven, in the rain', '', `Starring ${Game.look().name} "${Game.look().nick}"`, '', 'Ada Marlow - the corner', 'Teddy "Soap" Rook - the cutman', 'June Pell - the bell', 'Kit Navarro - the other corner', 'Victor Hale - the cards', 'Lane Cutter - the broadcast', 'Mr. Okafor - the shop', '', 'Dez Moreno  Hollis Grady  Bram Okonkwo-Vale', 'Sora Venn  Jett Dorsey', '', 'Every bulb, glove and raindrop', 'drawn in code, pixel by pixel.', 'Every sound synthesized in your browser.', '', 'Thank you for staying to the last bout.', '', 'Free pie at the diner.'];
     const y0 = G.H - this.t * 16;
     lines.forEach((l, i) => { const y = y0 + i * 14; if (y > -10 && y < G.H) Font.draw(ctx, l, W / 2, y, i === 0 ? '#f2c14e' : '#f4efe1', { align: 'center', scale: i === 0 ? 2 : 1, outline: OUTL }); });
     // a little parade
@@ -453,6 +458,7 @@ class CreditsScene {
     ids.forEach((id, i) => { const x = ((this.t * 20 + i * 60) % (W + 80)) - 40; drawFighter(ctx, CAST[id].look, walkPose(POSE.stand, this.t * 1.4 + i, 1, G.t), x, 172, 1, { robe: id === 'bram' ? 'giant' : false, scale: .8 }); });
     const end = y0 + lines.length * 14 < 40;
     if ((end || this.t > 4) && UI.btn(ctx, W - 100 - G.safe.r, 6 + G.safe.t, 92, 18, end ? 'TITLE ▶' : 'SKIP')) G.go(new TitleScene());
+    if (this.n < 7 && (end || this.t > 4) && UI.btn(ctx, 8 + G.safe.l, 6 + G.safe.t, 116, 18, 'CHAPTER 6 ▶', { color: '#3a2e18' })) Story.go('card:6');
   }
 }
 class ChapterSelectScene {
@@ -460,11 +466,12 @@ class ChapterSelectScene {
     const W = G.W, s = G.safe;
     ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, W, G.H);
     UI.title(ctx, 'CHAPTER SELECT');
-    for (let n = 1; n <= 5; n++) {
-      const x = 14 + s.l + (n - 1) * ((W - 28 - s.l - s.r) / 5), w = (W - 28 - s.l - s.r) / 5 - 6;
+    const N = Game.S.ext ? 7 : 5;
+    for (let n = 1; n <= N; n++) {
+      const x = 14 + s.l + (n - 1) * ((W - 28 - s.l - s.r) / N), w = (W - 28 - s.l - s.r) / N - 6;
       drawChapterArt(ctx, n, x, 26, w, 70, G.t);
       Font.wrap(CHAPTERS[n].title, w).slice(0, 2).forEach((l, k) => Font.draw(ctx, l, x + w / 2, 99 + k * 9, '#f4efe1', { align: 'center' }));
-      if (UI.btn(ctx, x, 119, w, 16, 'REPLAY ' + n)) {
+      if (UI.btn(ctx, x, 119, w, 16, (N > 5 ? '' : 'REPLAY ') + n)) {
         G.go(new ConfirmScene(`Replay Chapter ${n}? Your career save moves to the start of that chapter. Stats, outfits, unlocks and the journal are kept.`, () => {
           const c = Game.S.career || Game.newCareerObj(); Game.S.career = c; c.slots = 0; c.slotLog = []; Story.go('card:' + n);
         }, () => G.go(new ChapterSelectScene()), 'REPLAY', 'BACK'), { instant: true });

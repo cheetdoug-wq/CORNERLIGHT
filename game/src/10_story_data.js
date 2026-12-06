@@ -64,6 +64,8 @@ const CHAPTERS = [
   { n: 3, title: 'FORTY-THREE SECONDS', sub: 'Everybody tells it their own way.', rival: 'bram', venue: 'tv', rounds: 3 },
   { n: 4, title: 'THE OTHER CORNER', sub: 'Kit gets the call first.', rival: 'sora', venue: 'tv', rounds: 3 },
   { n: 5, title: 'LAST BOAT HOME', sub: 'Title night. The tape. The truth.', rival: null, venue: 'title', rounds: 5 },
+  { n: 6, title: 'FIRST DEFENSE', sub: 'Somebody remembers what you did last year.', rival: null, venue: 'defense', rounds: 5 },
+  { n: 7, title: 'HOMETOWN', sub: 'Bucket wants the rematch. The whole town comes.', rival: 'moreno2', venue: 'hometown', rounds: 3 },
 ];
 function drawChapterArt(ctx, n, x, y, w, h, t) {
   // one distinct illustrated card per chapter
@@ -110,6 +112,23 @@ function drawChapterArt(ctx, n, x, y, w, h, t) {
     Gfx.poly(ctx, [[fx, y + h * .58], [fx + 80, y + h * .58], [fx + 72, y + h * .64], [fx + 8, y + h * .64]], '#101018'); Gfx.rect(ctx, fx + 20, y + h * .5, 40, 10, '#181820');
     Gfx.rect(ctx, fx + 44, y + h * .52, 5, 4, '#ffd88a'); BG.glow(ctx, fx + 46, y + h * .54, 10, '#ffd88a', .25);
     for (let k = 0; k < 6; k++) Gfx.rect(ctx, fx + 40 + Math.sin(t * 2 + k) * 2, y + h * .66 + k * 4, 8 - k, 1, 'rgba(255,216,138,.4)');
+  }
+  if (n === 6) { // a belt on an empty stool under one hard white light
+    Gfx.vgrad(ctx, x, y, w, h, '#040810', '#14303a', 8);
+    Gfx.rect(ctx, x, y + h - 22, w, 22, '#1e3038');
+    ctx.globalAlpha = .14; Gfx.poly(ctx, [[x + w / 2 - 3, y], [x + w / 2 + 3, y], [x + w / 2 + 46, y + h - 18], [x + w / 2 - 46, y + h - 18]], '#e9f4ff'); ctx.globalAlpha = 1;
+    const sx = x + w / 2;
+    Gfx.rect(ctx, sx - 12, y + h - 40, 24, 4, '#101014'); Gfx.rect(ctx, sx - 11, y + h - 36, 2, 16, '#101014'); Gfx.rect(ctx, sx + 9, y + h - 36, 2, 16, '#101014');
+    Gfx.rect(ctx, sx - 20, y + h - 46, 40, 6, '#5a3a1a'); Gfx.circle(ctx, sx, y + h - 43, 7, '#e8b923'); Gfx.circle(ctx, sx, y + h - 43, 4, '#fff2a0');
+    if (Math.sin(t * 3) > .6) Gfx.px(ctx, sx + 2, y + h - 46, '#ffffff');
+  }
+  if (n === 7) { // Greyhaven's windows lit along the harbor, and a dented bucket
+    Gfx.vgrad(ctx, x, y, w, h, '#1a0e10', '#4a2a1e', 8);
+    Gfx.rect(ctx, x, y + h * .62, w, h * .38, '#120a0c');
+    for (let i = 0; i < 14; i++) { const bx = x + 6 + i * (w / 14); Gfx.rect(ctx, bx, y + h * .4 - (i * 7) % 12, 10, h * .22 + (i * 7) % 12, '#22161a'); if ((i + Math.floor(t)) % 3) Gfx.rect(ctx, bx + 3, y + h * .46, 3, 3, '#ffd88a'); }
+    for (let i = 0; i < 10; i++) Gfx.rect(ctx, x + ((i * 37 + t * 6) % w), y + h * .7 + i * 2.5, 9, 1, 'rgba(255,216,138,.35)');
+    const bx = x + w * .78, by = y + h - 22;
+    Gfx.poly(ctx, [[bx - 9, by - 14], [bx + 9, by - 14], [bx + 7, by], [bx - 7, by]], '#b8433b'); Gfx.rect(ctx, bx - 9, by - 15, 18, 2, '#e9e2d0'); Gfx.px(ctx, bx + 3, by - 8, '#7a2a24');
   }
   ctx.restore();
 }

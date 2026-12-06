@@ -166,6 +166,9 @@ const Audio_ = {
       case 'snap': this.noiseHit(t, .035, 3200, .4 * p, null, 'highpass'); this.noiseHit(t, .09, 1300, .35 * p, null, 'bandpass', 1.5); this.kick(t, .55 * p); this.tone(180, t, .07, 'square', .08 * p, null, .4); break;
       case 'body': this.kick(t, .85 * p); this.noiseHit(t, .16, 420, .45 * p, null, 'lowpass'); this.tone(70, t, .14, 'sine', .25 * p, null, .6); this.noiseHit(t + .1, .25, 900, .07 * p, null, 'bandpass', 2); break;
       case 'leg': this.noiseHit(t, .05, 2000, .45 * p, null, 'bandpass', .9); this.noiseHit(t, .1, 700, .25 * p, null, 'lowpass'); this.kick(t, .35 * p); break;
+      case 'slam': this.kick(t, 1); this.tone(52, t, .55, 'sine', .6, null, .55); this.noiseHit(t, .45, 160, .65, null, 'lowpass'); this.noiseHit(t, .07, 850, .3, null, 'bandpass', 1.4); this.noiseHit(t + .06, .5, 320, .14, null, 'lowpass'); break;
+      case 'elbow': this.noiseHit(t, .04, 2600, .35, null, 'bandpass', 2); this.kick(t, .45); this.tone(140, t, .05, 'square', .06, null, .5); break;
+      case 'fence': for (let i = 0; i < 4; i++) this.noiseHit(t + i * .03, .08, 3200 - i * 300, .12, null, 'bandpass', 6); this.kick(t, .3); break;
       case 'swish': this.sweep(t, .16, 600, 2400, .09 * p, 1.2); break;
       case 'ooh': this.sweep(t + .06, .9, 520, 330, .18 * p, 4); this.sweep(t + .06, .9, 950, 720, .08 * p, 5); break;
       case 'ko': this.kick(t, 1); this.tone(110, t, 1.1, 'sine', .4, null, .25); this.noiseHit(t, .9, 250, .5, null, 'lowpass'); this.noiseHit(t + .02, .12, 3000, .3, null, 'highpass'); this.sweep(t + .35, 1.6, 600, 1200, .2, .6); break;

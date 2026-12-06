@@ -28,15 +28,18 @@ const ITEMS = {
     { id: 'loaner', n: "Kit's Loaners", lock: 'kitGloves', how: 'Accept the spare gloves in Chapter 1.' }, { id: 'gold', n: 'Marlow Gold', lock: 'marlowGold', how: "Earn Ada Marlow's trust." }],
   shortsCut: [{ id: 0, n: 'Trunks' }, { id: 1, n: 'Classic' }, { id: 2, n: 'Board' }],
   shortsPat: [{ id: 'solid', n: 'Solid' }, { id: 'stripe', n: 'Side Stripe' }, { id: 'double', n: 'Twin Stripe' }, { id: 'check', n: 'Checker', price: 25 }, { id: 'waves', n: 'Harbor Waves', price: 35 }, { id: 'chevron', n: 'Chevron', lock: 'exhib1', how: 'Win an exhibition bout.' }],
-  waist: [{ id: 'plain', n: 'Corner' }, { id: 'black', n: 'Black' }, { id: 'white', n: 'White' }, { id: 'gold', n: 'Gold', price: 30 }, { id: 'rope', n: 'Rope', lock: 'soapRope', how: 'Spend an evening with Soap.' }],
+  waist: [{ id: 'plain', n: 'Corner' }, { id: 'black', n: 'Black' }, { id: 'white', n: 'White' }, { id: 'gold', n: 'Gold', price: 30 }, { id: 'rope', n: 'Rope', lock: 'soapRope', how: 'Spend an evening with Soap.' }, { id: 'plate', n: 'Title Plate', lock: 'defenseSet', how: 'Finish Chapter 6.' }],
   robe: [{ id: 'none', n: 'Bare' }, { id: 'hoodie', n: 'Hoodie' }, { id: 'towel', n: 'Gym Towel' }, { id: 'satin', n: 'Satin Robe', price: 40 },
     { id: 'ferry', n: 'Ferry Club Jacket', lock: 'ferryJacket', how: 'Find it at Second Round Sports.' }, { id: 'slicker', n: 'Harbor Pilot Slicker', lock: 'slicker', how: 'Win an exhibition bout.' },
-    { id: 'marlow', n: "Marlow '98 Satin", lock: 'marlowGold', how: "Earn Ada Marlow's trust." }],
+    { id: 'marlow', n: "Marlow '98 Satin", lock: 'marlowGold', how: "Earn Ada Marlow's trust." },
+    { id: 'defense', n: 'Defense Night Satin', lock: 'defenseSet', how: 'Finish Chapter 6.' }, { id: 'turnout', n: 'Cannery Turnout Coat', lock: 'bucketSet', how: 'Finish Chapter 7.' }],
   victory: [{ id: 'arms', n: 'Arms Up' }, { id: 'sky', n: 'Point Skyward' }, { id: 'nod', n: 'Quiet Nod' }, { id: 'bow', n: 'Bow' }, { id: 'flex', n: 'Flex', price: 20 }],
 };
 const OUTFIT_SETS = [
   { id: 'ferryclub', n: 'Greyhaven Ferry Club', lock: 'ferryJacket', story: 'Navy jacket of the old ferry-crew fight club. One sleeve was torn off on a title night eleven years ago and sewn back on - crooked, in the wrong cream.', set: { robe: 'ferry', gloves: 'ferry', corner: 5, shortsPat: 'stripe', waist: 'rope' } },
   { id: 'pilot', n: 'Harbor Pilot', lock: 'slicker', story: 'Yellow storm slicker from the pilot boats. Soap says it was the only dry thing in the building the year the roof gave out.', set: { robe: 'slicker', corner: 0, shortsPat: 'waves', waist: 'black', gloves: 'classic' } },
+  { id: 'defense', n: 'Defense Night', lock: 'defenseSet', story: "Black satin with a gold plate stitched over the heart. Soap sewed it the week before your first defense, out of the lining of a hotel curtain. He won't say which hotel.", set: { robe: 'defense', gloves: 'taped', corner: 3, shortsPat: 'solid', waist: 'plate' } },
+  { id: 'bucket', n: 'Bucket Brigade', lock: 'bucketSet', story: "A real cannery fire-crew turnout coat. Dez Moreno wore it the night of the fire, carrying water. He handed it over after the rematch, still smelling a little like smoke.", set: { robe: 'turnout', gloves: 'classic', corner: 4, shortsPat: 'stripe', waist: 'black' } },
   { id: 'marlowgold', n: "Marlow '98", lock: 'marlowGold', story: "Ada's own satin colors from the year she opened the gym. She doesn't lend them. She gives them, once.", set: { robe: 'marlow', gloves: 'gold', corner: 2, shortsPat: 'double', waist: 'gold' } },
 ];
 
@@ -94,6 +97,14 @@ Object.assign(POSE, {
   spinWind: P({ hx: -2, hy: 27.5, lean: .15, twist: 1, tilt: -.1, fRx: -2, fRy: 4, fFx: 8, gFx: 6, gFy: 48, gRx: 2, gRy: 46 }),
   spinKick: P({ hx: -2, hy: 30, lean: -.55, twist: 1, fFx: 2, fFy: 0, fRx: 32, fRy: 46, aR: 1.4, gFx: 4, gFy: 50, gRx: -6, gRy: 40, tilt: .1 }),
   snapBack: P({ hx: -4, hy: 27.5, lean: -.38, tilt: -.7, gFx: 10, gFy: 44, gRx: 0, gRy: 42 }),
+  // signature finishers + stagger reactions
+  catchLeg: P({ hx: 1, hy: 26.5, lean: .12, twist: .4, gFx: 19, gFy: 29, gRx: 16, gRy: 25, tilt: .05 }),
+  caughtLeg: P({ hx: -2, hy: 29, lean: -.3, twist: .2, fFx: 20, fFy: 26, fRx: -4, fRy: 0, aF: .2, gFx: 8, gFy: 58, gRx: -6, gRy: 55, tilt: -.1 }),
+  hopBalance: P({ hx: -3, hy: 29.5, lean: -.4, twist: .2, fFx: 20, fFy: 27, fRx: -3, fRy: 0, aF: .2, gFx: 15, gFy: 64, gRx: -13, gRy: 61, tilt: -.2 }),
+  slamLift: P({ hx: -3, hy: 28, lean: -.35, twist: .5, gFx: 14, gFy: 62, gRx: 10, gRy: 60, tilt: .2 }),
+  gElbowUp: P({ hx: 2, hy: 14, lean: .35, twist: .8, tilt: -.2, gFx: 15, gFy: 16, gRx: 6, gRy: 36, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
+  gElbow: P({ hx: 4, hy: 12, lean: .75, twist: .9, tilt: -.45, gFx: 15, gFy: 14, gRx: 13, gRy: 12, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
+  fenceLean: P({ hx: -4, hy: 26, lean: -.32, tilt: -.25, twist: .4, gFx: -5, gFy: 46, gRx: -10, gRy: 42, fFx: 11, fRx: -6 }),
   legHit: P({ hx: -1, hy: 25.5, lean: .15, tilt: .1, fFx: 7, fFy: 3, aF: .5, gFx: 11, gFy: 44, gRx: 6, gRy: 42 }),
 });
 
@@ -317,9 +328,10 @@ function drawShorts(ctx, look, corner, H, u, f, legN, legF, hipN, hipF, B, tw, M
   if (pat === 'double') { stripe(qN, so - .35, Bc); stripe(qN, so + .35, Bc); }
   if (pat === 'stripe' || pat === 'double') stripe(qF, so, shade(Bc, -.3));
   // waistband
-  const wb = { plain: Bc, black: '#1a1820', white: '#f1ede2', gold: '#e8b923', rope: '#b48a52' }[look.waist || 'plain'] || Bc;
+  const wb = { plain: Bc, black: '#1a1820', white: '#f1ede2', gold: '#e8b923', rope: '#b48a52', plate: '#e8b923' }[look.waist || 'plain'] || Bc;
   const band = [add(add(H, u, 3.4), f, -B.ww / 2 - .6), add(add(H, u, 3.4), f, B.ww / 2 + B.belly * .6 + .6), add(add(H, u, 1.3), f, B.ww / 2 + B.belly * .4 + .8), add(add(H, u, 1.3), f, -B.ww / 2 - .8)];
   Gfx.poly(ctx, band.map(sc), col(wb));
+  if (look.waist === 'plate') { for (let i = -1; i <= 1; i++) for (let j = 0; j < 2; j++) { const q = sc(add(add(H, u, 1.6 - j), f, i + 1)); Gfx.px(ctx, q[0], q[1], col(i === 0 && j === 0 ? '#fff2a0' : '#c99a1a')); } }
   if (look.waist === 'rope') { for (let i = -3; i <= 3; i += 2) { const q = sc(add(add(H, u, 2.4), f, i)); Gfx.px(ctx, q[0], q[1], col('#6d4f2a')); } }
   // ink-line under band
   const ul = [add(add(H, u, 1.1), f, -B.ww / 2), add(add(H, u, 1.1), f, B.ww / 2 + B.belly * .4)].map(sc);
@@ -409,6 +421,8 @@ function drawRobe(ctx, robe, look, corner, g, sc, L, polyL, cap, col, opt) {
     ferry: { c: '#1d2f52', len: 0, flare: .5, trim: '#c9a56b', ferry: true },
     slicker: { c: '#e2b225', len: -14, flare: 3, trim: '#5a4510', buttons: true },
     marlow: { c: '#1f7f7a', len: -13, flare: 3, trim: '#e8b923', shine: true },
+    defense: { c: '#141419', len: -13, flare: 3, trim: '#e8b923', shine: true, plate: true },
+    turnout: { c: '#a8321e', len: -7, flare: 1.5, trim: '#2a1a14', stripes: true, buttons: true },
     giant: { c: '#5c1d2b', len: -26, flare: 12, trim: '#e8b923', hood: 'down', giant: true, shine: true },
   }[robe];
   if (!cfg) return;
@@ -425,6 +439,8 @@ function drawRobe(ctx, robe, look, corner, g, sc, L, polyL, cap, col, opt) {
   polyL(body, cfg.c);
   if (cfg.trim) { const a = sc(add(add(N, u, 1), f, w - 2)), b = sc(add(hem, f, w + cfg.flare - 1)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col(cfg.trim)); const a2 = sc(add(hem, f, -w - cfg.flare)), b2 = sc(add(hem, f, w + cfg.flare)); Gfx.line(ctx, a2[0], a2[1], b2[0], b2[1], col(cfg.trim)); }
   if (cfg.shine) { const a = sc(add(add(N, u, -3), f, -w + 2)), b = sc(add(add(H, u, -2), f, -w + 2.5)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col(shade(cfg.c, .3))); }
+  if (cfg.stripes) for (const k of [-7, -13]) { const a = sc(add(add(N, u, k), f, -w)), b = sc(add(add(N, u, k), f, w)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col('#e8e070')); }
+  if (cfg.plate) { const q = sc(add(add(N, u, -6), f, w - 4)); ctx.fillStyle = col('#e8b923'); ctx.fillRect(Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 3); }
   if (cfg.buttons) for (let i = 0; i < 3; i++) { const q = sc(add(add(N, u, -4 - i * 5), f, w - 2.5)); Gfx.px(ctx, q[0], q[1], col('#3a2c08')); }
   if (cfg.ferry) {
     // GFC chest crest

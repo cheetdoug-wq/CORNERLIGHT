@@ -422,7 +422,7 @@ const Chapters = {
     const giveSatin = (c.rel.ada || 0) >= 3 && !Game.S.unlocks.marlowGold;
     Story.scene(this.walkout(5, [
       { caption: 'TITLE NIGHT', sub: 'THE LAST FIGHT IN THE FERRY TERMINAL' }, { wait: 2 }, { caption: null },
-      ...(giveSatin ? [say('ada', 'Here.'), narr("Ada holds out her own satin jacket. Teal and gold. MARLOW '98 across the back."), say('ada', '{vulnerable}I gave one of these away once. {amused}Do not make me regret it twice.'), { fn: () => { Game.unlock('marlowGold', "Marlow '98 set"); Object.assign(Game.look(), OUTFIT_SETS[2].set); Game.saveAll(); } }] : []),
+      ...(giveSatin ? [say('ada', 'Here.'), narr("Ada holds out her own satin jacket. Teal and gold. MARLOW '98 across the back."), say('ada', '{vulnerable}I gave one of these away once. {amused}Do not make me regret it twice.'), { fn: () => { Game.unlock('marlowGold', "Marlow '98 set"); Object.assign(Game.look(), OUTFIT_SETS.find(o => o.id === 'marlowgold').set); Game.saveAll(); } }] : []),
       { if: () => c.flags.broadcast === 'accept', then: [say('ada', 'What you said on TV. {p}Say something true tonight. With your hands.')] },
       { if: () => c.flags.tape === 'public', then: [narr('Before the walkouts, Okafor runs the tape on the big screen. The terminal goes silent for forty-three seconds. Then it gets louder than you have ever heard it.')] },
       ...(opp === 'kit' ? [say('soap', 'Navarro throws a heavy kick right after a jab. {amused}You taught her half of that.')] : [say('soap', 'Dorsey drops his hands when he gets tired, and lunges. Make him tired.')]),
@@ -433,6 +433,7 @@ const Chapters = {
   },
   post5(res) {
     const W = G.W, c = Game.c(), opp = this.finalRival(), t = c.flags.tape || 'ada';
+    c.flags.champ = !!res.win; Game.saveAll();
     const truth = t === 'public' ? 'By Monday the commission re-scores Rook vs Dorsey. The record book changes one line: ROOK, TKO, ROUND 4.' : t === 'ada' ? 'Ada drives the tape to the commission herself. She does not tell anyone until the record book changes: ROOK, TKO, ROUND 4.' : 'June mails a copy to every paper on the coast, then opens the diner at six like nothing happened. The record book changes: ROOK, TKO, ROUND 4.';
     Story.scene([
       { bg: 'cage', st: { venue: 'title', cam: 20 }, music: res.win ? 'credits' : 'tension', amb: ['crowd'], actors: { player: { x: Math.round(W * .42), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'kneel' }, ada: { x: Math.round(W * .22) } } },
@@ -475,6 +476,148 @@ const Chapters = {
     ]);
   },
 };
+
+// ---------------------------------------------------------------------------
+// After the ending: two short chapters. Each one is a walkout, one hard bout and one outfit.
+// Both rivals remember a choice you made: Kit (helping her train) or Jett (the tape), then Moreno (the broadcast).
+// ---------------------------------------------------------------------------
+Object.assign(Chapters, {
+  wasChamp() { const c = Game.c(); if (c.flags.champ != null) return !!c.flags.champ; const r = Game.S.journal.results.find(x => x.label === 'Ch.5 Title Fight'); return r ? !!r.win : true; },
+  defenseRival() { const fin = this.finalRival(); return this.wasChamp() ? (fin === 'kit' ? 'jett' : 'kit') : fin; },
+  oppMemory(opp, champ) {
+    const c = Game.c(), f = c.flags;
+    if (opp === 'kit') return [
+      ...(f.helpedKit ? [say('kit', champ ? "{amused}You helped me get ready for Jett. Then you took the belt off me in front of the whole terminal." : '{amused}Last year I beat you in the terminal. {p}You taught me half of what I hit you with.')]
+        : [say('kit', "You told me you had to focus on your own fight. {p}So I focused on mine. For a whole year."), say('kit', '{amused}I am not mad. {angry}I am a little mad.')]),
+      ...(f.kitGloves ? [say('kit', '{amused}Bring my red gloves. I want them back when I win.')] : []),
+    ];
+    const t = f.tape || 'ada';
+    return [
+      say('jett', t === 'public' ? 'You played that tape on the big screen. My father was in the third row.' : t === 'june' ? 'June Pell mailed that tape to every paper on the coast. {p}My father reads all of them.' : 'Marlow drove that tape to the commission herself. {p}You handed it to her.'),
+      say('jett', champ ? "{angry}He hasn't left the house since. I have. I'm coming for the only thing he ever won that still counts." : '{amused}I beat you anyway. Record book or not. {neutral}Now I defend it against you.'),
+    ];
+  },
+  intro6() {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    Story.scene([
+      { bg: 'gym', st: { bulb: 'lit', chapter: 5, ladder: false }, music: 'town', amb: ['rain'], actors: { player: { x: Math.round(W * .38) }, ada: { x: Math.round(W * .6), face: -1 }, soap: { x: Math.round(W * .78), face: -1 } } },
+      { caption: 'ONE YEAR LATER', sub: "MARLOW'S GYM  -  GREYHAVEN" }, { wait: 1.8 }, { caption: null },
+      narr(champ ? 'The belt hangs under the leak. Ada has moved the bucket another six inches.' : 'The bucket is right where it has always been. The belt lives somewhere else this year.'),
+      say('ada', champ ? 'The new owners want a defense. First card in the new arena, across the harbor.' : 'The champion has to defend. {p}The new owners picked you.'),
+      say('ada', opp === 'kit' ? 'Kit Navarro.' : 'Jett Dorsey.'),
+      { actor: { [opp]: { x: W + 20, face: -1 } } }, { move: opp, x: Math.round(W * .2), speed: 60, waitMove: true }, { actor: { [opp]: { face: 1 } } },
+      ...this.oppMemory(opp, champ),
+      { actor: { [opp]: null } },
+      say('soap', 'One more thing. Teddy Rook had a finish nobody ever saw. {p}Because nobody saw round four.'),
+      say('soap', 'Catch the kick. Let them hop once. Then put them through the floor. {amused}We called it Last Ferry.'),
+      narr('SIGNATURE FINISHES: LAST FERRY, BREAKWATER and NIGHT SIGNAL work in any fight. How to earn each one is in the journal under MOVES.'),
+      { fn: () => Game.rivalry(opp === 'kit' ? 'Kit Navarro came to the gym to ask for the title fight herself.' : 'Jett Dorsey came to the gym to talk about the tape.') },
+      { go: () => Story.go('fight:6') },
+    ]);
+  },
+  night6() {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    Story.scene([
+      { bg: 'corridor', st: { door: 0, cleared: true }, music: null, amb: ['crowd', 'buzz'], muffle: true, actors: { player: { x: W - 104, robe: true }, ada: { x: W - 150, face: 1 }, soap: { x: W - 182, face: 1 } } },
+      { caption: champ ? 'FIRST DEFENSE' : 'TITLE FIGHT', sub: 'THE NEW ARENA, ACROSS THE HARBOR' }, { wait: 1.8 }, { caption: null },
+      say('soap', champ ? 'I carry the belt in. You carry it out. {amused}That is the deal.' : 'Same tape as last year. {amused}Different soap. Harbor Grand.'),
+      { if: () => opp === 'kit' && c.flags.kitGloves, then: [narr("Kit's red loaners are in your bag. You are giving them back tonight, one way or the other.")] },
+      ...(opp === 'kit' ? [say('ada', 'Navarro throws a heavy kick off her jab. {p}When she is hurt she kicks more. Catch one.')] : [say('ada', 'Dorsey drops his hands and lunges when he is tired. {p}Kick the leg early. Make him tired.')]),
+      say('ada', 'They know you now. {amused}Show them something new.'),
+      { sfx: 'latch' }, narr('Someone on the other side lifts the latch.'),
+      { tween: 'door', to: 1, dur: 1.6 },
+      narr('White light. A new building that does not leak. Yet.'),
+      { muffle: false, sfx: 'cheer' },
+      { bg: 'cage', st: { venue: 'defense', cam: 20 }, actors: { player: { x: 24, robe: true } } },
+      { walk: { from: 24, to: W - 70, hint: 'WALK TO THE CAGE  →' } },
+      { sfx: 'announcer' },
+      { go: () => Story.fight({ rival: opp + '2', venue: 'defense', rounds: 5, label: 'Ch.6 First Defense', after: res => Chapters.result(6, res) }) },
+    ]);
+  },
+  post6(res) {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    c.flags.defended = !!res.win; Game.saveAll();
+    const sig = res.sig ? SIGS[res.sig].n : null;
+    Story.scene([
+      { bg: 'cage', st: { venue: 'defense', cam: 20 }, music: res.win ? 'credits' : 'tension', amb: ['crowd'], actors: { player: { x: Math.round(W * .4), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'kneel' }, ada: { x: Math.round(W * .2) }, [opp]: { x: Math.round(W * .66), face: -1, pose: res.win ? 'sit' : 'stand' } } },
+      ...(sig === 'LAST FERRY' ? [narr('In the corner, Soap is very still. Then he laughs, once, like something came loose.')] : []),
+      ...(res.win ? [narr(champ ? 'Still champion. The belt goes back under the leak.' : 'The belt changes hands. Soap carries it out, like he said he would.')] : [narr(champ ? 'The belt goes home with someone else. It sounds very far off.' : 'Not this year. It sounds very far off.')]),
+      ...(opp === 'kit' ? [
+        res.win ? say('kit', '{amused}Okay. OKAY. {vulnerable}Next year I am bringing Tomas to your corner to fix whatever you are.') : say('kit', '{amused}Told you I was a little mad.'),
+        ...(c.flags.kitGloves ? [narr('You hand back the red loaners. Kit looks at them for a long time, then hands them right back.'), say('kit', '{vulnerable}Dad would want them used.')] : []),
+      ] : [
+        res.win ? say('jett', '{vulnerable}...My father said you would do that. He watches all your fights. {p}He just will not admit it.') : say('jett', '{amused}Tell Rook I said hello. {neutral}I mean it. Tell him.'),
+      ]),
+      narr('Back in the locker room, Soap lays something on the bench. Black satin, a gold plate stitched over the heart.'),
+      say('soap', '{amused}Hotel curtain. Lining. {p}Do not ask which hotel.'),
+      { fn: () => Game.unlock('defenseSet', 'Defense Night set') },
+      narr('Lasting change: the Defense Night set is in your wardrobe.'),
+      { go: () => Story.go('card:7') },
+    ]);
+  },
+  // ================================================================ CH7 HOMETOWN
+  intro7() {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    const r1 = Game.S.journal.results.find(x => x.label === 'Ch.1 Local Card'), won1 = r1 ? r1.win : true;
+    Story.scene([
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: 'town', amb: ['rain', 'diner'], actors: { player: { x: Math.round(W * .3) }, june: { x: Math.round(W * .48), face: -1 }, moreno: { x: Math.round(W * .7), face: -1 } } },
+      narr("Pell's Night Diner. A very large man is eating pie standing up, which June does not allow."),
+      say('june', '{angry}Sit down, Dez.'),
+      say('moreno', won1 ? 'You beat me in the old hall. Your first fight. {p}I have watched it forty times.' : 'I beat you in the old hall. Your first fight. {amused}You remember. I remember.'),
+      ...(b === 'accept' ? [say('moreno', '{angry}Then you went on TV and said Rook hit late. My uncle was in the cheap seats that night.'), say('moreno', 'He said the lights never flickered. {p}Not once.')]
+        : b === 'challenge' ? [say('moreno', '{amused}Then you stood there on live TV and asked Lane Cutter about the bell. My whole crew stood up in the bar.')]
+          : [say('moreno', '{amused}Then you unclipped the mic and walked off Lane Cutter\'s set. The cannery still plays that clip at lunch.')]),
+      { fn: () => Game.rivalry(b === 'accept' ? 'Dez Moreno has not forgotten what you said on TV.' : b === 'challenge' ? 'Dez Moreno still talks about you calling out Lane Cutter on air.' : 'Dez Moreno plays the clip of you walking off set at the cannery.') },
+      say('moreno', 'Cannery fund night at the old hall. Whole town is paying. {p}I want the rematch. Hometown. No belts.'),
+      say('june', 'I am catering. {amused}Pie is not free.'),
+      { choice: [
+        { t: 'You got it, Bucket.', set: { rematch: 'yes' }, then: [say('moreno', '{amused}Good. I got better. Ask anybody.')] },
+        { t: 'Only if the pie is free.', set: { rematch: 'pie' }, fn: () => Game.rel('june', 1), then: [say('june', '{angry}...'), say('june', '{amused}One slice.')] },
+      ] },
+      { go: () => Story.go('fight:7') },
+    ]);
+  },
+  night7() {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    Story.scene([
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: null, amb: ['rain', 'crowd'], actors: { bert: { x: Math.round(W * .3), face: -1 }, okafor: { x: Math.round(W * .46), face: -1 }, kit: { x: Math.round(W * .62), face: -1 }, ines: { x: Math.round(W * .78), face: -1 } } },
+      { caption: 'HOMETOWN NIGHT', sub: 'CANNERY FUND CARD  -  THE OLD HALL' }, { wait: 1.8 }, { caption: null },
+      narr('No corridor tonight. The whole town waits in the diner, and you walk out through the middle of it.'),
+      { walk: { from: 24, to: W - 50, hint: 'WALK OUT THROUGH THE DINER  →' } },
+      say('bert', 'Rain since 1987. {amused}Still logging it.'),
+      say('okafor', 'Everything here has had one life already. {p}Go give it another.'),
+      say('kit', c.flags.defended ? '{amused}Champ walks out through a diner. Only in Greyhaven.' : '{amused}Win this one for the cannery. Then we spar. Loser buys pie.'),
+      { bg: 'cage', st: { venue: 'hometown', cam: 20 }, music: null, amb: ['crowd'], actors: { player: { x: Math.round(W * .4), robe: true }, ada: { x: Math.round(W * .2) }, moreno: { x: Math.round(W * .7), face: -1, robe: true } } },
+      { sfx: 'cheer' },
+      narr('Moreno walks out carrying a dented fire bucket. The hall goes quiet. Then everybody stomps the bleachers.'),
+      say('ada', 'Same hall as your first fight. {amused}The bulb over the left corner is still out.'),
+      say('soap', 'He answers two hits with a heavy now. {p}He learned that from losing. Do not stand there after the second one.'),
+      { sfx: 'announcer' },
+      { go: () => Story.fight({ rival: 'moreno2', venue: 'hometown', rounds: 3, label: 'Ch.7 Hometown', after: res => Chapters.result(7, res) }) },
+    ]);
+  },
+  post7(res) {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    const r1 = Game.S.journal.results.find(x => x.label === 'Ch.1 Local Card'), won1 = r1 ? r1.win : true;
+    Story.scene([
+      { bg: 'cage', st: { venue: 'hometown', cam: 20 }, music: res.win ? 'credits' : 'town', amb: ['crowd'], actors: { player: { x: Math.round(W * .42), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'stand' }, moreno: { x: Math.round(W * .62), face: -1 } } },
+      won1 && res.win ? say('moreno', '{amused}Two and oh. {p}Forty-one times. I am going to watch this one forty-one times.') : !won1 && !res.win ? say('moreno', '{amused}Two and oh. Next year bring the whole gym.') : say('moreno', '{amused}One and one. {p}That is how it should be in a hometown.'),
+      say('moreno', b === 'accept' ? '{vulnerable}You said something true tonight. With your hands. Ada told me to tell you that.' : b === 'challenge' ? '{amused}Lane Cutter is in the third row. He paid for his ticket. I checked.' : '{amused}Do not walk off yet. I have something for you.'),
+      narr('Moreno holds out a coat. Heavy canvas, cannery red, the reflective stripes gone dull. He wore it the night of the fire.'),
+      say('moreno', 'I carried water in this. {p}Your turn to carry something.'),
+      { fn: () => Game.unlock('bucketSet', 'Bucket Brigade set') },
+      narr('Lasting change: the Bucket Brigade set is in your wardrobe. The cannery fund is full by midnight.'),
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: 'town', amb: ['rain', 'diner'], actors: { player: { x: Math.round(W * .3) }, june: { x: Math.round(W * .45), face: -1 }, ada: { x: Math.round(W * .64), face: -1, pose: 'sit' }, soap: { x: Math.round(W * .74), face: -1, pose: 'sit' }, moreno: { x: Math.round(W * .86), face: -1, pose: 'sit' } } },
+      narr('The booth is full again. It needs to be a bigger booth.'),
+      say('june', '{amused}Pie. Not a question.'),
+      say('soap', '{amused}Harbor Grand. Lemon.'),
+      say('ada', () => Game.c().flags.firstReply === 'sleep' ? '{amused}Sleep tonight. That is an order.' : '{amused}Full house. {p}You like it full now?'),
+      say('player', () => Game.c().flags.firstReply === 'sleep' ? 'Maybe.' : 'I like it full.'),
+      { wait: 1 },
+      { go: () => Story.go('credits:7') },
+    ]);
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Town: who's around, what they say, and what changes over the season

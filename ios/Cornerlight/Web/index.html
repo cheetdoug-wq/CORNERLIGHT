@@ -670,6 +670,9 @@ const Audio_ = {
       case 'snap': this.noiseHit(t, .035, 3200, .4 * p, null, 'highpass'); this.noiseHit(t, .09, 1300, .35 * p, null, 'bandpass', 1.5); this.kick(t, .55 * p); this.tone(180, t, .07, 'square', .08 * p, null, .4); break;
       case 'body': this.kick(t, .85 * p); this.noiseHit(t, .16, 420, .45 * p, null, 'lowpass'); this.tone(70, t, .14, 'sine', .25 * p, null, .6); this.noiseHit(t + .1, .25, 900, .07 * p, null, 'bandpass', 2); break;
       case 'leg': this.noiseHit(t, .05, 2000, .45 * p, null, 'bandpass', .9); this.noiseHit(t, .1, 700, .25 * p, null, 'lowpass'); this.kick(t, .35 * p); break;
+      case 'slam': this.kick(t, 1); this.tone(52, t, .55, 'sine', .6, null, .55); this.noiseHit(t, .45, 160, .65, null, 'lowpass'); this.noiseHit(t, .07, 850, .3, null, 'bandpass', 1.4); this.noiseHit(t + .06, .5, 320, .14, null, 'lowpass'); break;
+      case 'elbow': this.noiseHit(t, .04, 2600, .35, null, 'bandpass', 2); this.kick(t, .45); this.tone(140, t, .05, 'square', .06, null, .5); break;
+      case 'fence': for (let i = 0; i < 4; i++) this.noiseHit(t + i * .03, .08, 3200 - i * 300, .12, null, 'bandpass', 6); this.kick(t, .3); break;
       case 'swish': this.sweep(t, .16, 600, 2400, .09 * p, 1.2); break;
       case 'ooh': this.sweep(t + .06, .9, 520, 330, .18 * p, 4); this.sweep(t + .06, .9, 950, 720, .08 * p, 5); break;
       case 'ko': this.kick(t, 1); this.tone(110, t, 1.1, 'sine', .4, null, .25); this.noiseHit(t, .9, 250, .5, null, 'lowpass'); this.noiseHit(t + .02, .12, 3000, .3, null, 'highpass'); this.sweep(t + .35, 1.6, 600, 1200, .2, .6); break;
@@ -805,15 +808,18 @@ const ITEMS = {
     { id: 'loaner', n: "Kit's Loaners", lock: 'kitGloves', how: 'Accept the spare gloves in Chapter 1.' }, { id: 'gold', n: 'Marlow Gold', lock: 'marlowGold', how: "Earn Ada Marlow's trust." }],
   shortsCut: [{ id: 0, n: 'Trunks' }, { id: 1, n: 'Classic' }, { id: 2, n: 'Board' }],
   shortsPat: [{ id: 'solid', n: 'Solid' }, { id: 'stripe', n: 'Side Stripe' }, { id: 'double', n: 'Twin Stripe' }, { id: 'check', n: 'Checker', price: 25 }, { id: 'waves', n: 'Harbor Waves', price: 35 }, { id: 'chevron', n: 'Chevron', lock: 'exhib1', how: 'Win an exhibition bout.' }],
-  waist: [{ id: 'plain', n: 'Corner' }, { id: 'black', n: 'Black' }, { id: 'white', n: 'White' }, { id: 'gold', n: 'Gold', price: 30 }, { id: 'rope', n: 'Rope', lock: 'soapRope', how: 'Spend an evening with Soap.' }],
+  waist: [{ id: 'plain', n: 'Corner' }, { id: 'black', n: 'Black' }, { id: 'white', n: 'White' }, { id: 'gold', n: 'Gold', price: 30 }, { id: 'rope', n: 'Rope', lock: 'soapRope', how: 'Spend an evening with Soap.' }, { id: 'plate', n: 'Title Plate', lock: 'defenseSet', how: 'Finish Chapter 6.' }],
   robe: [{ id: 'none', n: 'Bare' }, { id: 'hoodie', n: 'Hoodie' }, { id: 'towel', n: 'Gym Towel' }, { id: 'satin', n: 'Satin Robe', price: 40 },
     { id: 'ferry', n: 'Ferry Club Jacket', lock: 'ferryJacket', how: 'Find it at Second Round Sports.' }, { id: 'slicker', n: 'Harbor Pilot Slicker', lock: 'slicker', how: 'Win an exhibition bout.' },
-    { id: 'marlow', n: "Marlow '98 Satin", lock: 'marlowGold', how: "Earn Ada Marlow's trust." }],
+    { id: 'marlow', n: "Marlow '98 Satin", lock: 'marlowGold', how: "Earn Ada Marlow's trust." },
+    { id: 'defense', n: 'Defense Night Satin', lock: 'defenseSet', how: 'Finish Chapter 6.' }, { id: 'turnout', n: 'Cannery Turnout Coat', lock: 'bucketSet', how: 'Finish Chapter 7.' }],
   victory: [{ id: 'arms', n: 'Arms Up' }, { id: 'sky', n: 'Point Skyward' }, { id: 'nod', n: 'Quiet Nod' }, { id: 'bow', n: 'Bow' }, { id: 'flex', n: 'Flex', price: 20 }],
 };
 const OUTFIT_SETS = [
   { id: 'ferryclub', n: 'Greyhaven Ferry Club', lock: 'ferryJacket', story: 'Navy jacket of the old ferry-crew fight club. One sleeve was torn off on a title night eleven years ago and sewn back on - crooked, in the wrong cream.', set: { robe: 'ferry', gloves: 'ferry', corner: 5, shortsPat: 'stripe', waist: 'rope' } },
   { id: 'pilot', n: 'Harbor Pilot', lock: 'slicker', story: 'Yellow storm slicker from the pilot boats. Soap says it was the only dry thing in the building the year the roof gave out.', set: { robe: 'slicker', corner: 0, shortsPat: 'waves', waist: 'black', gloves: 'classic' } },
+  { id: 'defense', n: 'Defense Night', lock: 'defenseSet', story: "Black satin with a gold plate stitched over the heart. Soap sewed it the week before your first defense, out of the lining of a hotel curtain. He won't say which hotel.", set: { robe: 'defense', gloves: 'taped', corner: 3, shortsPat: 'solid', waist: 'plate' } },
+  { id: 'bucket', n: 'Bucket Brigade', lock: 'bucketSet', story: "A real cannery fire-crew turnout coat. Dez Moreno wore it the night of the fire, carrying water. He handed it over after the rematch, still smelling a little like smoke.", set: { robe: 'turnout', gloves: 'classic', corner: 4, shortsPat: 'stripe', waist: 'black' } },
   { id: 'marlowgold', n: "Marlow '98", lock: 'marlowGold', story: "Ada's own satin colors from the year she opened the gym. She doesn't lend them. She gives them, once.", set: { robe: 'marlow', gloves: 'gold', corner: 2, shortsPat: 'double', waist: 'gold' } },
 ];
 
@@ -871,6 +877,14 @@ Object.assign(POSE, {
   spinWind: P({ hx: -2, hy: 27.5, lean: .15, twist: 1, tilt: -.1, fRx: -2, fRy: 4, fFx: 8, gFx: 6, gFy: 48, gRx: 2, gRy: 46 }),
   spinKick: P({ hx: -2, hy: 30, lean: -.55, twist: 1, fFx: 2, fFy: 0, fRx: 32, fRy: 46, aR: 1.4, gFx: 4, gFy: 50, gRx: -6, gRy: 40, tilt: .1 }),
   snapBack: P({ hx: -4, hy: 27.5, lean: -.38, tilt: -.7, gFx: 10, gFy: 44, gRx: 0, gRy: 42 }),
+  // signature finishers + stagger reactions
+  catchLeg: P({ hx: 1, hy: 26.5, lean: .12, twist: .4, gFx: 19, gFy: 29, gRx: 16, gRy: 25, tilt: .05 }),
+  caughtLeg: P({ hx: -2, hy: 29, lean: -.3, twist: .2, fFx: 20, fFy: 26, fRx: -4, fRy: 0, aF: .2, gFx: 8, gFy: 58, gRx: -6, gRy: 55, tilt: -.1 }),
+  hopBalance: P({ hx: -3, hy: 29.5, lean: -.4, twist: .2, fFx: 20, fFy: 27, fRx: -3, fRy: 0, aF: .2, gFx: 15, gFy: 64, gRx: -13, gRy: 61, tilt: -.2 }),
+  slamLift: P({ hx: -3, hy: 28, lean: -.35, twist: .5, gFx: 14, gFy: 62, gRx: 10, gRy: 60, tilt: .2 }),
+  gElbowUp: P({ hx: 2, hy: 14, lean: .35, twist: .8, tilt: -.2, gFx: 15, gFy: 16, gRx: 6, gRy: 36, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
+  gElbow: P({ hx: 4, hy: 12, lean: .75, twist: .9, tilt: -.45, gFx: 15, gFy: 14, gRx: 13, gRy: 12, elbowUp: 1, fFx: 8, fFy: 0, fRx: -12, fRy: 2, aR: -1.3 }),
+  fenceLean: P({ hx: -4, hy: 26, lean: -.32, tilt: -.25, twist: .4, gFx: -5, gFy: 46, gRx: -10, gRy: 42, fFx: 11, fRx: -6 }),
   legHit: P({ hx: -1, hy: 25.5, lean: .15, tilt: .1, fFx: 7, fFy: 3, aF: .5, gFx: 11, gFy: 44, gRx: 6, gRy: 42 }),
 });
 
@@ -1094,9 +1108,10 @@ function drawShorts(ctx, look, corner, H, u, f, legN, legF, hipN, hipF, B, tw, M
   if (pat === 'double') { stripe(qN, so - .35, Bc); stripe(qN, so + .35, Bc); }
   if (pat === 'stripe' || pat === 'double') stripe(qF, so, shade(Bc, -.3));
   // waistband
-  const wb = { plain: Bc, black: '#1a1820', white: '#f1ede2', gold: '#e8b923', rope: '#b48a52' }[look.waist || 'plain'] || Bc;
+  const wb = { plain: Bc, black: '#1a1820', white: '#f1ede2', gold: '#e8b923', rope: '#b48a52', plate: '#e8b923' }[look.waist || 'plain'] || Bc;
   const band = [add(add(H, u, 3.4), f, -B.ww / 2 - .6), add(add(H, u, 3.4), f, B.ww / 2 + B.belly * .6 + .6), add(add(H, u, 1.3), f, B.ww / 2 + B.belly * .4 + .8), add(add(H, u, 1.3), f, -B.ww / 2 - .8)];
   Gfx.poly(ctx, band.map(sc), col(wb));
+  if (look.waist === 'plate') { for (let i = -1; i <= 1; i++) for (let j = 0; j < 2; j++) { const q = sc(add(add(H, u, 1.6 - j), f, i + 1)); Gfx.px(ctx, q[0], q[1], col(i === 0 && j === 0 ? '#fff2a0' : '#c99a1a')); } }
   if (look.waist === 'rope') { for (let i = -3; i <= 3; i += 2) { const q = sc(add(add(H, u, 2.4), f, i)); Gfx.px(ctx, q[0], q[1], col('#6d4f2a')); } }
   // ink-line under band
   const ul = [add(add(H, u, 1.1), f, -B.ww / 2), add(add(H, u, 1.1), f, B.ww / 2 + B.belly * .4)].map(sc);
@@ -1186,6 +1201,8 @@ function drawRobe(ctx, robe, look, corner, g, sc, L, polyL, cap, col, opt) {
     ferry: { c: '#1d2f52', len: 0, flare: .5, trim: '#c9a56b', ferry: true },
     slicker: { c: '#e2b225', len: -14, flare: 3, trim: '#5a4510', buttons: true },
     marlow: { c: '#1f7f7a', len: -13, flare: 3, trim: '#e8b923', shine: true },
+    defense: { c: '#141419', len: -13, flare: 3, trim: '#e8b923', shine: true, plate: true },
+    turnout: { c: '#a8321e', len: -7, flare: 1.5, trim: '#2a1a14', stripes: true, buttons: true },
     giant: { c: '#5c1d2b', len: -26, flare: 12, trim: '#e8b923', hood: 'down', giant: true, shine: true },
   }[robe];
   if (!cfg) return;
@@ -1202,6 +1219,8 @@ function drawRobe(ctx, robe, look, corner, g, sc, L, polyL, cap, col, opt) {
   polyL(body, cfg.c);
   if (cfg.trim) { const a = sc(add(add(N, u, 1), f, w - 2)), b = sc(add(hem, f, w + cfg.flare - 1)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col(cfg.trim)); const a2 = sc(add(hem, f, -w - cfg.flare)), b2 = sc(add(hem, f, w + cfg.flare)); Gfx.line(ctx, a2[0], a2[1], b2[0], b2[1], col(cfg.trim)); }
   if (cfg.shine) { const a = sc(add(add(N, u, -3), f, -w + 2)), b = sc(add(add(H, u, -2), f, -w + 2.5)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col(shade(cfg.c, .3))); }
+  if (cfg.stripes) for (const k of [-7, -13]) { const a = sc(add(add(N, u, k), f, -w)), b = sc(add(add(N, u, k), f, w)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col('#e8e070')); }
+  if (cfg.plate) { const q = sc(add(add(N, u, -6), f, w - 4)); ctx.fillStyle = col('#e8b923'); ctx.fillRect(Math.round(q[0]) - 1, Math.round(q[1]) - 1, 3, 3); }
   if (cfg.buttons) for (let i = 0; i < 3; i++) { const q = sc(add(add(N, u, -4 - i * 5), f, w - 2.5)); Gfx.px(ctx, q[0], q[1], col('#3a2c08')); }
   if (cfg.ferry) {
     // GFC chest crest
@@ -1805,6 +1824,8 @@ const VENUES = {
   local: { sky1: '#0a0f22', sky2: '#1f2a4c', rows: 3, crowd: '#2a2a3a', light: '#ffe2a0', floor: '#3a3f52', logo: 'GREYHAVEN', trusses: true, banner: 'CFL LOCAL CARD', bannerC: '#2c5fae' },
   terminal: { sky1: '#0a0f22', sky2: '#24305a', rows: 4, crowd: '#30283a', light: '#ffd88a', floor: '#2f3a5a', logo: 'FERRY BELT', trusses: true, banner: 'THE FERRY BELT', bannerC: '#c23b3b' },
   tv: { sky1: '#100818', sky2: '#2a1838', rows: 5, crowd: '#3a2440', light: '#ffffff', floor: '#2a2a3a', logo: 'CFL LIVE', trusses: true, banner: 'COAST FIGHTING LEAGUE', bannerC: '#7a2f3f' },
+  defense: { sky1: '#050a10', sky2: '#14303a', rows: 5, crowd: '#22343e', light: '#e9f4ff', floor: '#1e3038', logo: 'CFL TITLE', trusses: true, banner: 'FIRST DEFENSE', bannerC: '#1f7f7a' },
+  hometown: { sky1: '#140a08', sky2: '#3a2418', rows: 4, crowd: '#3a2a22', light: '#ffd88a', floor: '#3a3a44', logo: 'GREYHAVEN', trusses: true, banner: 'HOMETOWN NIGHT', bannerC: '#b5582b' },
   title: { sky1: '#06040c', sky2: '#2a1020', rows: 5, crowd: '#40202e', light: '#ffe2a0', floor: '#3a1e2a', logo: 'CFL TITLE', trusses: true, banner: 'LAST BOAT HOME', bannerC: '#b8862a' },
 };
 
@@ -1835,7 +1856,13 @@ const ACT = {
 };
 const DMG_SCALE = .5, STUN_SCALE = .6;
 const SPECIALS = ['uppercut', 'body', 'legkick', 'spinkick'];
-const BLOOD_C = ['#b3121c', '#8e0c14', '#d42232', '#a01018'];
+const BLOOD_C = ['#6e0a12', '#5a0810', '#7e0c14', '#640a10'];
+// Signature finishers: open to every style, each earned by one fight condition and fired with an existing button.
+const SIGS = {
+  ferry: { n: 'LAST FERRY', btn: 'grapple', how: 'Parry one of their kicks once they are hurt, then hit GRAPPLE while you hold the leg.', end: 4.6 },
+  breakwater: { n: 'BREAKWATER', btn: 'strike', how: 'Land 3 body shots. When they are gassed with their back on the fence, hit STRIKE.', end: 3.9 },
+  signal: { n: 'NIGHT SIGNAL', btn: 'kick', how: 'Land 3 leg kicks. Once they are hurt, hit KICK from kicking range.', end: 3.7 },
+};
 const PARRY_WIN = .2, COUNTER_WIN = .65, WORLD_W = 440, FENCE_L = 42, FENCE_R = WORLD_W - 42, MIN_SEP = 22, FLOOR_Y = 148;
 const DIFF = [
   { n: 'Easy', react: .44, think: .34, habit: .92, read: false, aggro: .55, pdmg: 1.15, odmg: .8 },
@@ -1866,6 +1893,10 @@ const RIVALS = {
   bram: { cast: 'bram', style: 'pressure', habit: 'answerBack', stats: { str: 3, kick: 1, wres: 2, cardio: 1 }, venue: 'tv', record: '14-2' },
   sora: { cast: 'sora', style: 'grapple', habit: 'guardShoot', stats: { str: 2, kick: 1, wres: 3, cardio: 2 }, venue: 'tv', record: '11-1' },
   jett: { cast: 'jett', style: 'kicker', habit: 'tiredLunge', stats: { str: 3, kick: 4, wres: 2, cardio: 3 }, venue: 'title', record: '16-0' },
+  // the after-story: same people, a year harder
+  kit2: { cast: 'kit', style: 'kicker', habit: 'jabKick', stats: { str: 2, kick: 3, wres: 2, cardio: 3 }, venue: 'defense', record: '9-1' },
+  jett2: { cast: 'jett', style: 'kicker', habit: 'tiredLunge', stats: { str: 3, kick: 4, wres: 2, cardio: 4 }, venue: 'defense', record: '17-1' },
+  moreno2: { cast: 'moreno', style: 'pressure', habit: 'answerBack', stats: { str: 3, kick: 1, wres: 2, cardio: 3 }, venue: 'hometown', record: '11-5' },
 };
 
 class Fighter {
@@ -1875,11 +1906,11 @@ class Fighter {
     this.act = null; this.hitT = 0; this.blockT = 0; this.guarding = false; this.guardT = 0; this.counterT = 0; this.sprawlT = 0;
     this.moveIn = 0; this.vx = 0; this.walkPh = 0; this.lastAtkT = -9; this.regenDelay = 0; this.state = 'idle';
     this.pose = Object.assign({}, POSE.guard); this.flash = 0; this.kd = 0; this.kdRound = 0; this.headgear = o.headgear || null;
-    this.rs = []; this.newRound(); this.dmgTrail = 100; this.hitsInRow = 0; this.lastHitT = -9; this.tells = 0; this.legDmg = 0; this.hitPose = 'recoil'; this.bleedT = 0;
+    this.rs = []; this.newRound(); this.dmgTrail = 100; this.hitsInRow = 0; this.lastHitT = -9; this.tells = 0; this.legDmg = 0; this.hitPose = 'recoil'; this.bleedT = 0; this.react = null; this.caughtT = 0; this.sig = { bodies: 0, legs: 0 }; this.dy = 0; this.rot = 0;
     this.fin = { counters: 0, fenceHits: 0, rangeKicks: 0, tds: 0, mounted: false, ready: false, lockT: 0, used: false };
   }
   newRound() { this.r = { landed: 0, dmg: 0, heavyLanded: 0, kicksLanded: 0, thrown: 0, missHeavy: 0, missKick: 0, missAny: 0, tds: 0, ctrl: 0, kd: 0, agg: 0, parries: 0, counters: 0, blocked: 0, absorbedKicks: 0, absorbed: 0, gassed: 0, tdAgainst: 0, missLog: [] }; this.rs.push(this.r); this.kdRound = 0; }
-  get free() { return !this.act && this.hitT <= 0 && this.blockT <= 0 && this.state !== 'down'; }
+  get free() { return !this.act && this.hitT <= 0 && this.blockT <= 0 && this.state !== 'down' && !this.react && this.caughtT <= 0; }
   get tired() { return this.st < 25; }
 }
 
@@ -1892,13 +1923,13 @@ class FightScene {
     this.rival = R;
     const oppLook = cfg.oppLook || CAST[R.cast].look;
     this.p = new Fighter({ look: cfg.playerLook, side: 0, isPlayer: !cfg.scout, x: WORLD_W / 2 - 46, stats: cfg.playerStats, style: cfg.playerStyle || cfg.playerLook.style, headgear: cfg.spar ? '#2c5fae' : null });
-    this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: R.stats, style: R.style, headgear: R.headgear });
+    this.o = new Fighter({ look: oppLook, side: 1, x: WORLD_W / 2 + 46, stats: cfg.oStats || R.stats, style: R.style, headgear: R.headgear });
     this.p.opp = this.o; this.o.opp = this.p;
     this.o.ai = new AIBrain(this.o, this, D, R.habit, R.style, cfg.scout ? 1 : 0);
     if (cfg.scout) { this.p.ai = new AIBrain(this.p, this, DIFF[0], null, 'pressure', 0); this.p.isPlayer = false; }
     this.rounds = cfg.rounds || 3; this.roundLen = cfg.roundLen || [45, 60, 90][Settings.data.roundLen];
     this.round = 1; this.clock = this.roundLen; this.phase = cfg.skipIntro ? 'ready' : 'intro'; this.phaseT = 0;
-    this.camX = WORLD_W / 2 - G.W / 2; this.parts = []; this.texts = []; this.stains = []; this.rings = []; this.hitstop = 0; this.koSlow = 0; this.whiteT = 0; this.shout = null; this.log = [];
+    this.camX = WORLD_W / 2 - G.W / 2; this.parts = []; this.texts = []; this.stains = []; this.rings = []; this.hitstop = 0; this.koSlow = 0; this.whiteT = 0; this.sigReady = null; this.sigUsed = false; this.sigK = null; this.sigT = 0; this.sigEv = {}; this.sigShown = {}; this.streaks = []; this.shout = null; this.log = [];
     this.timeScale = 1; this.acc = 0; this.ground = null; this.ref = { x: WORLD_W / 2, tx: WORLD_W / 2, show: true, wave: 0 };
     this.cards = [[], [], []]; this.openings = []; this.readT = 0; this.cornerTips = [];
     this.ctrl = { move: 0, up: false, down: false, btn: { strike: null, kick: null, guard: null, grapple: null }, ptr: new Map(), buffer: null };
@@ -1964,10 +1995,12 @@ class FightScene {
   }
   press(b, down, cancelled) {
     const c = this.ctrl, f = this.p;
+    if (this.phase === 'sig' || this.phase === 'finisher' || this.phase === 'over' || this.done) { if (!down) c.btn[b] = null; f.charging = null; return; }
     if (this.phase === 'knockdown' && f.state === 'down' && down) { f.getUp = (f.getUp || 0) + 1; return; }
     if (this.phase === 'finTiming') { if (down && b === this.finBtn) this.finTap(); return; }
     if (down) {
       c.btn[b] = { t: G.t };
+      if (this.sigReady && b === SIGS[this.sigReady].btn && this.phase === 'fight') { c.btn[b] = null; this.beginSig(this.sigReady); return; }
       if (b === 'guard') this.intentGuard(f, true);
       if (b === 'grapple') this.intentGrapple(f);
       if ((b === 'strike' || b === 'kick') && this.finReady(f) && b === this.finBtnFor(f)) { this.beginFinisher(); c.btn[b] = null; return; }
@@ -2072,6 +2105,8 @@ class FightScene {
     }
     this.parts = this.parts.filter(q => q.t > 0);
     for (const r of this.rings) r.t -= dt;
+    for (const k of this.streaks) k.t -= dt;
+    this.streaks = this.streaks.filter(k => k.t > 0);
     this.rings = this.rings.filter(r => r.t > 0);
     for (const q of this.texts) { q.t -= dt; q.y -= 10 * dt; }
     this.texts = this.texts.filter(q => q.t > 0);
@@ -2082,8 +2117,13 @@ class FightScene {
     if (P === 'intro') { this.updIntro(dt); this.animate(dt); return; }
     if (P === 'ready') { this.updReady(dt); this.animate(dt); return; }
     if (P === 'knockdown') { this.updKnockdown(dt); this.animate(dt); return; }
+    if (P === 'roundEnd') { // ref steps between them, both walk back to their corners
+      for (const f of [this.p, this.o]) if (f.state !== 'down') { const tx = f === this.p ? WORLD_W / 2 - 60 : WORLD_W / 2 + 60, d = tx - f.x; f.vx = Math.abs(d) > 2 ? 24 : 0; f.x += clamp(d, -24 * dt, 24 * dt); f.walkPh += dt * Math.abs(f.vx) / 22; }
+      this.ref.tx = (this.p.x + this.o.x) / 2;
+    }
     if (P === 'roundEnd' || P === 'corner' || P === 'result' || P === 'over') { this.animate(dt); if (P === 'roundEnd' && this.phaseT > 2.2) this.toCorner(); return; }
     if (P === 'finisher') { this.updFinisher(dt); return; }
+    if (P === 'sig') { this.updSig(dt); return; }
     if (P === 'finTiming') { this.updFinTiming(dt); }
     // FIGHT
     if (P === 'fight') {
@@ -2115,6 +2155,7 @@ class FightScene {
     for (const a of fs) if (a.act && a.act.ph === 'ac' && !a.act.hit) this.resolve(a, a.opp);
     this.animate(dt);
     this.checkFinisherReady();
+    this.checkSig();
   }
   updFighter(f, dt) {
     const S = f.stats;
@@ -2124,6 +2165,14 @@ class FightScene {
     f.dmgTrail += (f.hp - f.dmgTrail) * Math.min(1, dt * 2.5);
     if (f.hitT > 0) { f.hitT -= dt; }
     f.legDmg = Math.max(0, f.legDmg - dt * .02);
+    if (f.caughtT > 0) { f.caughtT -= dt; if (f.caughtT <= 0) { f.caughtT = 0; f.hitT = .15; if (f.opp.isPlayer) this.floatText(f, 'FREED THE LEG', '#c9d6e6'); } }
+    if (f.react) {
+      const R = f.react; R.t += dt;
+      if (R.k === 'stumble') f.x += R.dir * (R.dist / R.d) * dt * 1.6 * Math.max(0, 1 - R.t / R.d);
+      if (R.k === 'fence') f.x += clamp(R.fx - f.x, -90 * dt, 90 * dt);
+      if (R.k === 'fence' && R.t > .12 && !R.bang) { R.bang = true; Audio_.sfx('fence'); }
+      if (R.t >= R.d) { f.react = null; }
+    }
     if (f.blockT > 0) f.blockT -= dt;
     if (f.guarding) f.guardT += dt;
     // stamina
@@ -2187,8 +2236,10 @@ class FightScene {
       if (def.guardT <= PARRY_WIN) {
         // PARRY: perfect timing opens a counter window
         a.rc += .3; att.hitT = .18; def.counterT = COUNTER_WIN; def.r.parries++;
-        this.floatText(def, 'PARRY', '#9fd3ff'); Audio_.sfx('parry'); this.spark(def, '#9fd3ff', 6);
+        if (!(def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher)) this.floatText(def, 'PARRY', '#9fd3ff');
+        Audio_.sfx('parry'); this.spark(def, '#9fd3ff', 6);
         if (def.isPlayer) this.cornerTipOnce('parry', 'That timing! Now answer - Strike while the window is open.');
+        if (def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher) { att.caughtT = 1.1; att.act = null; att.x = def.x + def.facing * 38; this.floatText(att, 'LEG CAUGHT', '#ffe27a'); Audio_.sfx('block'); }
         if (def.ai) def.ai.onParry();
         return;
       }
@@ -2212,7 +2263,7 @@ class FightScene {
     if (def.act && def.act.ph !== 'st') def.act = null;
     dmg *= (att.isPlayer ? D.pdmg : D.odmg) * DMG_SCALE; stun *= STUN_SCALE;
     def.hp -= dmg; def.stun += stun; def.hitT = A.heavy ? .42 : A.snap ? .32 : .22; def.flash = .08;
-    def.hitPose = A.hitPose || 'recoil';
+    def.hitPose = A.hitPose || 'recoil'; def.caughtT = 0;
     def.x -= att.facing * (A.heavy ? 9 : A.snap ? 6 : 3);
     if (A.drain) def.st = Math.max(0, def.st - A.drain * (def.tired ? .7 : 1));
     if (A.low === 'leg') { def.legDmg = Math.min(5, def.legDmg + 1); if (def.legDmg >= 3 && !def.limpShown) { def.limpShown = true; this.floatText(def, 'LEG HURT', '#ff9a6a'); } }
@@ -2247,21 +2298,36 @@ class FightScene {
     // blood: head shots only, more as the face wears damage
     if (Settings.data.blood && !A.low) {
       const worn = def.hp < 45 ? 2 : def.hp < 70 ? 1 : 0;
-      const n = big ? 7 + worn * 3 : (Math.random() < .25 + worn * .25 ? 2 + worn * 2 : 0);
-      this.bleed(def, n, big ? 1.4 : 1);
+      const n = big ? 2 + (worn >= 2 ? 1 : 0) : (Math.random() < .12 + worn * .12 ? 1 : 0); // a couple of dark flecks, never a fountain
+      this.bleed(def, n, big ? 1.1 : .8);
       if (big || worn) def.bleedT = Math.max(def.bleedT, 1.5 + worn);
     }
     if (tag) this.floatText(def, tag, '#ffe27a');
     // weight: freeze-frame, then shake
-    if (big) { this.hitstop = Math.max(this.hitstop, a.counter && A.heavy ? .13 : A.heavy ? .09 : .07); G.shake(A.heavy ? 2.5 : 1.5, .18); }
+    if (big) this.hitstop = Math.max(this.hitstop, a.counter && A.heavy ? .11 : A.heavy ? .08 : .06); // tiny pause; shake is saved for finishers
     else if (A.low === 'body' || A.low === 'leg') this.hitstop = Math.max(this.hitstop, .035);
     if (G.haptic) G.haptic(big ? 25 : 8);
+    if (att.isPlayer && A.low === 'body') att.sig.bodies++;
+    if (att.isPlayer && A.low === 'leg') att.sig.legs++;
+    // weight: big shots move people. How depends on the stamina they have left.
+    if (def.hp > 0 && ((a.counter && A.heavy) || (A.snap && dmg > 3) || (A.heavy && def.stun > 45))) this.stagger(def, att);
+  }
+  stagger(def, att) {
+    const dir = att.facing, st = def.st, d = def.react;
+    const fenceX = dir > 0 ? FENCE_R : FENCE_L, room = Math.abs(fenceX - def.x);
+    let R;
+    if (st <= 25) R = { k: 'knee', d: 1.05 };                                  // empty tank: down to one knee, then back up
+    else if (room < 36) R = { k: 'fence', d: .8, fx: fenceX - dir * 4 };          // catches themselves on the fence
+    else R = { k: 'stumble', d: st > 55 ? .42 : .6, dist: st > 55 ? 11 : 20, dir }; // one step back, two if tiring
+    if (d && d.k === 'knee' && R.k !== 'knee') return;
+    def.react = Object.assign({ t: 0 }, R); def.hitT = Math.max(def.hitT, R.d);
+    if (R.k === 'knee') { Audio_.sfx('thud', .5); this.floatText(def, 'ONE KNEE', '#ff9a6a'); }
   }
   bleed(f, n, pow = 1) {
     const hx = f.x - f.facing * 1, hy = FLOOR_Y - 52, away = -f.facing;
     for (let i = 0; i < n; i++) this.parts.push({ x: hx + rnd(-2, 2), y: hy + rnd(-3, 3), vx: away * rnd(15, 85) * pow + rnd(-15, 15), vy: rnd(-95, -15) * pow, g: 330, t: 2, c: BLOOD_C[i % 4], s: Math.random() < .35 ? 2 : 1, fl: FLOOR_Y + rnd(-2, 7) });
   }
-  floatText(f, s, c) { this.texts.push({ x: f.x, y: FLOOR_Y - 72, s, c, t: .9 }); }
+  floatText(f, s, c) { const n = this.texts.filter(q => q.t > .55 && Math.abs(q.x - f.x) < 40).length; this.texts.push({ x: f.x, y: FLOOR_Y - 72 - n * 9, s, c, t: .9 }); }
   cornerShout(s, expr = 'neutral', t = 4.2) { this.shout = { s, expr, t, who: this.cfg.spar ? 'ada' : this.cornerName }; }
   cornerTipOnce(key, s) { this.tipped = this.tipped || {}; if (this.tipped[key]) return; this.tipped[key] = 1; this.cornerShout(s, 'amused', 3); }
 
@@ -2272,7 +2338,7 @@ class FightScene {
     bot.state = 'ground'; top.state = 'ground'; bot.hitT = 0; top.hitT = 0;
     top.r.tds++; bot.r.tdAgainst++; top.fin.tds++;
     top.x = bot.x - bot.facing * 0 + (top.x < bot.x ? -10 : 10);
-    Audio_.sfx('thud'); G.shake(2, .2);
+    Audio_.sfx('thud');
     this.floatText(bot, 'TAKEDOWN', '#e8b923');
     this.log.push({ r: this.round, who: top.side, ev: 'td' });
     if (bot.isPlayer) this.cornerTipOnce('ground', 'On your back! Kick to push off, or hold the pad up to stand. Sweep when they over-reach.');
@@ -2347,11 +2413,12 @@ class FightScene {
     f.act = null; f.state = 'down'; f.guarding = false; f.stun = 0; f.kd++; f.kdRound++; f.opp.r.kd++; f.charging = null;
     f.getUp = 0; f.downT = 0;
     if (this.ground) { this.ground = null; f.opp.state = 'idle'; }
-    Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2); G.shake(3, .35);
+    Audio_.sfx('thud'); Audio_.sfx('cheer', 1.2);
     const finalBlow = ko || f.kdRound >= 3 || f.hp < 12;
     Audio_.sfx(finalBlow ? 'ko' : 'ooh', finalBlow ? 1 : 1.3);
     if (!Settings.data.reducedMotion) { this.timeScale = finalBlow ? .25 : .45; this.koSlow = finalBlow ? 1.1 : .45; this.whiteT = finalBlow ? .14 : .06; }
-    if (Settings.data.blood) this.bleed(f, finalBlow ? 12 : 6, 1.2);
+    if (Settings.data.blood) this.bleed(f, finalBlow ? 3 : 2, 1);
+    f.react = null; f.caughtT = 0; f.dy = 0; f.rot = 0;
     this.log.push({ r: this.round, who: f.opp.side, ev: 'kd', t: this.clock });
     if (ko) { this.stoppage(f.opp, f, 'KO'); return; }
     if (f.kdRound >= 3 || f.hp < 12) { this.stoppage(f.opp, f, 'TKO'); return; }
@@ -2397,8 +2464,10 @@ class FightScene {
   }
   updReady(dt) { if (this.phaseT > 1.6) { this.phase = 'fight'; this.phaseT = 0; Audio_.sfx('bell', 1); this.simT0 = this.simT; } }
   endRound() {
-    this.phase = 'roundEnd'; this.phaseT = 0; this.ground = null;
-    for (const f of [this.p, this.o]) { f.act = null; f.state = 'idle'; f.guarding = false; f.charging = null; }
+    this.phase = 'roundEnd'; this.phaseT = 0; this.ground = null; this.sigReady = null;
+    this.timeScale = 1; this.koSlow = 0; this.hitstop = 0;
+    for (const f of [this.p, this.o]) { f.act = null; f.state = 'idle'; f.guarding = false; f.charging = null; f.react = null; f.caughtT = 0; f.hitT = 0; f.blockT = 0; f.dy = 0; f.rot = 0; }
+    this.ref.wave = 1.4; this.ref.tx = (this.p.x + this.o.x) / 2; this.shout = null;
     Audio_.sfx('bell', 3);
     this.scoreRound();
   }
@@ -2440,6 +2509,7 @@ class FightScene {
     if (scouted) tips.push(`Remember what we scouted: ${HABITS[this.rival.habit].txt}`);
     if (pr.landed > or.landed + 4) tips.push("You're winning the exchanges. Don't get greedy - same plan, cleaner.");
     if (this.p.fin.ready || this.finProgressText()) tips.push(this.finProgressText());
+    tips.push(this.sigProgressText());
     tips.push('Hands up, chin down. Win the next minute.');
     return tips.filter(Boolean).slice(0, 2);
   }
@@ -2497,7 +2567,7 @@ class FightScene {
   }
   // ------------------------------------------------------------ finishers
   finBtnFor(f) { return STYLES[f.style] ? STYLES[f.style].finBtn : 'strike'; }
-  finReady(f) { return f.isPlayer && f.fin.ready && !f.fin.used && f.fin.lockT <= 0 && this.phase === 'fight' && f.free && this.finInRange(f); }
+  finReady(f) { return f.isPlayer && f.fin.ready && !f.fin.used && !this.sigUsed && !this.sigReady && f.fin.lockT <= 0 && this.phase === 'fight' && f.free && this.finInRange(f); }
   finInRange(f) {
     const st = f.style, d = Math.abs(f.x - f.opp.x);
     if (st === 'grapple') return this.ground && this.ground.top === f;
@@ -2554,7 +2624,7 @@ class FightScene {
   }
   finSuccess() {
     this.timeScale = 1; this.phase = 'finisher'; this.phaseT = 0; this.finT = 0;
-    this.p.fin.used = true;
+    this.p.fin.used = true; this.sigUsed = true; this.sigReady = null;
     Audio_.drop(.35);
     const cue = { counter: 'finCounter', pressure: 'finPressure', kicker: 'finKick', grapple: 'finGrapple' }[this.p.style];
     setTimeout(() => Audio_.sfx(cue), 380);
@@ -2570,6 +2640,136 @@ class FightScene {
     this.animate(dt);
     if (T > 3.6 && !this.done) { this.ground = null; this.finish({ win: true, method: 'FINISH', finisher: true, finName: STYLES[f.style].fin, round: this.round, time: this.roundLen - this.clock }); }
   }
+  // ------------------------------------------------------------ signature finishers
+  checkSig() {
+    const p = this.p, o = this.o;
+    if (!p.isPlayer || this.cfg.noFinisher || this.sigUsed || this.phase !== 'fight' || this.ground) { this.sigReady = null; return; }
+    const d = Math.abs(p.x - o.x), oFree = o.state !== 'down' && !o.react;
+    let k = null;
+    if (o.caughtT > 0) k = 'ferry';
+    else if (p.free && oFree && p.sig.bodies >= 3 && o.atFence && o.st <= 40 && d <= 40) k = 'breakwater';
+    else if (p.free && oFree && p.sig.legs >= 3 && o.hp <= 40 && d >= 28 && d <= 54) k = 'signal';
+    if (k && k !== this.sigReady) { Audio_.sfx('chime'); if (!this.sigShown[k]) { this.sigShown[k] = 1; this.cornerShout(`${SIGS[k].n}! Now - ${SIGS[k].btn.toUpperCase()}!`, 'amused', 2.2); } }
+    this.sigReady = k;
+  }
+  sigProgressText() {
+    const p = this.p, o = this.o;
+    if (this.cfg.noFinisher || this.sigUsed) return null;
+    if (p.sig.bodies > 0 && p.sig.bodies < 3) return `${p.sig.bodies}/3 body shots. Three, then pin them on the fence when they are gassed: BREAKWATER.`;
+    if (p.sig.legs > 0 && p.sig.legs < 3) return `${p.sig.legs}/3 leg kicks. Three, then hurt them: NIGHT SIGNAL.`;
+    if (o.hp <= 50 && (o.style === 'kicker' || o.ai && o.ai.style === 'kicker')) return 'They kick when they are hurt. Parry one and you have the leg - LAST FERRY.';
+    return null;
+  }
+  beginSig(k) {
+    if (this.sigUsed || this.phase !== 'fight') return; // only ever once per fight
+    const p = this.p, o = this.o;
+    this.sigUsed = true; this.sigReady = null; this.sigK = k; this.sigT = 0; this.sigEv = {}; this.sigSnap = false;
+    this.phase = 'sig'; this.phaseT = 0; this.timeScale = 1; this.koSlow = 0; this.hitstop = 0;
+    for (const f of [p, o]) { f.act = null; f.guarding = false; f.charging = null; f.react = null; f.hitT = 0; f.blockT = 0; f.dy = 0; f.rot = 0; f.drawFace = 0; }
+    o.caughtT = 0; this.ctrl.buffer = null;
+    const dir = p.facing;
+    if (k === 'ferry') o.x = p.x + dir * 38;
+    if (k === 'signal') o.x = clamp(p.x + dir * 44, FENCE_L, FENCE_R);
+    if (k === 'breakwater') o.x = clamp(p.x + dir * 26, FENCE_L, FENCE_R);
+    o.facing = -dir;
+    Audio_.sfx('sting'); Audio_.drop(.3);
+    this.shout = null; this.texts = []; this.ref.tx = clamp(p.x - dir * 46, FENCE_L, FENCE_R);
+    this.log.push({ r: this.round, ev: 'sig', k });
+  }
+  ev(name, at, fn) { if (this.sigT >= at && !this.sigEv[name]) { this.sigEv[name] = 1; fn(); } }
+  sigHit(f, o) { // shared impact beat: sound, tiny pause, flecks, sparks
+    const hx = f.x - f.facing * 2, hy = FLOOR_Y - (o.y || 50);
+    if (o.sfx) o.sfx.forEach(s => Audio_.sfx(s, 1));
+    this.hitstop = Math.max(this.hitstop, o.stop || .06);
+    if (Settings.data.blood && o.blood) this.bleed(f, o.blood, .9);
+    this.spark(f, o.col || '#ffe27a', o.n || 8, hy);
+    this.rings.push({ x: hx, y: hy, t: o.ring || .18, d: o.ring || .18, r: o.rr || 14, c: o.col || '#ffe27a' });
+    if (o.shake) G.shake(o.shake, .45);
+    if (o.dmg) f.hp = Math.max(0, f.hp - o.dmg);
+  }
+  updSig(dt) {
+    this.sigT += dt;
+    const T = this.sigT, p = this.p, o = this.o, dir = p.facing, K = this.sigK, ref = this.ref;
+    this.sigSnap = false;
+    if (K === 'ferry') {
+      // catch -> one hop -> lift -> SLAM -> two elbows -> ref waves it off
+      this.ev('grab', 0, () => Audio_.sfx('block'));
+      if (T > .45 && T < 1.05) o.dy = Math.sin((T - .45) / .6 * Math.PI) * 7; // the hop
+      this.ev('hop1', .5, () => Audio_.sfx('step'));
+      this.ev('hop2', 1.02, () => Audio_.sfx('step'));
+      if (T >= 1.05 && T < 1.55) {
+        const k = (T - 1.05) / .5, up = k < .6 ? k / .6 : 1 - (k - .6) / .4;
+        o.dy = up * 16; o.rot = -o.facing * (k < .6 ? k / .6 * .9 : .9 + (k - .6) / .4 * .67);
+        o.x += dir * 22 * dt;
+        this.ev('lift', 1.05, () => Audio_.sfx('swish', 1.4));
+      }
+      this.ev('slam', 1.55, () => {
+        o.dy = 0; o.rot = 0; o.state = 'down'; this.sigSnap = true;
+        this.sigHit(o, { sfx: ['slam'], stop: .16, blood: 2, n: 14, col: '#ffffff', ring: .3, rr: 26, shake: 5, dmg: 30, y: 6 });
+        for (let i = 0; i < 14; i++) this.parts.push({ x: o.x + rnd(-18, 18), y: FLOOR_Y - 1, vx: rnd(-50, 50), vy: rnd(-40, -10), t: rnd(.3, .6), c: '#8a8fa0' }); // canvas dust
+      });
+      if (T > 1.6 && T < 2.4) p.x += clamp(o.x - dir * 8 - p.x, -60 * dt, 60 * dt);
+      for (const [n, at] of [['el1', 2.0], ['el2', 2.32]]) this.ev(n, at, () => {
+        this.sigSnap = true;
+        this.sigHit(o, { sfx: ['elbow'], stop: .07, blood: 1, n: 5, col: '#ffffff', ring: .12, rr: 8, dmg: 8, y: 9 });
+        const hx = o.x + o.facing * 10; this.streaks.push({ x0: hx - dir * 2, y0: FLOOR_Y - 30, x1: hx, y1: FLOOR_Y - 10, t: .16 });
+      });
+      this.ev('ref', 2.55, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 2.85, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    if (K === 'breakwater') {
+      // fast, fast ... slow: two body shots fold them onto a knee, a breath, then the uppercut
+      const wall = o.facing < 0 ? FENCE_R - 2 : FENCE_L + 2;
+      o.x += clamp(wall - o.x, -40 * dt, 40 * dt);
+      p.x += clamp(o.x - dir * 24 - p.x, -40 * dt, 40 * dt);
+      this.ev('b1', .14, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .05, n: 5, col: '#cfe8ff', y: 36, dmg: 6 }); });
+      this.ev('b2', .36, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['body'], stop: .06, n: 6, col: '#cfe8ff', y: 34, dmg: 6 }); });
+      this.ev('knee', .55, () => { Audio_.sfx('thud', .6); Audio_.sfx('ooh', 1.2); });
+      this.ev('up', 1.68, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .15, blood: 2, n: 12, col: '#ffe27a', ring: .28, rr: 22, shake: 5, dmg: 30, y: 44 }); });
+      this.ev('fall', 2.2, () => { o.state = 'down'; Audio_.sfx('thud', .8); });
+      this.ev('ref', 2.25, () => { ref.tx = (p.x + o.x) / 2; });
+      this.ev('wave', 2.5, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    if (K === 'signal') {
+      // the long one: a feint low, a slow spin, one kick, a long hold
+      p.drawFace = T > .38 && T < .72 ? -dir : 0;
+      this.ev('feint', .1, () => Audio_.sfx('swish', .6));
+      this.ev('spin', .45, () => Audio_.sfx('swish', 1.5));
+      this.ev('hit', .86, () => { this.sigSnap = true; this.sigHit(o, { sfx: ['snap', 'slam'], stop: .2, blood: 2, n: 14, col: '#ffe27a', ring: .3, rr: 26, shake: 5, dmg: 34, y: 54 }); });
+      if (T > .86 && T < 1.4) { o.drawFace = Math.floor((T - .86) / .09) % 2 ? o.facing : -o.facing; o.x += dir * 18 * dt; }
+      this.ev('fall', 1.4, () => { o.drawFace = -o.facing; o.state = 'down'; Audio_.sfx('thud', 1); this.spark(o, '#8a8fa0', 10, FLOOR_Y - 2); });
+      this.ev('ref', 1.6, () => { ref.tx = o.x + dir * 6; });
+      this.ev('wave', 1.9, () => { ref.wave = 2.4; Audio_.sfx('bell', 3); Audio_.sfx('cheer', 1.6); });
+    }
+    this.animate(dt);
+    if (T > SIGS[K].end && !this.done) {
+      this.phase = 'over'; o.dy = 0; o.rot = 0;
+      const J = Game.S.journal; J.sigs = J.sigs || {}; J.sigs[K] = (J.sigs[K] || 0) + 1; Game.saveAll();
+      this.finish({ win: true, method: 'FINISH', finisher: true, finName: SIGS[K].n, sig: K, round: this.round, time: this.roundLen - this.clock });
+    }
+  }
+  sigPose(f) {
+    const T = this.sigT, K = this.sigK, me = f === this.p;
+    if (K === 'ferry') {
+      if (me) return T < 1.05 ? POSE.catchLeg : T < 1.55 ? POSE.slamLift : T < 1.8 ? POSE.gTop : T < 2.0 ? POSE.gElbowUp : T < 2.16 ? POSE.gElbow : T < 2.32 ? POSE.gElbowUp : T < 2.6 ? POSE.gElbow : T < 3.1 ? POSE.gTop : POSE.stand;
+      return T < .45 ? POSE.caughtLeg : T < 1.05 ? POSE.hopBalance : T < 1.55 ? POSE.caughtLeg : POSE.down;
+    }
+    if (K === 'breakwater') {
+      if (me) return T < .14 ? POSE.bodyShot : T < .24 ? POSE.bodyWind : T < .42 ? POSE.bodyShot : T < 1.3 ? POSE.guard : T < 1.66 ? POSE.upWind : T < 2.2 ? POSE.uppercut : POSE.stand;
+      return T < .14 ? POSE.guard : T < .55 ? POSE.bodyHit : T < 1.35 ? POSE.kneel : T < 1.68 ? lerpPose(POSE.kneel, POSE.tired, (T - 1.35) / .33) : T < 2.2 ? POSE.snapBack : POSE.down;
+    }
+    if (K === 'signal') {
+      if (me) return T < .28 ? POSE.legWind : T < .86 ? POSE.spinWind : T < 1.3 ? POSE.spinKick : T < 1.6 ? POSE.guard : POSE.stand;
+      return T < .25 ? POSE.guard : T < .86 ? POSE.legHit : T < 1.4 ? POSE.snapBack : POSE.down;
+    }
+    return POSE.guard;
+  }
+  reactPose(f) {
+    const R = f.react, k = R.t / R.d;
+    if (R.k === 'knee') return k < .7 ? POSE.kneel : lerpPose(POSE.kneel, POSE.guard, (k - .7) / .3);
+    if (R.k === 'fence') return k < .7 ? POSE.fenceLean : lerpPose(POSE.fenceLean, POSE.guard, (k - .7) / .3);
+    return walkPose(k < .5 ? POSE.snapBack : POSE.recoil, R.t * 3.2, 1, G.t);
+  }
   // ------------------------------------------------------------ animation
   animate(dt) {
     for (const f of [this.p, this.o]) {
@@ -2581,6 +2781,10 @@ class FightScene {
       else if (f.state === 'down') target = this.phase === 'knockdown' && f.isPlayer && f.getUp > 2 ? POSE.sitUp : POSE.down;
       else if (this.ground) target = this.groundPose(f);
       else if ((this.phase === 'over' || this.phase === 'roundEnd' || this.phase === 'corner') && f.state !== 'down') target = POSE.stand;
+      else if (this.phase === 'sig') target = this.sigPose(f);
+      else if (f.caughtT > 0) target = Math.sin(G.t * 9) > .3 ? POSE.hopBalance : POSE.caughtLeg;
+      else if (f.opp.caughtT > 0 && !a) target = POSE.catchLeg;
+      else if (f.react) target = this.reactPose(f);
       else if (a) {
         const A = a.A, ext = POSE[A.pose], wind = A.wind ? POSE[A.wind] : POSE.guard;
         if (a.ph === 'st') target = lerpPose(wind, ext, ease.in(clamp(a.t / a.st, 0, 1)) * .55);
@@ -2597,7 +2801,7 @@ class FightScene {
         if (f.counterT > 0) base = P({ gRx: 9, gRy: 50 }, base);
         target = Math.abs(f.vx) > 4 ? walkPose(base, f.walkPh, Math.min(1, Math.abs(f.vx) / 40), G.t) : P({ hy: base.hy + Math.sin(G.t * 2.4 + f.side) * .45 * (f.tired ? 2 : 1) }, base);
       }
-      const k = (a && a.ph === 'ac') || f.hitT > .1 ? 1 : Math.min(1, dt * 22);
+      const k = this.phase === 'sig' ? Math.min(1, dt * (this.sigSnap ? 60 : 16)) : (a && a.ph === 'ac') || (f.hitT > .1 && !f.react) ? 1 : Math.min(1, dt * 22);
       f.pose = lerpPose(f.pose, target, k);
     }
     // referee
@@ -2638,6 +2842,12 @@ class FightScene {
       const mx = (this.p.x + this.o.x) / 2 - cam, my = st === 'grapple' ? FLOOR_Y - 10 : FLOOR_Y - 40;
       zx = mx; zy = my;
     }
+    if (this.phase === 'sig') {
+      const T = this.sigT, K = this.sigK;
+      zoom = K === 'ferry' ? 1.45 : K === 'breakwater' ? 1.55 : 1.3;
+      if (T > SIGS[K].end - 1.4) zoom = lerp(zoom, 1, clamp((T - (SIGS[K].end - 1.4)) / .6, 0, 1));
+      zx = (this.p.x + this.o.x) / 2 - cam; zy = K === 'ferry' && T > 1.5 ? FLOOR_Y - 18 : FLOOR_Y - 38;
+    }
     if (zoom !== 1) {
       if (!this.zbuf || this.zbuf.width !== G.W) [this.zbuf, this.zctx] = makeCanvas(G.W, G.H);
       this.drawWorld(this.zctx, cam);
@@ -2666,7 +2876,10 @@ class FightScene {
       const robe = this.phase === 'intro' ? true : false;
       const a = f.act, sp = a && a.A.spin && a.ph === 'st' && a.t / a.st > .35 && a.t / a.st < .85; // back turned mid-spin
       const wear = f.hp < 35 ? 3 : f.hp < 55 ? 2 : f.hp < 78 ? 1 : 0;
-      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), FLOOR_Y, sp ? -f.facing : f.facing, { flash: f.flash > 0, robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood });
+      const face = f.drawFace || (sp ? -f.facing : f.facing);
+      if (f.rot) { ctx.save(); ctx.translate(Math.round(f.x - cam), FLOOR_Y - f.dy); ctx.rotate(f.rot); ctx.translate(-Math.round(f.x - cam), -(FLOOR_Y - f.dy)); }
+      drawFighter(ctx, f.look, f.pose, Math.round(f.x - cam), Math.round(FLOOR_Y - f.dy), face, { flash: f.flash > 0, robe, sweat: f.tired, tired: f.tired || f.state === 'down', hurt: f.hitT > 0, headgear: f.headgear, open: f.hitT > 0, phase: f.side, wear, blood: Settings.data.blood, shadow: !f.dy });
+      if (f.rot) ctx.restore();
       if (Settings.data.blood && f.bleedT > 0 && wear >= 2 && !this.ground && f.state !== 'down' && Math.random() < .015) { f.bleedT -= .3; this.parts.push({ x: f.x + f.facing * 4, y: FLOOR_Y - 47, vx: rnd(-6, 6), vy: 30, g: 520, t: 2, c: BLOOD_C[1], s: 1, fl: FLOOR_Y + rnd(-1, 5) }); }
       if (f.tells > 0 && f === this.o) { const hx = Math.round(f.x - cam), hy = FLOOR_Y - 72; Font.draw(ctx, '!', hx, hy, '#ff6a6a', { outline: OUTL }); }
       if (f.counterT > 0 && f.isPlayer) { const g = f.pose; const gx = Math.round(f.x - cam + f.facing * g.gRx), gy = FLOOR_Y - g.gRy; ctx.globalAlpha = .5 + Math.sin(G.t * 30) * .3; Gfx.circle(ctx, gx, gy, 5, '#9fd3ff'); ctx.globalAlpha = 1; }
@@ -2674,10 +2887,16 @@ class FightScene {
     BG.venueFront(ctx, cam, WORLD_W);
     for (const q of this.parts) Gfx.rect(ctx, Math.round(q.x - cam), Math.round(q.y), q.s || 1, q.s || 1, q.c);
     for (const r of this.rings) { const k = 1 - r.t / r.d, rad = 3 + k * r.r; ctx.globalAlpha = 1 - k; for (let an = 0; an < 6.28; an += .45) Gfx.rect(ctx, Math.round(r.x - cam + Math.cos(an) * rad), Math.round(r.y + Math.sin(an) * rad * .8), 1, 1, r.c); ctx.globalAlpha = 1; }
+    for (const k of this.streaks) { ctx.globalAlpha = Math.min(1, k.t * 8); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0, Math.round(k.x1 - cam), k.y1, '#ffffff'); Gfx.line(ctx, Math.round(k.x0 - cam), k.y0 + 1, Math.round(k.x1 - cam), k.y1 + 1, '#ffe27a'); ctx.globalAlpha = 1; }
     if (this.whiteT > 0) { ctx.globalAlpha = Math.min(.8, this.whiteT * 6); Gfx.rect(ctx, 0, 0, G.W, G.H, '#ffffff'); ctx.globalAlpha = 1; }
     for (const q of this.texts) Font.draw(ctx, q.s, q.x - cam, q.y, q.c, { align: 'center', outline: OUTL });
   }
   drawFinisherFX(ctx) {
+    if (this.phase === 'sig' || (this.phase === 'over' && this.sigK)) {
+      const T = this.sigT, K = this.sigK, lb = Math.min(18, T * 60), titleAt = { ferry: 2.9, breakwater: 2.5, signal: 1.95 }[K];
+      Gfx.rect(ctx, 0, 0, G.W, lb, '#000'); Gfx.rect(ctx, 0, G.H - lb, G.W, lb, '#000');
+      if (T > titleAt) { ctx.globalAlpha = Math.min(1, (T - titleAt) * 3); Font.draw(ctx, SIGS[K].n, G.W / 2, 26, '#ffe27a', { align: 'center', outline: OUTL, scale: 2 }); Font.draw(ctx, 'SIGNATURE FINISH', G.W / 2, 46, '#f4efe1', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1; }
+    }
     if (this.phase === 'finTiming') {
       // shrinking timing ring around the opponent
       const o = this.o, cx = Math.round(o.x - this.camX), cy = this.ground ? FLOOR_Y - 10 : FLOOR_Y - 40;
@@ -2701,6 +2920,7 @@ class FightScene {
     }
   }
   drawHUD(ctx) {
+    if (this.phase === 'sig') return; // letterboxed cinematic: no HUD
     if (this.phase === 'intro') {
       const s = G.safe;
       Font.draw(ctx, this.p.look.name.toUpperCase(), 10 + s.l, 30, '#9fd3ff', { outline: OUTL });
@@ -2741,7 +2961,8 @@ class FightScene {
     if (this.D.read && !(this.o.ai && this.o.ai.read)) { const o = this.openings, k = o.length; if (k >= 3 && o[k - 1] === o[k - 2] && o[k - 2] === o[k - 3]) Font.draw(ctx, 'SAME OPENING x3', lx, ty + 21, '#c9a86a', { outline: OUTL }); }
     // finisher meter (small pips) + status
     const fp = this.finProgressText();
-    if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
+    if (this.sigReady) Font.draw(ctx, '★ ' + SIGS[this.sigReady].n + ' - ' + SIGS[this.sigReady].btn.toUpperCase() + '!', W / 2, ty + 26, Math.sin(G.t * 10) > 0 ? '#ffe27a' : '#ff9a6a', { align: 'center', outline: OUTL });
+    else if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
     // phase banners
     if (this.phase === 'ready') { const txt = this.phaseT < 1.1 ? 'ROUND ' + this.round : 'FIGHT!'; Font.draw(ctx, txt, W / 2, 66, '#f4efe1', { align: 'center', scale: 2, outline: OUTL }); }
     if (this.phase === 'knockdown') { Font.draw(ctx, String(Math.min(10, Math.max(1, Math.floor(this.count) + 1))), W / 2, 56, '#ff6a6a', { align: 'center', scale: 3, outline: OUTL }); if (this.downF.isPlayer) Font.draw(ctx, 'TAP TAP TAP TO GET UP', W / 2, 86, '#f4efe1', { align: 'center', outline: OUTL }); }
@@ -2781,7 +3002,7 @@ class FightScene {
       guard: g ? (top ? 'BASE' : 'COVER') : 'GUARD',
       grapple: this.grappleLabel(f),
     };
-    const finB = this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
+    const finB = this.sigReady ? SIGS[this.sigReady].btn : this.p.fin.ready && !this.p.fin.used && this.finInRange(f) ? this.finBtnFor(f) : null;
     if (finB) lab[finB] = 'FINISH';
     const cols = { strike: '#c23b3b', kick: '#2c5fae', guard: '#2f7d4f', grapple: '#b5582b' };
     for (const [k, b] of Object.entries(L.btns)) {
@@ -3251,7 +3472,8 @@ class TitleScene {
     drawLogo(ctx, G.W / 2, 18 + G.safe.t);
     const S = Game.S, hasCareer = !!(S.career && S.career.stage !== 'prologue_new');
     const items = [];
-    if (hasCareer) items.push(['CONTINUE', () => Story.resume()]);
+    const fresh = hasCareer && (S.career.stage === 'done' || S.career.stage === 'credits');
+    if (hasCareer) items.push([fresh ? 'CONTINUE ★ CH.6' : 'CONTINUE', () => Story.resume()]);
     items.push(['NEW CAREER', () => {
       if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
       else Story.newCareer();
@@ -3261,12 +3483,12 @@ class TitleScene {
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
     if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
-    const bw = 124, bh = 15, gap = 3, x = G.W / 2 - bw / 2;
+    const bw = 124, bh = items.length > 6 ? 13 : 15, gap = items.length > 6 ? 2 : 3, x = G.W / 2 - bw / 2;
     let y = 66 + G.safe.t;
     const maxY = G.H - 6 - G.safe.b, need = items.length * (bh + gap);
     if (y + need > maxY) y = maxY - need;
     items.forEach(([l, fn], i) => { if (UI.btn(ctx, x, y + i * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
-    if (hasCareer) Font.draw(ctx, 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, G.W / 2, y - 9, '#8a90a8', { align: 'center' });
+    if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, x + bw + 6, y + 3, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { outline: OUTL });
   }
 }
 
@@ -3503,11 +3725,11 @@ class WardrobeScene {
     const s = G.safe, L = Game.look();
     OUTFIT_SETS.forEach((o, i) => {
       const ok = Game.S.unlocks[o.lock];
-      if (UI.btn(ctx, tx, y + i * 20, tw, 18, (ok ? '' : '[LOCKED] ') + o.n, { left: true, sel: this.setI === i, color: '#1e2438' })) this.setI = i;
+      if (UI.btn(ctx, tx, y + i * 15, tw, 13, (ok ? '' : '[LOCKED] ') + o.n, { left: true, sel: this.setI === i, color: '#1e2438' })) this.setI = i;
     });
     const o = OUTFIT_SETS[this.setI], ok = Game.S.unlocks[o.lock];
-    let yy = y + OUTFIT_SETS.length * 20 + 4;
-    Font.wrap(o.story, tw).forEach(l => { Font.draw(ctx, l, tx + 2, yy, '#c9c2b2'); yy += 9; });
+    let yy = y + OUTFIT_SETS.length * 15 + 3;
+    Font.wrap(o.story, tw).slice(0, 3).forEach(l => { Font.draw(ctx, l, tx + 2, yy, '#c9c2b2'); yy += 9; });
     if (ok) { if (UI.btn(ctx, tx, G.H - 28 - s.b, 110, 20, 'WEAR THIS SET', { color: '#3a2e18' })) { Object.assign(L, o.set); Game.saveAll(); G.toast('Wearing: ' + o.n); } }
     else Font.draw(ctx, 'Unlock through the story, relationships and bouts.', tx + 2, G.H - 22 - s.b, '#ff9a8a');
     if (UI.back(ctx)) this.leave();
@@ -3535,7 +3757,7 @@ class JournalScene {
     ctx.fillStyle = '#2a1e16'; ctx.fillRect(0, 0, W, G.H);
     Gfx.rect(ctx, 8 + s.l, 18, W - 16 - s.l - s.r, G.H - 22, '#e9dfc4'); Gfx.rect(ctx, W / 2 - 1, 18, 2, G.H - 22, '#c9b98f');
     for (let y = 40; y < G.H - 6; y += 10) Gfx.rect(ctx, 12 + s.l, y, W - 24 - s.l - s.r, 1, '#d9cba8');
-    const tabs = ['RIVALRY', 'CLUES', 'POSTERS', 'RESULTS', 'OUTFITS'];
+    const tabs = ['RIVALRY', 'CLUES', 'POSTERS', 'RESULTS', 'OUTFITS', 'MOVES'];
     const bx = 60 + s.l, tw = Math.floor((W - bx - 8 - s.r) / tabs.length);
     tabs.forEach((t, i) => { if (UI.btn(ctx, bx + i * tw, 3 + s.t, tw - 2, 14, t, { sel: this.tab === t, color: '#3a2a1e' })) { this.tab = t; this.sel = 0; } });
     const lx = 16 + s.l, rx = W / 2 + 8, cw = W / 2 - 24 - s.r;
@@ -3574,6 +3796,13 @@ class JournalScene {
       const c = Game.S.career; if (c) Font.draw(ctx, `Career: ${c.wins}-${c.losses}   Exhibitions won: ${c.exWins}`, rx, 24, ink);
       J.results.slice(0, 13).forEach((r, i) => { const y = 36 + i * 10, x = i < 13 ? lx : rx; Font.draw(ctx, `${r.win ? 'W' : 'L'}  ${r.opp}  (${r.m})  ${r.label}`, x, y, r.win ? '#2f5d3f' : '#7a2a28'); });
       if (!J.results.length) Font.draw(ctx, 'No fights yet.', lx, 36, faded);
+    }
+    if (this.tab === 'MOVES') {
+      Font.draw(ctx, 'PAD + BUTTON', lx, 24, '#7a2a28');
+      [['UP + STRIKE', 'Uppercut. Short range, big stun.'], ['DOWN + STRIKE', 'Body shot. Drains their stamina.'], ['DOWN + KICK', 'Leg kick. Slows them down.'], ['UP + KICK', 'Spinning kick. Slow to start, huge.'], ['HOLD + LET GO', 'Heavy strike or heavy kick.']].forEach(([k, t], i) => { Font.draw(ctx, k, lx, 36 + i * 20, ink); Font.draw(ctx, t, lx + 6, 45 + i * 20, faded); });
+      let y = 24; Font.draw(ctx, 'SIGNATURE FINISHES', rx, y, '#7a2a28'); y += 12;
+      const got = J.sigs || {};
+      for (const [k, S] of Object.entries(SIGS)) { Font.draw(ctx, (got[k] ? '★ ' : '- ') + S.n + (got[k] ? '  x' + got[k] : ''), rx, y, ink); y += 10; Font.wrap(S.how, cw - 6).forEach(l => { Font.draw(ctx, l, rx + 6, y, faded); y += 9; }); y += 3; }
     }
     if (this.tab === 'OUTFITS') {
       Font.draw(ctx, 'UNLOCKED PIECES', lx, 24, '#7a2a28');
@@ -3661,6 +3890,8 @@ const CHAPTERS = [
   { n: 3, title: 'FORTY-THREE SECONDS', sub: 'Everybody tells it their own way.', rival: 'bram', venue: 'tv', rounds: 3 },
   { n: 4, title: 'THE OTHER CORNER', sub: 'Kit gets the call first.', rival: 'sora', venue: 'tv', rounds: 3 },
   { n: 5, title: 'LAST BOAT HOME', sub: 'Title night. The tape. The truth.', rival: null, venue: 'title', rounds: 5 },
+  { n: 6, title: 'FIRST DEFENSE', sub: 'Somebody remembers what you did last year.', rival: null, venue: 'defense', rounds: 5 },
+  { n: 7, title: 'HOMETOWN', sub: 'Bucket wants the rematch. The whole town comes.', rival: 'moreno2', venue: 'hometown', rounds: 3 },
 ];
 function drawChapterArt(ctx, n, x, y, w, h, t) {
   // one distinct illustrated card per chapter
@@ -3708,6 +3939,23 @@ function drawChapterArt(ctx, n, x, y, w, h, t) {
     Gfx.rect(ctx, fx + 44, y + h * .52, 5, 4, '#ffd88a'); BG.glow(ctx, fx + 46, y + h * .54, 10, '#ffd88a', .25);
     for (let k = 0; k < 6; k++) Gfx.rect(ctx, fx + 40 + Math.sin(t * 2 + k) * 2, y + h * .66 + k * 4, 8 - k, 1, 'rgba(255,216,138,.4)');
   }
+  if (n === 6) { // a belt on an empty stool under one hard white light
+    Gfx.vgrad(ctx, x, y, w, h, '#040810', '#14303a', 8);
+    Gfx.rect(ctx, x, y + h - 22, w, 22, '#1e3038');
+    ctx.globalAlpha = .14; Gfx.poly(ctx, [[x + w / 2 - 3, y], [x + w / 2 + 3, y], [x + w / 2 + 46, y + h - 18], [x + w / 2 - 46, y + h - 18]], '#e9f4ff'); ctx.globalAlpha = 1;
+    const sx = x + w / 2;
+    Gfx.rect(ctx, sx - 12, y + h - 40, 24, 4, '#101014'); Gfx.rect(ctx, sx - 11, y + h - 36, 2, 16, '#101014'); Gfx.rect(ctx, sx + 9, y + h - 36, 2, 16, '#101014');
+    Gfx.rect(ctx, sx - 20, y + h - 46, 40, 6, '#5a3a1a'); Gfx.circle(ctx, sx, y + h - 43, 7, '#e8b923'); Gfx.circle(ctx, sx, y + h - 43, 4, '#fff2a0');
+    if (Math.sin(t * 3) > .6) Gfx.px(ctx, sx + 2, y + h - 46, '#ffffff');
+  }
+  if (n === 7) { // Greyhaven's windows lit along the harbor, and a dented bucket
+    Gfx.vgrad(ctx, x, y, w, h, '#1a0e10', '#4a2a1e', 8);
+    Gfx.rect(ctx, x, y + h * .62, w, h * .38, '#120a0c');
+    for (let i = 0; i < 14; i++) { const bx = x + 6 + i * (w / 14); Gfx.rect(ctx, bx, y + h * .4 - (i * 7) % 12, 10, h * .22 + (i * 7) % 12, '#22161a'); if ((i + Math.floor(t)) % 3) Gfx.rect(ctx, bx + 3, y + h * .46, 3, 3, '#ffd88a'); }
+    for (let i = 0; i < 10; i++) Gfx.rect(ctx, x + ((i * 37 + t * 6) % w), y + h * .7 + i * 2.5, 9, 1, 'rgba(255,216,138,.35)');
+    const bx = x + w * .78, by = y + h - 22;
+    Gfx.poly(ctx, [[bx - 9, by - 14], [bx + 9, by - 14], [bx + 7, by], [bx - 7, by]], '#b8433b'); Gfx.rect(ctx, bx - 9, by - 15, 18, 2, '#e9e2d0'); Gfx.px(ctx, bx + 3, by - 8, '#7a2a24');
+  }
   ctx.restore();
 }
 
@@ -3724,8 +3972,13 @@ const Story = {
     const L = Game.look(); L.robe = 'hoodie';
     LOG.length = 0; Game.saveAll(); this.go('prologue');
   },
-  resume() { Audio_.unlock(); this.go(Game.c().stage); },
-  set(stage) { const c = Game.c(); c.stage = stage; const m = /:(\d)/.exec(stage); if (m) c.chapter = +m[1]; Game.saveAll(); },
+  resume() {
+    Audio_.unlock(); const st = Game.c().stage;
+    if (st === 'done' || st === 'credits') return this.go('card:6');       // a finished save rolls straight into the new chapters
+    if (st === 'complete') return G.go(new ChapterSelectScene());
+    this.go(st);
+  },
+  set(stage) { const c = Game.c(); c.stage = stage; const m = /:(\d)/.exec(stage); if (m) c.chapter = +m[1]; if (c.chapter >= 6) Game.S.ext = true; Game.saveAll(); },
   go(stage) {
     this.set(stage);
     const [k, n] = stage.split(':'), N = +n;
@@ -3737,7 +3990,7 @@ const Story = {
     if (k === 'fight') return Chapters.fightNight(N);
     if (k === 'post') return Chapters.post(N, Game.c().lastResult || { win: true });
     if (k === 'finale') return Chapters.finale();
-    if (k === 'credits') return G.go(new CreditsScene(), { slow: true });
+    if (k === 'credits') return G.go(new CreditsScene(N), { slow: true });
     G.go(new TitleScene());
   },
   fight(o) {
@@ -4152,14 +4405,14 @@ class TapeScene extends Cutscene {
 
 // ------------------------------------------------------------------ Credits & chapter select
 class CreditsScene {
-  constructor() { this.t = 0; }
-  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = 'done'; } Game.S.chapterSelect = true; Game.saveAll(); }
+  constructor(n) { this.t = 0; this.n = n || 5; }
+  enter() { Audio_.play('credits'); Audio_.ambience(['rain', 'harbor']); const c = Game.S.career; if (c) { c.stage = this.n >= 7 ? 'complete' : 'done'; } Game.S.chapterSelect = true; Game.saveAll(); }
   update(dt) { this.t += dt; }
   draw(ctx) {
     const W = G.W;
     BG.harbor(ctx, G.t);
     ctx.fillStyle = 'rgba(5,6,10,.5)'; ctx.fillRect(0, 0, W, G.H);
-    const lines = ['CORNERLIGHT', '', 'A Coast Fighting League story', '', 'Greyhaven, in the rain', '', `Starring ${Game.look().name} "${Game.look().nick}"`, '', 'Ada Marlow - the corner', 'Teddy "Soap" Rook - the cutman', 'June Pell - the bell', 'Kit Navarro - the other corner', 'Victor Hale - the cards', 'Lane Cutter - the broadcast', 'Mr. Okafor - the shop', '', 'Dez Moreno  Hollis Grady  Bram Okonkwo-Vale', 'Sora Venn  Jett Dorsey', '', 'Every bulb, glove and raindrop', 'drawn in code, pixel by pixel.', 'Every sound synthesized in your browser.', '', 'Thank you for staying to the last bout.', '', 'Free pie at the diner.'];
+    const lines = ['CORNERLIGHT', '', ...(this.n >= 7 ? ['First Defense  -  Hometown', ''] : []), 'A Coast Fighting League story', '', 'Greyhaven, in the rain', '', `Starring ${Game.look().name} "${Game.look().nick}"`, '', 'Ada Marlow - the corner', 'Teddy "Soap" Rook - the cutman', 'June Pell - the bell', 'Kit Navarro - the other corner', 'Victor Hale - the cards', 'Lane Cutter - the broadcast', 'Mr. Okafor - the shop', '', 'Dez Moreno  Hollis Grady  Bram Okonkwo-Vale', 'Sora Venn  Jett Dorsey', '', 'Every bulb, glove and raindrop', 'drawn in code, pixel by pixel.', 'Every sound synthesized in your browser.', '', 'Thank you for staying to the last bout.', '', 'Free pie at the diner.'];
     const y0 = G.H - this.t * 16;
     lines.forEach((l, i) => { const y = y0 + i * 14; if (y > -10 && y < G.H) Font.draw(ctx, l, W / 2, y, i === 0 ? '#f2c14e' : '#f4efe1', { align: 'center', scale: i === 0 ? 2 : 1, outline: OUTL }); });
     // a little parade
@@ -4167,6 +4420,7 @@ class CreditsScene {
     ids.forEach((id, i) => { const x = ((this.t * 20 + i * 60) % (W + 80)) - 40; drawFighter(ctx, CAST[id].look, walkPose(POSE.stand, this.t * 1.4 + i, 1, G.t), x, 172, 1, { robe: id === 'bram' ? 'giant' : false, scale: .8 }); });
     const end = y0 + lines.length * 14 < 40;
     if ((end || this.t > 4) && UI.btn(ctx, W - 100 - G.safe.r, 6 + G.safe.t, 92, 18, end ? 'TITLE ▶' : 'SKIP')) G.go(new TitleScene());
+    if (this.n < 7 && (end || this.t > 4) && UI.btn(ctx, 8 + G.safe.l, 6 + G.safe.t, 116, 18, 'CHAPTER 6 ▶', { color: '#3a2e18' })) Story.go('card:6');
   }
 }
 class ChapterSelectScene {
@@ -4174,11 +4428,12 @@ class ChapterSelectScene {
     const W = G.W, s = G.safe;
     ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, W, G.H);
     UI.title(ctx, 'CHAPTER SELECT');
-    for (let n = 1; n <= 5; n++) {
-      const x = 14 + s.l + (n - 1) * ((W - 28 - s.l - s.r) / 5), w = (W - 28 - s.l - s.r) / 5 - 6;
+    const N = Game.S.ext ? 7 : 5;
+    for (let n = 1; n <= N; n++) {
+      const x = 14 + s.l + (n - 1) * ((W - 28 - s.l - s.r) / N), w = (W - 28 - s.l - s.r) / N - 6;
       drawChapterArt(ctx, n, x, 26, w, 70, G.t);
       Font.wrap(CHAPTERS[n].title, w).slice(0, 2).forEach((l, k) => Font.draw(ctx, l, x + w / 2, 99 + k * 9, '#f4efe1', { align: 'center' }));
-      if (UI.btn(ctx, x, 119, w, 16, 'REPLAY ' + n)) {
+      if (UI.btn(ctx, x, 119, w, 16, (N > 5 ? '' : 'REPLAY ') + n)) {
         G.go(new ConfirmScene(`Replay Chapter ${n}? Your career save moves to the start of that chapter. Stats, outfits, unlocks and the journal are kept.`, () => {
           const c = Game.S.career || Game.newCareerObj(); Game.S.career = c; c.slots = 0; c.slotLog = []; Story.go('card:' + n);
         }, () => G.go(new ChapterSelectScene()), 'REPLAY', 'BACK'), { instant: true });
@@ -4614,7 +4869,7 @@ const Chapters = {
     const giveSatin = (c.rel.ada || 0) >= 3 && !Game.S.unlocks.marlowGold;
     Story.scene(this.walkout(5, [
       { caption: 'TITLE NIGHT', sub: 'THE LAST FIGHT IN THE FERRY TERMINAL' }, { wait: 2 }, { caption: null },
-      ...(giveSatin ? [say('ada', 'Here.'), narr("Ada holds out her own satin jacket. Teal and gold. MARLOW '98 across the back."), say('ada', '{vulnerable}I gave one of these away once. {amused}Do not make me regret it twice.'), { fn: () => { Game.unlock('marlowGold', "Marlow '98 set"); Object.assign(Game.look(), OUTFIT_SETS[2].set); Game.saveAll(); } }] : []),
+      ...(giveSatin ? [say('ada', 'Here.'), narr("Ada holds out her own satin jacket. Teal and gold. MARLOW '98 across the back."), say('ada', '{vulnerable}I gave one of these away once. {amused}Do not make me regret it twice.'), { fn: () => { Game.unlock('marlowGold', "Marlow '98 set"); Object.assign(Game.look(), OUTFIT_SETS.find(o => o.id === 'marlowgold').set); Game.saveAll(); } }] : []),
       { if: () => c.flags.broadcast === 'accept', then: [say('ada', 'What you said on TV. {p}Say something true tonight. With your hands.')] },
       { if: () => c.flags.tape === 'public', then: [narr('Before the walkouts, Okafor runs the tape on the big screen. The terminal goes silent for forty-three seconds. Then it gets louder than you have ever heard it.')] },
       ...(opp === 'kit' ? [say('soap', 'Navarro throws a heavy kick right after a jab. {amused}You taught her half of that.')] : [say('soap', 'Dorsey drops his hands when he gets tired, and lunges. Make him tired.')]),
@@ -4625,6 +4880,7 @@ const Chapters = {
   },
   post5(res) {
     const W = G.W, c = Game.c(), opp = this.finalRival(), t = c.flags.tape || 'ada';
+    c.flags.champ = !!res.win; Game.saveAll();
     const truth = t === 'public' ? 'By Monday the commission re-scores Rook vs Dorsey. The record book changes one line: ROOK, TKO, ROUND 4.' : t === 'ada' ? 'Ada drives the tape to the commission herself. She does not tell anyone until the record book changes: ROOK, TKO, ROUND 4.' : 'June mails a copy to every paper on the coast, then opens the diner at six like nothing happened. The record book changes: ROOK, TKO, ROUND 4.';
     Story.scene([
       { bg: 'cage', st: { venue: 'title', cam: 20 }, music: res.win ? 'credits' : 'tension', amb: ['crowd'], actors: { player: { x: Math.round(W * .42), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'kneel' }, ada: { x: Math.round(W * .22) } } },
@@ -4667,6 +4923,148 @@ const Chapters = {
     ]);
   },
 };
+
+// ---------------------------------------------------------------------------
+// After the ending: two short chapters. Each one is a walkout, one hard bout and one outfit.
+// Both rivals remember a choice you made: Kit (helping her train) or Jett (the tape), then Moreno (the broadcast).
+// ---------------------------------------------------------------------------
+Object.assign(Chapters, {
+  wasChamp() { const c = Game.c(); if (c.flags.champ != null) return !!c.flags.champ; const r = Game.S.journal.results.find(x => x.label === 'Ch.5 Title Fight'); return r ? !!r.win : true; },
+  defenseRival() { const fin = this.finalRival(); return this.wasChamp() ? (fin === 'kit' ? 'jett' : 'kit') : fin; },
+  oppMemory(opp, champ) {
+    const c = Game.c(), f = c.flags;
+    if (opp === 'kit') return [
+      ...(f.helpedKit ? [say('kit', champ ? "{amused}You helped me get ready for Jett. Then you took the belt off me in front of the whole terminal." : '{amused}Last year I beat you in the terminal. {p}You taught me half of what I hit you with.')]
+        : [say('kit', "You told me you had to focus on your own fight. {p}So I focused on mine. For a whole year."), say('kit', '{amused}I am not mad. {angry}I am a little mad.')]),
+      ...(f.kitGloves ? [say('kit', '{amused}Bring my red gloves. I want them back when I win.')] : []),
+    ];
+    const t = f.tape || 'ada';
+    return [
+      say('jett', t === 'public' ? 'You played that tape on the big screen. My father was in the third row.' : t === 'june' ? 'June Pell mailed that tape to every paper on the coast. {p}My father reads all of them.' : 'Marlow drove that tape to the commission herself. {p}You handed it to her.'),
+      say('jett', champ ? "{angry}He hasn't left the house since. I have. I'm coming for the only thing he ever won that still counts." : '{amused}I beat you anyway. Record book or not. {neutral}Now I defend it against you.'),
+    ];
+  },
+  intro6() {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    Story.scene([
+      { bg: 'gym', st: { bulb: 'lit', chapter: 5, ladder: false }, music: 'town', amb: ['rain'], actors: { player: { x: Math.round(W * .38) }, ada: { x: Math.round(W * .6), face: -1 }, soap: { x: Math.round(W * .78), face: -1 } } },
+      { caption: 'ONE YEAR LATER', sub: "MARLOW'S GYM  -  GREYHAVEN" }, { wait: 1.8 }, { caption: null },
+      narr(champ ? 'The belt hangs under the leak. Ada has moved the bucket another six inches.' : 'The bucket is right where it has always been. The belt lives somewhere else this year.'),
+      say('ada', champ ? 'The new owners want a defense. First card in the new arena, across the harbor.' : 'The champion has to defend. {p}The new owners picked you.'),
+      say('ada', opp === 'kit' ? 'Kit Navarro.' : 'Jett Dorsey.'),
+      { actor: { [opp]: { x: W + 20, face: -1 } } }, { move: opp, x: Math.round(W * .2), speed: 60, waitMove: true }, { actor: { [opp]: { face: 1 } } },
+      ...this.oppMemory(opp, champ),
+      { actor: { [opp]: null } },
+      say('soap', 'One more thing. Teddy Rook had a finish nobody ever saw. {p}Because nobody saw round four.'),
+      say('soap', 'Catch the kick. Let them hop once. Then put them through the floor. {amused}We called it Last Ferry.'),
+      narr('SIGNATURE FINISHES: LAST FERRY, BREAKWATER and NIGHT SIGNAL work in any fight. How to earn each one is in the journal under MOVES.'),
+      { fn: () => Game.rivalry(opp === 'kit' ? 'Kit Navarro came to the gym to ask for the title fight herself.' : 'Jett Dorsey came to the gym to talk about the tape.') },
+      { go: () => Story.go('fight:6') },
+    ]);
+  },
+  night6() {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    Story.scene([
+      { bg: 'corridor', st: { door: 0, cleared: true }, music: null, amb: ['crowd', 'buzz'], muffle: true, actors: { player: { x: W - 104, robe: true }, ada: { x: W - 150, face: 1 }, soap: { x: W - 182, face: 1 } } },
+      { caption: champ ? 'FIRST DEFENSE' : 'TITLE FIGHT', sub: 'THE NEW ARENA, ACROSS THE HARBOR' }, { wait: 1.8 }, { caption: null },
+      say('soap', champ ? 'I carry the belt in. You carry it out. {amused}That is the deal.' : 'Same tape as last year. {amused}Different soap. Harbor Grand.'),
+      { if: () => opp === 'kit' && c.flags.kitGloves, then: [narr("Kit's red loaners are in your bag. You are giving them back tonight, one way or the other.")] },
+      ...(opp === 'kit' ? [say('ada', 'Navarro throws a heavy kick off her jab. {p}When she is hurt she kicks more. Catch one.')] : [say('ada', 'Dorsey drops his hands and lunges when he is tired. {p}Kick the leg early. Make him tired.')]),
+      say('ada', 'They know you now. {amused}Show them something new.'),
+      { sfx: 'latch' }, narr('Someone on the other side lifts the latch.'),
+      { tween: 'door', to: 1, dur: 1.6 },
+      narr('White light. A new building that does not leak. Yet.'),
+      { muffle: false, sfx: 'cheer' },
+      { bg: 'cage', st: { venue: 'defense', cam: 20 }, actors: { player: { x: 24, robe: true } } },
+      { walk: { from: 24, to: W - 70, hint: 'WALK TO THE CAGE  →' } },
+      { sfx: 'announcer' },
+      { go: () => Story.fight({ rival: opp + '2', venue: 'defense', rounds: 5, label: 'Ch.6 First Defense', after: res => Chapters.result(6, res) }) },
+    ]);
+  },
+  post6(res) {
+    const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
+    c.flags.defended = !!res.win; Game.saveAll();
+    const sig = res.sig ? SIGS[res.sig].n : null;
+    Story.scene([
+      { bg: 'cage', st: { venue: 'defense', cam: 20 }, music: res.win ? 'credits' : 'tension', amb: ['crowd'], actors: { player: { x: Math.round(W * .4), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'kneel' }, ada: { x: Math.round(W * .2) }, [opp]: { x: Math.round(W * .66), face: -1, pose: res.win ? 'sit' : 'stand' } } },
+      ...(sig === 'LAST FERRY' ? [narr('In the corner, Soap is very still. Then he laughs, once, like something came loose.')] : []),
+      ...(res.win ? [narr(champ ? 'Still champion. The belt goes back under the leak.' : 'The belt changes hands. Soap carries it out, like he said he would.')] : [narr(champ ? 'The belt goes home with someone else. It sounds very far off.' : 'Not this year. It sounds very far off.')]),
+      ...(opp === 'kit' ? [
+        res.win ? say('kit', '{amused}Okay. OKAY. {vulnerable}Next year I am bringing Tomas to your corner to fix whatever you are.') : say('kit', '{amused}Told you I was a little mad.'),
+        ...(c.flags.kitGloves ? [narr('You hand back the red loaners. Kit looks at them for a long time, then hands them right back.'), say('kit', '{vulnerable}Dad would want them used.')] : []),
+      ] : [
+        res.win ? say('jett', '{vulnerable}...My father said you would do that. He watches all your fights. {p}He just will not admit it.') : say('jett', '{amused}Tell Rook I said hello. {neutral}I mean it. Tell him.'),
+      ]),
+      narr('Back in the locker room, Soap lays something on the bench. Black satin, a gold plate stitched over the heart.'),
+      say('soap', '{amused}Hotel curtain. Lining. {p}Do not ask which hotel.'),
+      { fn: () => Game.unlock('defenseSet', 'Defense Night set') },
+      narr('Lasting change: the Defense Night set is in your wardrobe.'),
+      { go: () => Story.go('card:7') },
+    ]);
+  },
+  // ================================================================ CH7 HOMETOWN
+  intro7() {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    const r1 = Game.S.journal.results.find(x => x.label === 'Ch.1 Local Card'), won1 = r1 ? r1.win : true;
+    Story.scene([
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: 'town', amb: ['rain', 'diner'], actors: { player: { x: Math.round(W * .3) }, june: { x: Math.round(W * .48), face: -1 }, moreno: { x: Math.round(W * .7), face: -1 } } },
+      narr("Pell's Night Diner. A very large man is eating pie standing up, which June does not allow."),
+      say('june', '{angry}Sit down, Dez.'),
+      say('moreno', won1 ? 'You beat me in the old hall. Your first fight. {p}I have watched it forty times.' : 'I beat you in the old hall. Your first fight. {amused}You remember. I remember.'),
+      ...(b === 'accept' ? [say('moreno', '{angry}Then you went on TV and said Rook hit late. My uncle was in the cheap seats that night.'), say('moreno', 'He said the lights never flickered. {p}Not once.')]
+        : b === 'challenge' ? [say('moreno', '{amused}Then you stood there on live TV and asked Lane Cutter about the bell. My whole crew stood up in the bar.')]
+          : [say('moreno', '{amused}Then you unclipped the mic and walked off Lane Cutter\'s set. The cannery still plays that clip at lunch.')]),
+      { fn: () => Game.rivalry(b === 'accept' ? 'Dez Moreno has not forgotten what you said on TV.' : b === 'challenge' ? 'Dez Moreno still talks about you calling out Lane Cutter on air.' : 'Dez Moreno plays the clip of you walking off set at the cannery.') },
+      say('moreno', 'Cannery fund night at the old hall. Whole town is paying. {p}I want the rematch. Hometown. No belts.'),
+      say('june', 'I am catering. {amused}Pie is not free.'),
+      { choice: [
+        { t: 'You got it, Bucket.', set: { rematch: 'yes' }, then: [say('moreno', '{amused}Good. I got better. Ask anybody.')] },
+        { t: 'Only if the pie is free.', set: { rematch: 'pie' }, fn: () => Game.rel('june', 1), then: [say('june', '{angry}...'), say('june', '{amused}One slice.')] },
+      ] },
+      { go: () => Story.go('fight:7') },
+    ]);
+  },
+  night7() {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    Story.scene([
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: null, amb: ['rain', 'crowd'], actors: { bert: { x: Math.round(W * .3), face: -1 }, okafor: { x: Math.round(W * .46), face: -1 }, kit: { x: Math.round(W * .62), face: -1 }, ines: { x: Math.round(W * .78), face: -1 } } },
+      { caption: 'HOMETOWN NIGHT', sub: 'CANNERY FUND CARD  -  THE OLD HALL' }, { wait: 1.8 }, { caption: null },
+      narr('No corridor tonight. The whole town waits in the diner, and you walk out through the middle of it.'),
+      { walk: { from: 24, to: W - 50, hint: 'WALK OUT THROUGH THE DINER  →' } },
+      say('bert', 'Rain since 1987. {amused}Still logging it.'),
+      say('okafor', 'Everything here has had one life already. {p}Go give it another.'),
+      say('kit', c.flags.defended ? '{amused}Champ walks out through a diner. Only in Greyhaven.' : '{amused}Win this one for the cannery. Then we spar. Loser buys pie.'),
+      { bg: 'cage', st: { venue: 'hometown', cam: 20 }, music: null, amb: ['crowd'], actors: { player: { x: Math.round(W * .4), robe: true }, ada: { x: Math.round(W * .2) }, moreno: { x: Math.round(W * .7), face: -1, robe: true } } },
+      { sfx: 'cheer' },
+      narr('Moreno walks out carrying a dented fire bucket. The hall goes quiet. Then everybody stomps the bleachers.'),
+      say('ada', 'Same hall as your first fight. {amused}The bulb over the left corner is still out.'),
+      say('soap', 'He answers two hits with a heavy now. {p}He learned that from losing. Do not stand there after the second one.'),
+      { sfx: 'announcer' },
+      { go: () => Story.fight({ rival: 'moreno2', venue: 'hometown', rounds: 3, label: 'Ch.7 Hometown', after: res => Chapters.result(7, res) }) },
+    ]);
+  },
+  post7(res) {
+    const W = G.W, c = Game.c(), b = c.flags.broadcast || 'walk';
+    const r1 = Game.S.journal.results.find(x => x.label === 'Ch.1 Local Card'), won1 = r1 ? r1.win : true;
+    Story.scene([
+      { bg: 'cage', st: { venue: 'hometown', cam: 20 }, music: res.win ? 'credits' : 'town', amb: ['crowd'], actors: { player: { x: Math.round(W * .42), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'stand' }, moreno: { x: Math.round(W * .62), face: -1 } } },
+      won1 && res.win ? say('moreno', '{amused}Two and oh. {p}Forty-one times. I am going to watch this one forty-one times.') : !won1 && !res.win ? say('moreno', '{amused}Two and oh. Next year bring the whole gym.') : say('moreno', '{amused}One and one. {p}That is how it should be in a hometown.'),
+      say('moreno', b === 'accept' ? '{vulnerable}You said something true tonight. With your hands. Ada told me to tell you that.' : b === 'challenge' ? '{amused}Lane Cutter is in the third row. He paid for his ticket. I checked.' : '{amused}Do not walk off yet. I have something for you.'),
+      narr('Moreno holds out a coat. Heavy canvas, cannery red, the reflective stripes gone dull. He wore it the night of the fire.'),
+      say('moreno', 'I carried water in this. {p}Your turn to carry something.'),
+      { fn: () => Game.unlock('bucketSet', 'Bucket Brigade set') },
+      narr('Lasting change: the Bucket Brigade set is in your wardrobe. The cannery fund is full by midnight.'),
+      { bg: 'diner', st: { photo: b === 'challenge' }, music: 'town', amb: ['rain', 'diner'], actors: { player: { x: Math.round(W * .3) }, june: { x: Math.round(W * .45), face: -1 }, ada: { x: Math.round(W * .64), face: -1, pose: 'sit' }, soap: { x: Math.round(W * .74), face: -1, pose: 'sit' }, moreno: { x: Math.round(W * .86), face: -1, pose: 'sit' } } },
+      narr('The booth is full again. It needs to be a bigger booth.'),
+      say('june', '{amused}Pie. Not a question.'),
+      say('soap', '{amused}Harbor Grand. Lemon.'),
+      say('ada', () => Game.c().flags.firstReply === 'sleep' ? '{amused}Sleep tonight. That is an order.' : '{amused}Full house. {p}You like it full now?'),
+      say('player', () => Game.c().flags.firstReply === 'sleep' ? 'Maybe.' : 'I like it full.'),
+      { wait: 1 },
+      { go: () => Story.go('credits:7') },
+    ]);
+  },
+});
 
 // ---------------------------------------------------------------------------
 // Town: who's around, what they say, and what changes over the season
