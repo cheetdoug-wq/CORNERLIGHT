@@ -245,6 +245,12 @@ function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
     for (let i = 0; i < 2; i++) pix(add(add(H, u, 6 + i * 3.2), f, ww / 2 - 1.5 + tw * .5), sD);
     pix(add(add(N, u, -3), f, cw / 2 - 1), sH);
     if (opt.sweat) { pix(add(add(N, u, -3 - (G.t * 7 % 6)), f, cw / 2 - 2), '#cfe8ff'); }
+    if (look.top) { // sports top
+      const band = [add(add(N, u, -1.2), f, -cw / 2 + .2), add(add(N, u, -1.2), f, cw / 2 - 1.6), tP[4], add(add(N, u, -9.5), f, cw / 2 + tw * 1.2 + .2), add(add(N, u, -9.5), f, -cw / 2 - .4)];
+      polyL(band, look.top);
+      const e = [add(add(N, u, -9.5), f, -cw / 2 - .4), add(add(N, u, -9.5), f, cw / 2 + tw * 1.2 + .2)].map(sc);
+      Gfx.line(ctx, e[0][0], e[0][1], e[1][0], e[1][1], col(look.topTrim || shade(look.top, .35)));
+    }
   } else {
     if (C_.jacket) { // open jacket panels
       polyL([tP[0], tP[1], tP[2], add(add(N, u, -1), f, 0), add(H, f, -1)], C_.jacket);
@@ -477,7 +483,7 @@ const CAST = {
   ada: { name: 'Ada Marlow', look: defaultLook({ skin: 1, build: 'lean', face: 2, nose: 1, brow: 3, hair: 'bun', hairColor: 5, facial: 'none', clothes: { shirt: '#2a2733', jacket: '#1f7f7a', trim: '#e8b923', sleeve: '#1f7f7a', longSleeve: true, pants: '#2c2a30', shoes: '#191418' }, glasses: true }), voice: 300, wave: 'triangle', port: 'ada' },
   june: { name: 'June Pell', look: defaultLook({ skin: 5, build: 'heavy', face: 0, nose: 2, brow: 0, hair: 'afro', hairColor: 4, clothes: { shirt: '#b8433b', apron: '#efe9dc', pants: '#2f3242', shoes: '#191418' } }), voice: 420, wave: 'square', port: 'june' },
   soap: { name: 'Soap', look: defaultLook({ skin: 6, build: 'mid', face: 1, nose: 3, brow: 1, hair: 'bald', hairColor: 5, facial: 'mustache', clothes: { shirt: '#6b6f52', sleeve: '#6b6f52', longSleeve: true, pants: '#3b3a3f', shoes: '#191418' } }), voice: 170, wave: 'triangle', port: 'soap' },
-  kit: { name: 'Kit Navarro', look: defaultLook({ name: 'Kit Navarro', nick: 'Second Wind', skin: 2, build: 'lanky', face: 3, nose: 2, brow: 2, hair: 'ponytail', hairColor: 1, gloves: 'loaner', corner: 1, shortsPat: 'stripe', waist: 'white', shortsCut: 0, robe: 'hoodie', victory: 'sky', style: 'kicker' }), voice: 520, wave: 'square', port: 'kit' },
+  kit: { name: 'Kit Navarro', look: defaultLook({ name: 'Kit Navarro', nick: 'Second Wind', skin: 2, build: 'lanky', face: 3, nose: 2, brow: 2, hair: 'ponytail', hairColor: 1, top: '#9c3a33', topTrim: '#e9e3d4', gloves: 'loaner', corner: 1, shortsPat: 'stripe', waist: 'white', shortsCut: 0, robe: 'hoodie', victory: 'sky', style: 'kicker' }), voice: 520, wave: 'square', port: 'kit' },
   victor: { name: 'Victor Hale', look: defaultLook({ skin: 0, build: 'heavy', face: 1, nose: 0, brow: 1, hair: 'swept', hairColor: 4, clothes: { shirt: '#e9e6df', jacket: '#24283a', sleeve: '#24283a', longSleeve: true, pants: '#24283a', shoes: '#0e0c10', tie: '#8c2a2a' }, glasses: true }), voice: 210, wave: 'sawtooth', port: 'victor' },
   lane: { name: 'Lane Cutter', look: defaultLook({ skin: 3, build: 'mid', face: 2, nose: 0, brow: 3, hair: 'swept', hairColor: 3, clothes: { shirt: '#d9d3e6', jacket: '#7a2f3f', sleeve: '#7a2f3f', longSleeve: true, pants: '#2a2733', shoes: '#0e0c10' }, headset: true }), voice: 360, wave: 'square', port: 'lane' },
   okafor: { name: 'Mr. Okafor', look: defaultLook({ skin: 7, build: 'mid', face: 0, nose: 2, brow: 0, hair: 'buzz', hairColor: 4, facial: 'beard', clothes: { shirt: '#c9b98f', jacket: '#5a4a32', pants: '#3a3530', shoes: '#191418' }, glasses: true }), voice: 250, wave: 'triangle', port: 'okafor' },
