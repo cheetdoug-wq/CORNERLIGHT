@@ -108,6 +108,14 @@ const Audio_ = {
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
     s.connect(f); f.connect(g); g.connect(dest || this.sfxG); s.start(t, Math.random() * 1.5); s.stop(t + d + .05);
   },
+  // filtered noise with a moving centre: whooshes and crowd 'ooohs'
+  sweep(t, d, f0, f1, vol, q = 1) {
+    const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = this.noise; f.type = 'bandpass'; f.Q.value = q;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + d * .25); g.gain.exponentialRampToValueAtTime(.001, t + d);
+    s.connect(f); f.connect(g); g.connect(this.sfxG); s.start(t, Math.random() * 1.5); s.stop(t + d + .05);
+  },
   bell(t, n = 1, vol = .25) {
     for (let k = 0; k < n; k++) {
       const tt = t + k * .32;
@@ -154,6 +162,13 @@ const Audio_ = {
       case 'finKick': this.tone(200, t, .4, 'triangle', .15, null, 4); this.noiseHit(t + .25, .3, 2000, .3, null, 'bandpass'); break;
       case 'finGrapple': this.tone(70, t, .9, 'sine', .3, null, .7); this.noiseHit(t, .8, 150, .3, null, 'lowpass'); break;
       case 'type': this.tone(900, t, .02, 'square', .02); break;
+      // fight impacts: each target sounds different
+      case 'snap': this.noiseHit(t, .035, 3200, .4 * p, null, 'highpass'); this.noiseHit(t, .09, 1300, .35 * p, null, 'bandpass', 1.5); this.kick(t, .55 * p); this.tone(180, t, .07, 'square', .08 * p, null, .4); break;
+      case 'body': this.kick(t, .85 * p); this.noiseHit(t, .16, 420, .45 * p, null, 'lowpass'); this.tone(70, t, .14, 'sine', .25 * p, null, .6); this.noiseHit(t + .1, .25, 900, .07 * p, null, 'bandpass', 2); break;
+      case 'leg': this.noiseHit(t, .05, 2000, .45 * p, null, 'bandpass', .9); this.noiseHit(t, .1, 700, .25 * p, null, 'lowpass'); this.kick(t, .35 * p); break;
+      case 'swish': this.sweep(t, .16, 600, 2400, .09 * p, 1.2); break;
+      case 'ooh': this.sweep(t + .06, .9, 520, 330, .18 * p, 4); this.sweep(t + .06, .9, 950, 720, .08 * p, 5); break;
+      case 'ko': this.kick(t, 1); this.tone(110, t, 1.1, 'sine', .4, null, .25); this.noiseHit(t, .9, 250, .5, null, 'lowpass'); this.noiseHit(t + .02, .12, 3000, .3, null, 'highpass'); this.sweep(t + .35, 1.6, 600, 1200, .2, .6); break;
     }
   },
   chirp(pitch, ch, wave = 'square') {

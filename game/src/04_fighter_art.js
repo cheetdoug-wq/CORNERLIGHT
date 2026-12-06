@@ -84,6 +84,17 @@ Object.assign(POSE, {
   gMount: P({ hx: 0, hy: 10, lean: .2, twist: .4, tilt: -.4, gFx: 10, gFy: 20, gRx: 6, gRy: 18, fFx: 9, fFy: 0, fRx: -9, fRy: 0, aF: -1.2, aR: -1.2, kneeBack: 1 }),
   gBottom: P({ hx: -12, hy: 4, lean: -1.5, twist: .3, tilt: .3, gFx: -4, gFy: 16, gRx: -8, gRy: 14, fFx: 10, fFy: 8, fRx: 6, fRy: 2, aF: .2 }),
   gBottomPush: P({ hx: -14, hy: 4, lean: -1.4, twist: .3, tilt: .3, gFx: -4, gFy: 18, gRx: -8, gRy: 14, fFx: 18, fFy: 9, fRx: 7, fRy: 3, aF: 1.2 }),
+  // directional moves + their hit reactions
+  upWind: P({ hx: 1, hy: 24.5, lean: .3, twist: .5, tilt: .15, gFx: 12, gFy: 48, gRx: 9, gRy: 33 }),
+  uppercut: P({ hx: 3.5, hy: 28.5, lean: .05, twist: .9, tilt: -.25, gFx: 9, gFy: 48, gRx: 19, gRy: 61, fRx: -7, aR: .3 }),
+  bodyWind: P({ hx: -1, hy: 24, lean: .22, twist: .3, gFx: 10, gFy: 46, gRx: 6, gRy: 44 }),
+  bodyShot: P({ hx: 4, hy: 22.5, lean: .55, twist: .3, tilt: .1, gFx: 29, gFy: 37, gRx: 8, gRy: 47, fRx: -11 }),
+  legWind: P({ hx: -.5, hy: 27, lean: -.04, twist: .6, fRx: -8, fRy: 2, gFx: 11, gFy: 49 }),
+  legKick: P({ hx: 1.5, hy: 28, lean: -.2, twist: 1, fFx: 4, fRx: 27, fRy: 9, aR: .4, gFx: 10, gFy: 51, gRx: -2, gRy: 44 }),
+  spinWind: P({ hx: -2, hy: 27.5, lean: .15, twist: 1, tilt: -.1, fRx: -2, fRy: 4, fFx: 8, gFx: 6, gFy: 48, gRx: 2, gRy: 46 }),
+  spinKick: P({ hx: -2, hy: 30, lean: -.55, twist: 1, fFx: 2, fFy: 0, fRx: 32, fRy: 46, aR: 1.4, gFx: 4, gFy: 50, gRx: -6, gRy: 40, tilt: .1 }),
+  snapBack: P({ hx: -4, hy: 27.5, lean: -.38, tilt: -.7, gFx: 10, gFy: 44, gRx: 0, gRy: 42 }),
+  legHit: P({ hx: -1, hy: 25.5, lean: .15, tilt: .1, fFx: 7, fFy: 3, aF: .5, gFx: 11, gFy: 44, gRx: 6, gRy: 42 }),
 });
 
 function walkPose(base, phase, amt, t) {
@@ -381,6 +392,11 @@ function drawHead(ctx, look, C, hu, hf, hr, sc, L, col, skin, sD, sDD, sH, hc, o
   if (look.glasses) { pix(r * .45, .9, '#cfd6e6'); pix(r * .72, .9, '#cfd6e6'); pix(r * .58, 1.6, '#5d6680'); }
   if (look.headset) { const a = sc(hp(-r * .2, r + .5)), b = sc(hp(-r * .2, -1)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col('#2a2a33')); pix(r * .4, -r * .6, '#2a2a33'); }
   if (look.scar) pix(r * .62, 2.6, '#e8b0a0');
+  // fight wear: a swelling eye, then a cut brow, then a bloody nose
+  const wear = opt.wear | 0;
+  if (wear >= 1) pix(r * .58, -.1, shade(skin, -.32));
+  if (wear >= 2) { pix(r * .5, .2, '#7a4a6a'); if (opt.blood) { pix(r * .62, 2.4, '#c4141e'); pix(r * .8, 2.6, '#c4141e'); pix(r * .86, 1.6, '#9a0c14'); pix(r * .9, .6, '#9a0c14'); } }
+  if (wear >= 3 && opt.blood) { pix(r * 1.0, -1.9, '#b3121c'); pix(r * .95, -2.7, '#8e0c14'); pix(r * .85, -r * .55 - 1.2, '#8e0c14'); pix(r * .3, 2.8, '#c4141e'); }
 }
 
 function drawRobe(ctx, robe, look, corner, g, sc, L, polyL, cap, col, opt) {

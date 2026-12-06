@@ -95,18 +95,19 @@ class SettingsScene {
       ['Text speed', ['SLOW', 'NORMAL', 'FAST', 'INSTANT'][S.textSpeed], () => S.textSpeed = (S.textSpeed + 1) % 4],
       ['Difficulty', DIFF[S.difficulty].n.toUpperCase(), () => S.difficulty = (S.difficulty + 1) % 3],
       ['Round length', ['45 SEC', '60 SEC', '90 SEC'][S.roundLen], () => S.roundLen = (S.roundLen + 1) % 3],
+      ['Blood', S.blood ? 'ON' : 'OFF', () => S.blood = !S.blood],
     ];
-    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 17;
+    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 14;
     rows.forEach((r, i) => {
-      const y = 24 + i * (rh + 2) + s.t;
+      const y = 21 + i * (rh + 1) + s.t;
       Font.draw(ctx, r[0], x0, y + 5, '#f4efe1');
       if (r[3] === 'vol') {
         if (UI.btn(ctx, x1 - 112, y, 22, rh, '-')) { r[2](r[1] - 1); Audio_.applyVolume(); Game.saveAll(); }
-        for (let k = 0; k < 10; k++) Gfx.rect(ctx, x1 - 86 + k * 6, y + 4, 4, 9, k < r[1] ? '#f2c14e' : '#2a3350');
+        for (let k = 0; k < 10; k++) Gfx.rect(ctx, x1 - 86 + k * 6, y + 3, 4, 8, k < r[1] ? '#f2c14e' : '#2a3350');
         if (UI.btn(ctx, x1 - 22, y, 22, rh, '+')) { r[2](r[1] + 1); Audio_.applyVolume(); Game.saveAll(); }
       } else if (UI.btn(ctx, x1 - 112, y, 112, rh, r[1])) { r[2](); Audio_.applyVolume(); Game.saveAll(); }
     });
-    Font.draw(ctx, 'Difficulty changes AI decisions, reaction time and habits - never your controls.', G.W / 2, G.H - 14 - s.b, '#6a7090', { align: 'center' });
+    Font.draw(ctx, 'Difficulty changes how the AI thinks - never your controls.', G.W / 2, G.H - 14 - s.b, '#6a7090', { align: 'center' });
     if (UI.back(ctx)) this.back();
   }
 }

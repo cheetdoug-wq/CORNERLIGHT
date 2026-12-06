@@ -372,6 +372,7 @@ class DrillScene extends FightScene {
       { t: 'GUARD', h: 'Soap throws slow heavies. HOLD GUARD before they land. Block two.' },
       { t: 'PARRY + COUNTER', h: 'Press GUARD just as the punch arrives (watch for NOW!), then STRIKE right away.' },
       { t: 'HEAVY', h: 'HOLD STRIKE, then let go to throw a heavy. Land one. A miss leaves you open.' },
+      { t: 'MIX IT UP', h: 'Pad UP or DOWN + STRIKE or KICK = uppercut, body shot, leg kick, spin kick. Land two kinds.' },
       { t: 'GRAPPLE', h: 'Get close and tap GRAPPLE for a takedown. On the ground: STRIKE, GRAPPLE, or back off with the pad.' },
     ];
   }
@@ -391,15 +392,16 @@ class DrillScene extends FightScene {
       if (S === 2 && p.r.counters >= 1) this.advance();
     }
     if (S === 3) { o.moveIn = d > 30 ? .5 : 0; if (p.r.heavyLanded >= 1) this.advance(); }
-    if (S === 4) { o.moveIn = 0; if (p.r.tds >= 1 && !this.ground) this.advance(); }
+    if (S === 4) { o.moveIn = d > 32 ? .5 : 0; if (Object.keys(p.r.specials || {}).length >= 2) this.advance(); }
+    if (S === 5) { o.moveIn = 0; if (p.r.tds >= 1 && !this.ground) this.advance(); }
   }
-  advance() { this.step++; Audio_.sfx('good'); this.floatText(this.p, 'NICE', '#9fffb0'); this.p.r = Object.assign(this.p.r, { blocked: 0, parries: 0, counters: 0, heavyLanded: 0, tds: 0 }); if (this.step >= this.steps.length) { this.phase = 'over'; setTimeout(() => this.onDone(true), 900); } }
+  advance() { this.step++; Audio_.sfx('good'); this.floatText(this.p, 'NICE', '#9fffb0'); this.p.r = Object.assign(this.p.r, { blocked: 0, parries: 0, counters: 0, heavyLanded: 0, tds: 0, specials: {} }); if (this.step >= this.steps.length) { this.phase = 'over'; setTimeout(() => this.onDone(true), 900); } }
   drawHUD(ctx) {
     const W = G.W, s = G.safe;
     if (this.step < this.steps.length) {
       const st = this.steps[this.step];
       UI.panel(ctx, 8 + s.l, 6 + s.t, W - 110 - s.l - s.r, 30, 'rgba(20,18,30,.92)', '#e8d9b0');
-      Font.draw(ctx, `DRILL ${this.step + 1}/5: ${st.t}`, 14 + s.l, 9 + s.t, '#e8b923');
+      Font.draw(ctx, `DRILL ${this.step + 1}/${this.steps.length}: ${st.t}`, 14 + s.l, 9 + s.t, '#e8b923');
       Font.wrap(st.h, W - 126 - s.l - s.r).slice(0, 2).forEach((l, i) => Font.draw(ctx, l, 14 + s.l, 18 + s.t + i * 9, '#f4efe1'));
       const o = this.o;
       if (this.step === 2 && o.act && o.act.type === 'heavy' && o.act.ph === 'st' && o.act.st - o.act.t < .17) Font.draw(ctx, 'NOW!', o.x - this.camX, FLOOR_Y - 84, '#9fd3ff', { align: 'center', scale: 2, outline: OUTL });

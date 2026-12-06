@@ -265,7 +265,7 @@ const Store = {
 };
 
 const Settings = {
-  data: { music: .6, sfx: .8, mute: false, reducedMotion: false, shake: true, textSpeed: 1, difficulty: 1, roundLen: 1, haptics: true },
+  data: { music: .6, sfx: .8, mute: false, reducedMotion: false, shake: true, textSpeed: 1, difficulty: 1, roundLen: 1, haptics: true, blood: true },
   load() {
     const s = Store.read();
     if (s && s.settings) Object.assign(this.data, s.settings);
