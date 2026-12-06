@@ -490,6 +490,7 @@ const BG = {
       Gfx.vgrad(ctx, 0, fy - 8, W, 48, this.weather === 'snow' ? '#c9d6e6' : '#2e4a24', this.weather === 'snow' ? '#8a9ab0' : '#1e2a16', 6);
       for (let i = 0; i < 50; i++) { const x = Math.round((i * 31) % worldW - camX); if (x > -2 && x < W) Gfx.rect(ctx, x, fy - 9, 1, 2 + i % 3, this.weather === 'snow' ? '#e9f0fa' : '#4a7a32'); }
     }
+    else this.nature(ctx, camX, t, kind, worldW, px);
     const V = VENUES[kind] || {};
     if (V.covered) return;
     if (dim) { ctx.fillStyle = `rgba(14,20,34,${dim})`; ctx.fillRect(0, 0, W, fy - 8); }
@@ -505,6 +506,7 @@ const BG = {
       else if (kind === 'market') { Gfx.rect(ctx, bx - 4, 126, 30, 26, '#5a4030'); Gfx.rect(ctx, bx - 4, 126, 30, 2, '#7a5a40'); for (let k = 0; k < 4; k++) Gfx.circle(ctx, bx + 2 + k * 7, 124, 3, ['#ff9a4a', '#e8b923', '#c23b3b', '#9fffb0'][k]); }
       else if (kind === 'garage') { Gfx.rect(ctx, bx + 4, 96, 16, 56, '#5a5c64'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 4, 132 + k * 5, 16, 2, '#e8b923'); }
       else if (kind === 'forest') { Gfx.rect(ctx, bx - 4, 132, 34, 8, '#4a3020'); Gfx.circle(ctx, bx - 4, 136, 4, '#6a4a30'); Gfx.rect(ctx, bx + 2, 128, 4, 24, '#3a2414'); }
+      else if (this.natureFront(ctx, kind, bx)) { /* nature maps */ }
       else if (kind === 'cliff') { Gfx.poly(ctx, [[bx - 6, 152], [bx + 2, 124], [bx + 16, 118], [bx + 28, 130], [bx + 30, 152]], '#4a4a52'); Gfx.rect(ctx, bx + 6, 124, 8, 2, '#6a6a74'); }
     }
   },

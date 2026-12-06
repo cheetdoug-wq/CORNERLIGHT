@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.14';
+const GAME_VER = '1.15';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -150,7 +150,7 @@ class SettingsScene {
 
 // ------------------------------------------------------------------ Quick Fight
 const QUICK_RIVALS = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett'];
-const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['ferry', 'FERRY DECK'], ['market', 'MARKET'], ['garage', 'GARAGE'], ['forest', 'FOREST'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
+const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['ferry', 'FERRY DECK'], ['market', 'MARKET'], ['garage', 'GARAGE'], ['forest', 'FOREST'], ['lake', 'LAKE'], ['bloom', 'MEADOW'], ['river', 'RIVER'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
 const QUICK_SKY = [['random', 'RANDOM'], ['clear', 'CLEAR'], ['rain', 'RAIN'], ['snow', 'SNOW'], ['fog', 'FOG']];
 class QuickFightScene {
   enter() { Audio_.play('title'); }
