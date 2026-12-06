@@ -35,3 +35,11 @@ Chapters 6 (*First Defense*) and 7 (*Hometown*) follow the original ending. A
 finished save continues straight into Chapter 6 from CONTINUE on the title
 screen. Each chapter has a walkout, one hard bout and one unlockable outfit set
 (Defense Night, Bucket Brigade).
+
+## Cheat code
+
+Settings → **Cheat code** → type `CHEETKIT` (or `MAXOUT`). It maxes every stat,
+sets cash to $9999, unlocks and buys every outfit piece, and opens chapter
+select with all 7 chapters. It sticks to the save, and new careers start maxed too.
+
+Training is also easier: a wider, slower green zone, 2 clean reps for +1 and 5 for +2.

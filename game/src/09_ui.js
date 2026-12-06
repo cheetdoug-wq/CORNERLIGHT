@@ -25,7 +25,26 @@ const Game = {
   rivalry(t) { const r = this.S.journal.rivalry; if (!r.includes(t)) r.push(t); this.saveAll(); },
   record(res, label) { const j = this.S.journal.results; j.unshift({ opp: res.oppName, win: res.win, m: res.method, label: label || '', d: Date.now() }); if (j.length > 30) j.pop(); this.saveAll(); },
   rel(who, n) { const c = this.c(); c.rel[who] = (c.rel[who] || 0) + n; },
+  // Cheat code: max stats + cash, every outfit unlocked and bought, every chapter open.
+  maxCareer(c) { if (!c) return; c.stats = { str: 5, kick: 5, wres: 5, cardio: 5 }; c.money = Math.max(c.money || 0, 9999); },
+  maxAll() {
+    const S = this.S;
+    for (const cat of Object.keys(ITEMS)) for (const it of ITEMS[cat]) { if (it.lock) S.unlocks[it.lock] = true; if (it.price) S.bought[cat + ':' + it.id] = true; }
+    OUTFIT_SETS.forEach(o => { if (o.lock) S.unlocks[o.lock] = true; });
+    S.chapterSelect = true; S.ext = true; S.maxed = true;
+    this.maxCareer(S.career);
+    this.saveAll();
+  },
 };
+const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
+function enterCheat() {
+  askText('ENTER CHEAT CODE', '', 12, v => {
+    const code = (v || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) return;
+    if (CHEAT_CODES.includes(code)) { Game.maxAll(); Audio_.sfx('coin'); G.toast('CODE ACCEPTED: MAX EVERYTHING', 4); }
+    else { Audio_.sfx('whiff'); G.toast('Wrong code', 2.5); }
+  });
+}
 
 // ------------------------------------------------------------------ Confirm overlay
 class ConfirmScene {
@@ -97,10 +116,11 @@ class SettingsScene {
       ['Difficulty', DIFF[S.difficulty].n.toUpperCase(), () => S.difficulty = (S.difficulty + 1) % 3],
       ['Round length', ['45 SEC', '60 SEC', '90 SEC'][S.roundLen], () => S.roundLen = (S.roundLen + 1) % 3],
       ['Blood', S.blood ? 'ON' : 'OFF', () => S.blood = !S.blood],
+      ['Cheat code', Game.S.maxed ? 'MAXED ★' : 'ENTER', () => enterCheat()],
     ];
-    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 14;
+    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 13;
     rows.forEach((r, i) => {
-      const y = 21 + i * (rh + 1) + s.t;
+      const y = 20 + i * (rh + 1) + s.t;
       Font.draw(ctx, r[0], x0, y + 5, '#f4efe1');
       if (r[3] === 'vol') {
         if (UI.btn(ctx, x1 - 112, y, 22, rh, '-')) { r[2](r[1] - 1); Audio_.applyVolume(); Game.saveAll(); }

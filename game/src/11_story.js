@@ -7,6 +7,7 @@ const narr = t => ({ say: 'narr', t });
 const Story = {
   newCareer() {
     Game.S.career = Game.newCareerObj();
+    if (Game.S.maxed) Game.maxCareer(Game.S.career);
     const L = Game.look(); L.robe = 'hoodie';
     LOG.length = 0; Game.saveAll(); this.go('prologue');
   },
@@ -282,11 +283,11 @@ class QuizScene {
 }
 
 class TrainScene {
-  constructor(hub) { this.hub = hub; this.focus = null; this.reps = 0; this.hits = 0; this.pos = 0; this.dir = 1; this.flash = 0; this.done = false; this.zone = .5; this.zw = .2; this.pose = 0; }
+  constructor(hub) { this.hub = hub; this.focus = null; this.reps = 0; this.hits = 0; this.pos = 0; this.dir = 1; this.flash = 0; this.done = false; this.zone = .5; this.zw = .32; this.pose = 0; }
   enter() { Audio_.play('town'); Audio_.ambience(['rain']); }
   update(dt) {
     if (!this.focus || this.done) return;
-    const sp = .9 + this.reps * .18;
+    const sp = .7 + this.reps * .08;
     this.pos += this.dir * dt * sp; if (this.pos > 1) { this.pos = 1; this.dir = -1; } if (this.pos < 0) { this.pos = 0; this.dir = 1; }
     this.flash = Math.max(0, this.flash - dt); this.pose = Math.max(0, this.pose - dt);
   }
@@ -320,9 +321,9 @@ class TrainScene {
     Font.draw(ctx, `REP ${Math.min(this.reps + 1, 6)}/6   CLEAN ${this.hits}`, W / 2, by + 20, '#f4efe1', { align: 'center', outline: OUTL });
     Font.draw(ctx, 'Tap anywhere when the marker is in the green.', W / 2, 18, '#c9c2b2', { align: 'center', outline: OUTL });
     if (this.done) {
-      const up = this.hits >= 3;
+      const up = this.gain > 0;
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
-      Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +1` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
+      Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
       Font.draw(ctx, up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
       if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, 'BACK TO WEEK')) G.go(new HubScene(this.hub.n));
       return;
@@ -330,11 +331,12 @@ class TrainScene {
     if (UI.anyTap()) {
       const ok = Math.abs(this.pos - this.zone) <= this.zw / 2;
       this.reps++; if (ok) { this.hits++; this.flash = .25; this.pose = .3; Audio_.sfx(this.focus === 'kick' ? 'heavy' : 'jab'); } else Audio_.sfx('whiff');
-      this.zone = rnd(.2, .8); this.zw = Math.max(.08, .2 - this.reps * .02);
+      this.zone = rnd(.25, .75); this.zw = Math.max(.22, .32 - this.reps * .02);
       if (this.reps >= 6) {
         this.done = true;
         const c = Game.c();
-        if (this.hits >= 3) { c.stats[this.focus] = Math.min(5, c.stats[this.focus] + 1); }
+        this.gain = this.hits >= 5 ? 2 : this.hits >= 2 ? 1 : 0;
+        c.stats[this.focus] = Math.min(5, c.stats[this.focus] + this.gain);
         if (this.hits === 6) Game.rel('ada', 1);
         this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[this.focus]);
       }
