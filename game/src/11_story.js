@@ -283,10 +283,11 @@ class QuizScene {
 }
 
 class TrainScene {
+  leave() { G.go(this.hub.menu ? new TitleScene() : new HubScene(this.hub.n)); }
   quickTrain(k) { // one tap: train it, +1, done
     const c = Game.c();
     this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
-    c.stats[k] = Math.min(5, c.stats[k] + 1); Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
+    c.stats[k] = Math.min(5, c.stats[k] + 1); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
     Audio_.sfx('chime');
     this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[k]);
   }
@@ -318,7 +319,7 @@ class TrainScene {
         for (let j = 0; j < 5; j++) Gfx.rect(ctx, 150 + s.l + j * 8, y + 8, 6, 8, j < lvl ? '#f2c14e' : '#2a3350');
         Font.draw(ctx, d, 200 + s.l, y + 9, '#c9c2b2');
       });
-      if (UI.back(ctx, 'CANCEL')) G.go(new HubScene(this.hub.n));
+      if (UI.back(ctx, this.hub.menu ? 'BACK' : 'CANCEL')) this.leave();
       return;
     }
     if (!this.done) {
@@ -335,7 +336,8 @@ class TrainScene {
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
       Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
-      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, 'BACK TO WEEK')) G.go(new HubScene(this.hub.n));
+      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, 'MAIN MENU')) this.leave();
       return;
     }
     if (UI.anyTap()) {

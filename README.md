@@ -48,4 +48,4 @@ Settings → **Cheat code** → type `CHEETKIT` (or `MAXOUT`). It maxes every st
 sets cash to $9999, unlocks and buys every outfit piece, and opens chapter
 select with all 7 chapters. It sticks to the save, and new careers start maxed too.
 
-Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up by 1.
+Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up by 1. TRAINING is also on the main menu (once you have a career); training there costs no days.

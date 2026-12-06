@@ -3625,11 +3625,18 @@ class TitleScene {
       if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
       else Story.newCareer();
     }]);
+    if (hasCareer) items.push(['TRAINING', () => G.go(new TrainScene({ n: Math.max(1, Math.min(5, S.career.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } }))]);
     items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
     items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
     if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
+    if (items.length > 7) { // two columns so the logo keeps its room
+      const bw = 116, bh = 16, gap = 4, cx = G.W / 2, rows = Math.ceil(items.length / 2), y0 = 64 + G.safe.t;
+      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
+      if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, y0 + rows * (bh + gap) + 2, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
+      return;
+    }
     const bw = 124, bh = items.length > 6 ? 13 : 15, gap = items.length > 6 ? 2 : 3, x = G.W / 2 - bw / 2;
     let y = 66 + G.safe.t;
     const maxY = G.H - 6 - G.safe.b, need = items.length * (bh + gap);
@@ -4393,10 +4400,11 @@ class QuizScene {
 }
 
 class TrainScene {
+  leave() { G.go(this.hub.menu ? new TitleScene() : new HubScene(this.hub.n)); }
   quickTrain(k) { // one tap: train it, +1, done
     const c = Game.c();
     this.focus = k; this.quick = true; this.done = true; this.hits = 6; this.gain = 1; this.anim = 0;
-    c.stats[k] = Math.min(5, c.stats[k] + 1); Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
+    c.stats[k] = Math.min(5, c.stats[k] + 1); if (!this.hub.menu) Game.rel('ada', 1); // Ada notices the work (same as a perfect session used to)
     Audio_.sfx('chime');
     this.hub.useSlot('Trained ' + { str: 'striking', kick: 'kicks', wres: 'wrestling', cardio: 'cardio' }[k]);
   }
@@ -4428,7 +4436,7 @@ class TrainScene {
         for (let j = 0; j < 5; j++) Gfx.rect(ctx, 150 + s.l + j * 8, y + 8, 6, 8, j < lvl ? '#f2c14e' : '#2a3350');
         Font.draw(ctx, d, 200 + s.l, y + 9, '#c9c2b2');
       });
-      if (UI.back(ctx, 'CANCEL')) G.go(new HubScene(this.hub.n));
+      if (UI.back(ctx, this.hub.menu ? 'BACK' : 'CANCEL')) this.leave();
       return;
     }
     if (!this.done) {
@@ -4445,7 +4453,8 @@ class TrainScene {
       ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 60, W, 60);
       Font.draw(ctx, up ? `${{ str: 'STRIKING', kick: 'KICKING', wres: 'WRESTLING', cardio: 'CARDIO' }[this.focus]} +${this.gain}` : 'NO GAIN TODAY', W / 2, 70, up ? '#9fffb0' : '#ff9a8a', { align: 'center', scale: 2 });
       Font.draw(ctx, this.quick ? 'Ada: "Good session. Same time Thursday."' : up ? (this.hits === 6 ? 'Ada: "Clean. All six. Don\'t let it go to your head."' : 'Ada: "Better. Again Thursday."') : 'Ada: "Tired hands. Rest and come back."', W / 2, 92, '#f4efe1', { align: 'center' });
-      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, 'BACK TO WEEK')) G.go(new HubScene(this.hub.n));
+      if (UI.btn(ctx, W / 2 - 50, 140, 100, 20, this.hub.menu ? 'TRAIN AGAIN' : 'BACK TO WEEK')) { if (this.hub.menu) G.go(new TrainScene(this.hub), { instant: true }); else this.leave(); }
+      if (this.hub.menu && UI.btn(ctx, W / 2 - 50, 162, 100, 14, 'MAIN MENU')) this.leave();
       return;
     }
     if (UI.anyTap()) {
