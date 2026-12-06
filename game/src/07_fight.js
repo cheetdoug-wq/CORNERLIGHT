@@ -65,6 +65,11 @@ const RIVALS = {
   // the after-story: same people, a year harder
   kit2: { cast: 'kit', style: 'kicker', habit: 'jabKick', stats: { str: 2, kick: 3, wres: 2, cardio: 3 }, venue: 'defense', record: '9-1' },
   jett2: { cast: 'jett', style: 'kicker', habit: 'tiredLunge', stats: { str: 3, kick: 4, wres: 2, cardio: 4 }, venue: 'defense', record: '17-1' },
+  // ladder bosses
+  bossBram: { cast: 'bram', style: 'pressure', habit: 'answerBack', stats: { str: 6, kick: 3, wres: 5, cardio: 5 }, venue: 'title', record: '22-2' },
+  bossVictor: { cast: 'victor', style: 'counter', habit: 'thirdJab', stats: { str: 7, kick: 4, wres: 6, cardio: 5 }, venue: 'rooftop', record: '0-0' },
+  bossSoap: { cast: 'soap', style: 'counter', habit: 'steady', stats: { str: 7, kick: 6, wres: 6, cardio: 6 }, venue: 'ferry', record: '31-9' },
+  bossAda: { cast: 'ada', style: 'kicker', habit: 'jabKick', stats: { str: 7, kick: 8, wres: 6, cardio: 7 }, venue: 'cliff', record: '27-1' },
   moreno2: { cast: 'moreno', style: 'pressure', habit: 'answerBack', stats: { str: 3, kick: 1, wres: 2, cardio: 3 }, venue: 'hometown', record: '11-5' },
 };
 
@@ -120,7 +125,7 @@ class FightScene {
     const p = this.p, o = this.o;
     return this.phase === 'fight' && p.isPlayer && !this.cfg.noFinisher && !this.sigUsed && !this.ground && o.hp <= 35 && o.state !== 'down' && p.state !== 'down';
   }
-  enter() { Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : VENUES[this.venue] && VENUES[this.venue].out ? ['harbor', 'rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
+  enter() { Audio_.room(this.venue === 'gym' ? 'gym' : VENUES[this.venue] && VENUES[this.venue].out ? 'out' : 'arena'); Audio_.play(this.cfg.music || (this.cfg.spar ? 'town' : 'fight')); Audio_.ambience(this.venue === 'gym' ? ['rain'] : VENUES[this.venue] && VENUES[this.venue].out ? ['harbor', 'rain'] : ['crowd']); Audio_.muffle(false); if (this.phase === 'ready') this.startReady(); }
   pickDesc(k) { return { ferry: 'Catch the leg. Slam. Two elbows.', breakwater: 'Body, body, knee, uppercut.', signal: 'Feint, spin, one kick.' }[k]; }
   exit() { Audio_.ambience([]); }
   quit() { this.finish({ win: false, method: 'FORFEIT', forfeit: true }); }
@@ -278,6 +283,12 @@ class FightScene {
       let n = 0;
       while (this.acc >= step && n < 6) { this.sim(step); this.acc -= step; n++; }
     }
+    this.keepInside(dt);
+    if (this.cfg.boss && !this.rage && this.phase === 'fight' && this.o.hp < 40 && this.o.state !== 'down') { // boss second wind
+      this.rage = true; this.D.aggro *= 1.3; this.D.think *= .7; this.D.react *= .8;
+      this.floatText(this.o, 'ENRAGED', '#ff5a4a'); Audio_.sfx('sting'); this.cornerShout("They're angry now. Stay calm, pick your shots.", 'vulnerable', 2.4);
+    }
+    if (this.rage && this.o.state !== 'down' && Math.random() < .35) this.parts.push({ x: this.o.x + rnd(-10, 10), y: FLOOR_Y - rnd(8, 60), vx: rnd(-6, 6), vy: -30, g: -20, t: .5, c: Math.random() < .5 ? '#ff3a2a' : '#ffb04a' });
     // camera
     const mid = (this.p.x + this.o.x) / 2;
     const tx = clamp(mid - G.W / 2, -10, WORLD_W - G.W + 10);
@@ -335,7 +346,11 @@ class FightScene {
     // separation and fence
     if (!this.ground) {
       const d = this.o.x - this.p.x, s = Math.sign(d) || 1;
-      if (Math.abs(d) < MIN_SEP) { const push = (MIN_SEP - Math.abs(d)) / 2; this.p.x -= s * push; this.o.x += s * push; }
+      if (Math.abs(d) < MIN_SEP) {
+        const push = MIN_SEP - Math.abs(d), pd = this.p.state === 'down', od = this.o.state === 'down';
+        if (od && !pd) this.p.x -= s * push; else if (pd && !od) this.o.x += s * push; // the one on the floor stays put
+        else { this.p.x -= s * push / 2; this.o.x += s * push / 2; }
+      }
       for (const a of fs) a.x = clamp(a.x, FENCE_L, FENCE_R);
       if (Math.abs(this.o.x - this.p.x) < MIN_SEP - .5) { if (this.p.x <= FENCE_L + .1 || this.o.x >= FENCE_R - .1) { if (this.p.x < this.o.x) { this.o.x = this.p.x + MIN_SEP; } else { this.p.x = this.o.x + MIN_SEP; } } }
       this.p.facing = this.o.x > this.p.x ? 1 : -1; this.o.facing = -this.p.facing;
@@ -512,6 +527,19 @@ class FightScene {
     if (d && d.k === 'knee' && R.k !== 'knee') return;
     def.react = Object.assign({ t: 0 }, R); def.hitT = Math.max(def.hitT, R.d);
     if (R.k === 'knee') { Audio_.sfx('thud', .5); this.floatText(def, 'ONE KNEE', '#ff9a6a'); }
+  }
+  keepInside(dt) {
+    for (const f of [this.p, this.o]) {
+      if (f.state === 'down') { // they fall backwards: keep the head inside the fence (a short slide while falling, then still)
+        const reach = 44, lo = FENCE_L + reach - 6, hi = FENCE_R - reach + 6;
+        const want = f.facing > 0 ? Math.max(f.x, lo) : Math.min(f.x, hi);
+        f.downFix = (f.downFix || 0) + dt;
+        if (f.downFix < .6) f.x += clamp(want - f.x, -120 * dt, 120 * dt);
+      } else f.downFix = 0;
+      f.x = clamp(f.x, FENCE_L, FENCE_R);
+      if (f.state === 'down') f.vx = 0;
+    }
+    this.ref.x = clamp(this.ref.x, FENCE_L - 8, FENCE_R + 8); this.ref.tx = clamp(this.ref.tx, FENCE_L - 8, FENCE_R + 8);
   }
   koPool(f) { // the knocked-out fighter, and a little dark pool spreading under their head
     if (!Settings.data.blood) return;
@@ -1177,6 +1205,7 @@ class FightScene {
       Font.draw(ctx, '"' + (this.p.look.nick || '') + '"', 10 + s.l, 40, '#f4efe1', { outline: OUTL });
       Font.draw(ctx, this.o.look.name.toUpperCase(), G.W - 10 - s.r, 30, '#ff9a8a', { align: 'right', outline: OUTL });
       Font.draw(ctx, '"' + (this.o.look.nick || '') + '"' + (this.rival.record ? '  ' + this.rival.record : ''), G.W - 10 - s.r, 40, '#f4efe1', { align: 'right', outline: OUTL });
+      if (this.cfg.boss) { Font.draw(ctx, 'BOSS FIGHT', G.W / 2, 62, Math.sin(G.t * 8) > 0 ? '#ff5a4a' : '#ffb04a', { align: 'center', scale: 2, outline: OUTL }); Font.draw(ctx, this.cfg.boss, G.W / 2, 84, '#f4efe1', { align: 'center', outline: OUTL }); }
       Font.draw(ctx, 'TAP TO SKIP', G.W / 2, G.H - 14, '#8a90a8', { align: 'center' });
       if (UI.anyTap()) this.startReady();
       return;
@@ -1196,7 +1225,7 @@ class FightScene {
     bar(lx, ty + 16, Math.round(bw * .75), 2, this.p.st, this.p.st, this.p.tired ? '#ff8a6a' : '#5ac8a8');
     bar(rx + bw - Math.round(bw * .75), ty + 16, Math.round(bw * .75), 2, this.o.st, this.o.st, this.o.tired ? '#ff8a6a' : '#5ac8a8', true);
     Font.draw(ctx, this.p.look.name.toUpperCase(), lx, ty, '#f4efe1', { outline: OUTL });
-    Font.draw(ctx, this.o.look.name.toUpperCase(), rx + bw, ty, '#f4efe1', { align: 'right', outline: OUTL });
+    Font.draw(ctx, (this.cfg.boss ? 'BOSS ' : '') + this.o.look.name.toUpperCase(), rx + bw, ty, this.cfg.boss ? (this.rage ? '#ff5a4a' : '#ffb04a') : '#f4efe1', { align: 'right', outline: OUTL });
     // clock
     const cl = Math.ceil(this.clock), mm = Math.floor(cl / 60), ss = String(cl % 60).padStart(2, '0');
     Gfx.rect(ctx, W / 2 - 22, ty - 2, 44, 24, OUTL); Gfx.rect(ctx, W / 2 - 21, ty - 1, 42, 22, '#141826');
@@ -1253,13 +1282,17 @@ class FightScene {
   }
   drawControls(ctx, L) {
     const c = this.ctrl, f = this.p;
-    // pad
-    ctx.globalAlpha = .55; Gfx.circle(ctx, L.pad.x, L.pad.y, L.pad.r + 1, OUTL); Gfx.circle(ctx, L.pad.x, L.pad.y, L.pad.r, '#2a3350'); ctx.globalAlpha = 1;
+    const cam = this.camX, near = (bx, by, br) => [this.p, this.o].some(q => { const sx = q.x - cam, top = FLOOR_Y - (q.state === 'down' ? 18 : 72) - (q.dy || 0); return bx + br > sx - (q.state === 'down' ? 46 : 18) && bx - br < sx + (q.state === 'down' ? 46 : 18) && by + br > top && by - br < FLOOR_Y + 4; });
+    this.btnA = this.btnA || {};
+    const fade = (k, on) => { const cur = this.btnA[k] == null ? 1 : this.btnA[k]; return this.btnA[k] = cur + ((on ? .32 : 1) - cur) * Math.min(1, G.dt * 10 || .16); };
+    // pad (fades too when someone is standing behind it)
+    const pf = fade('pad', near(L.pad.x, L.pad.y, L.pad.r) && !c.padK);
+    ctx.globalAlpha = .55 * pf; Gfx.circle(ctx, L.pad.x, L.pad.y, L.pad.r + 1, OUTL); Gfx.circle(ctx, L.pad.x, L.pad.y, L.pad.r, '#2a3350'); ctx.globalAlpha = 1;
     Font.draw(ctx, '←', L.pad.x - L.pad.r + 3, L.pad.y - 4, '#8a90a8'); Font.draw(ctx, '→', L.pad.x + L.pad.r - 9, L.pad.y - 4, '#8a90a8'); if (!this.ground) { Font.draw(ctx, '↑', L.pad.x, L.pad.y - L.pad.r + 2, '#6a7090', { align: 'center' }); Font.draw(ctx, '↓', L.pad.x, L.pad.y + L.pad.r - 9, '#6a7090', { align: 'center' }); }
     if (this.ground && this.ground.bot === f) { Font.draw(ctx, '↑ STAND', L.pad.x, L.pad.y - L.pad.r - 10, Math.sin(G.t * 6) > 0 ? '#ffe27a' : '#f4efe1', { align: 'center', outline: OUTL }); const g = this.ground; Gfx.rect(ctx, L.pad.x - 20, L.pad.y - L.pad.r - 1, 40, 3, OUTL); Gfx.rect(ctx, L.pad.x - 20, L.pad.y - L.pad.r - 1, Math.round(40 * Math.min(1, g.standP / 100)), 3, '#5ac8a8'); }
     if (this.ground && this.ground.top === f) Font.draw(ctx, '← → BACK OFF', L.pad.x, L.pad.y - L.pad.r - 10, '#8a90a8', { align: 'center', outline: OUTL });
     const kx = L.pad.x + (c.padK ? c.padK.dx : 0) * .7, ky = L.pad.y + (c.padK ? c.padK.dy : 0) * .7;
-    Gfx.circle(ctx, kx, ky, 12, OUTL); Gfx.circle(ctx, kx, ky, 11, c.padK ? '#f2c14e' : '#4a5480');
+    ctx.globalAlpha = pf; Gfx.circle(ctx, kx, ky, 12, OUTL); Gfx.circle(ctx, kx, ky, 11, c.padK ? '#f2c14e' : '#4a5480'); ctx.globalAlpha = 1;
     // buttons
     const g = this.ground, top = g && g.top === f;
     const lab = {
@@ -1280,13 +1313,13 @@ class FightScene {
       Font.draw(ctx, SIGS[this.pickFin].n, B.x + B.w / 2, B.y - 11, '#ffe27a', { align: 'center', outline: OUTL });
     }
     for (const [k, b] of Object.entries(L.btns)) {
-      const held = !!c.btn[k], dis = lab[k] === '-' || lab[k] === 'CLOSE IN';
-      ctx.globalAlpha = dis ? .35 : .9;
+      const held = !!c.btn[k], dis = lab[k] === '-' || lab[k] === 'CLOSE IN', fa = fade(k, near(b.x, b.y, b.r) && !held);
+      ctx.globalAlpha = (dis ? .35 : .9) * fa;
       Gfx.circle(ctx, b.x, b.y + 1, b.r + 1, OUTL);
       Gfx.circle(ctx, b.x, b.y + (held ? 1 : 0), b.r, held ? shade(cols[k], .35) : cols[k]);
       Gfx.circle(ctx, b.x, b.y - 2 + (held ? 1 : 0), b.r - 4, held ? shade(cols[k], .45) : shade(cols[k], .12));
       if (k === finB || (k === 'strike' && f.counterT > 0 && !g)) { ctx.globalAlpha = .5 + Math.sin(G.t * 20) * .4; for (let a = 0; a < 6.28; a += .1) Gfx.px(ctx, b.x + Math.cos(a) * (b.r + 3), b.y + Math.sin(a) * (b.r + 3), k === finB ? '#ffe27a' : '#9fd3ff'); }
-      ctx.globalAlpha = dis ? .5 : 1;
+      ctx.globalAlpha = (dis ? .5 : 1) * Math.max(.55, fa);
       Font.draw(ctx, lab[k], b.x, b.y - 4 + (held ? 1 : 0), '#ffffff', { align: 'center', outline: OUTL });
       if (f.charging && f.charging.b === k) { const w = Math.round(28 * Math.min(1, f.charging.t / .22)); Gfx.rect(ctx, b.x - 14, b.y + 8, 28, 2, OUTL); Gfx.rect(ctx, b.x - 14, b.y + 8, w, 2, f.charging.t > .22 ? '#ffe27a' : '#f4efe1'); }
       ctx.globalAlpha = 1;

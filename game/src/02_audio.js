@@ -30,6 +30,15 @@ const Audio_ = {
       this.master = c.createGain(); this.master.connect(this.comp);
       this.music = c.createGain(); this.music.connect(this.master);
       this.sfxG = c.createGain(); this.sfxG.connect(this.master);
+      // a little room: generated reverb on the sound effects (bigger in arenas, tiny outdoors)
+      try {
+        const rl = Math.floor(c.sampleRate * 1.3), ir = c.createBuffer(2, rl, c.sampleRate);
+        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < rl; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / rl, 3.2) * (i < 80 ? i / 80 : 1); }
+        this.verb = c.createConvolver(); this.verb.buffer = ir; this.verbG = c.createGain(); this.verbG.gain.value = .16;
+        this.sfxG.connect(this.verbG); this.verbG.connect(this.verb); this.verb.connect(this.master);
+      } catch (e) {}
+      // gentle saturation for crunchy heavy hits
+      this.crunch = c.createWaveShaper(); const cv = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; cv[i] = Math.tanh(x * 3.5); } this.crunch.curve = cv; this.crunch.connect(this.sfxG);
       this.amb = c.createGain(); this.amb.connect(this.master);
       this.ambFilter = c.createBiquadFilter(); this.ambFilter.type = 'lowpass'; this.ambFilter.frequency.value = 20000;
       this.ambFilter.connect(this.amb);
@@ -59,6 +68,22 @@ const Audio_ = {
   drop(dur = .3) { // the arena falls silent for half a beat
     if (!this.ctx) return; const t = this.ctx.currentTime, g = this.master.gain;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(.02, t + .04); g.setValueAtTime(.02, t + dur); g.linearRampToValueAtTime(Settings.data.mute ? 0 : 1, t + dur + .15);
+  },
+  room(kind) { if (!this.verbG) return; const v = kind === 'out' ? .04 : kind === 'gym' ? .1 : .2; this.verbG.gain.setTargetAtTime(v, this.ctx.currentTime, .1); },
+  vary(a = .08) { return 1 + (Math.random() * 2 - 1) * a; },
+  // a punch is several layers: skin slap, body thump, optional crunch, and a short tail
+  punch(t, p, weight) {
+    const v = this.vary();
+    this.noiseHit(t, .025 + weight * .02, 2600 * v, (.32 + weight * .1) * p, null, 'highpass');
+    this.thump(t, 130 * v, 42, .1 + weight * .08, (.45 + weight * .5) * p);
+    if (weight > .5) this.noiseHit(t, .07, 1000 * v, .5 * p * weight, this.crunch, 'bandpass', 1.2);
+    this.noiseHit(t + .01, .12 + weight * .1, 380, .18 * p * (.5 + weight), null, 'lowpass');
+  },
+  thump(t, f0, f1, d, vol) { // pitched-down sine thump
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d * 1.4);
+    o.connect(g); g.connect(this.sfxG); o.start(t); o.stop(t + d * 1.5 + .02);
   },
   muffle(on) { if (!this.ctx) return; this.ambFilter.frequency.setTargetAtTime(on ? 380 : 20000, this.ctx.currentTime, on ? .02 : .25); },
   // ----------------------------------------------------------- music
@@ -97,14 +122,14 @@ const Audio_ = {
     o.connect(g); g.connect(dest || this.sfxG); o.start(t); o.stop(t + d + .3);
   },
   kick(t, vol, dest) {
-    const c = this.ctx, o = c.createOscillator(), g = c.createGain();
-    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + .12);
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(), v = dest === this.music ? 1 : this.vary(.06);
+    o.frequency.setValueAtTime(150 * v, t); o.frequency.exponentialRampToValueAtTime(40 * v, t + .12);
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
     o.connect(g); g.connect(dest || this.sfxG); o.start(t); o.stop(t + .2);
   },
   noiseHit(t, d, freq, vol, dest, type = 'highpass', q = 1) {
     const c = this.ctx, s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
-    s.buffer = this.noise; s.playbackRate.value = 1; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    s.buffer = this.noise; s.playbackRate.value = dest === this.music ? 1 : this.vary(.1); f.type = type; f.frequency.value = freq; f.Q.value = q;
     g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
     s.connect(f); f.connect(g); g.connect(dest || this.sfxG); s.start(t, Math.random() * 1.5); s.stop(t + d + .05);
   },
@@ -134,11 +159,11 @@ const Audio_ = {
     switch (name) {
       case 'ui': this.tone(660, t, .04, 'square', .05); this.tone(990, t + .03, .04, 'square', .04); break;
       case 'back': this.tone(520, t, .05, 'square', .05); this.tone(390, t + .04, .05, 'square', .04); break;
-      case 'jab': this.noiseHit(t, .07, 2500, .25 * p, null, 'bandpass', 1.2); this.kick(t, .25 * p); break;
-      case 'heavy': this.noiseHit(t, .14, 900, .4 * p, null, 'lowpass'); this.kick(t, .6 * p); this.tone(90, t, .12, 'square', .1, null, .5); break;
-      case 'block': this.noiseHit(t, .05, 3800, .18, null, 'bandpass', 3); this.tone(220, t, .05, 'square', .05); break;
+      case 'jab': this.punch(t, p, .2); break;
+      case 'heavy': this.punch(t, p, .9); this.kick(t, .4 * p); break;
+      case 'block': this.noiseHit(t, .05, 3200 * this.vary(), .22, null, 'bandpass', 2.5); this.thump(t, 180, 90, .05, .2); this.noiseHit(t, .1, 500, .1, null, 'lowpass'); break;
       case 'parry': this.tone(1320, t, .06, 'square', .07); this.tone(1980, t + .05, .1, 'triangle', .07); break;
-      case 'whiff': this.noiseHit(t, .12, 1400, .1, null, 'bandpass', .7); break;
+      case 'whiff': this.sweep(t, .14, 500 * this.vary(), 2200, .11, 1.4); break;
       case 'step': this.noiseHit(t, .03, 600, .05, null, 'lowpass'); break;
       case 'thud': this.kick(t, .9); this.noiseHit(t, .3, 300, .4, null, 'lowpass'); break;
       case 'bell': this.bell(t, p); break;
@@ -151,7 +176,8 @@ const Audio_ = {
       case 'coin': this.tone(988, t, .06, 'square', .05); this.tone(1319, t + .06, .12, 'square', .05); break;
       case 'good': [523, 659, 784].forEach((f, i) => this.tone(f, t + i * .06, .1, 'square', .05)); break;
       case 'bad': this.tone(220, t, .2, 'square', .05, null, .7); break;
-      case 'cheer': this.noiseHit(t, 1.4, 1100, .22 * p, null, 'bandpass', .6); this.noiseHit(t + .3, 1.2, 1700, .14 * p, null, 'bandpass', .8); break;
+      case 'cheer': this.noiseHit(t, 1.6, 1100, .24 * p, null, 'bandpass', .6); this.noiseHit(t + .2, 1.4, 1700, .15 * p, null, 'bandpass', .8); this.noiseHit(t + .1, 1.8, 600, .12 * p, null, 'bandpass', .7);
+        for (let i = 0; i < 14; i++) this.noiseHit(t + .15 + Math.random() * 1.2, .02, 2200 + Math.random() * 1500, .05 * p, null, 'bandpass', 3); break; // claps
       case 'gasp': this.noiseHit(t, .5, 700, .2, null, 'bandpass', 1.5); break;
       case 'sting': [220, 277, 330, 440].forEach((f, i) => this.tone(f, t + i * .07, .5, 'sawtooth', .04)); break;
       case 'announcer': [392, 523, 659, 784, 659].forEach((f, i) => this.tone(f, t + i * .11, .14, 'square', .055)); this.tone(1046, t + .6, .5, 'triangle', .07); break;
@@ -171,7 +197,7 @@ const Audio_ = {
       case 'fence': for (let i = 0; i < 4; i++) this.noiseHit(t + i * .03, .08, 3200 - i * 300, .12, null, 'bandpass', 6); this.kick(t, .3); break;
       case 'swish': this.sweep(t, .16, 600, 2400, .09 * p, 1.2); break;
       case 'ooh': this.sweep(t + .06, .9, 520, 330, .18 * p, 4); this.sweep(t + .06, .9, 950, 720, .08 * p, 5); break;
-      case 'ko': this.kick(t, 1); this.tone(110, t, 1.1, 'sine', .4, null, .25); this.noiseHit(t, .9, 250, .5, null, 'lowpass'); this.noiseHit(t + .02, .12, 3000, .3, null, 'highpass'); this.sweep(t + .35, 1.6, 600, 1200, .2, .6); break;
+      case 'ko': this.thump(t, 90, 28, .7, .7); this.noiseHit(t, .1, 900, .5, this.crunch, 'bandpass', 1); this.kick(t, 1); this.tone(110, t, 1.1, 'sine', .4, null, .25); this.noiseHit(t, .9, 250, .5, null, 'lowpass'); this.noiseHit(t + .02, .12, 3000, .3, null, 'highpass'); this.sweep(t + .35, 1.6, 600, 1200, .2, .6); break;
     }
   },
   chirp(pitch, ch, wave = 'square') {

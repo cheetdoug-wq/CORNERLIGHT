@@ -437,6 +437,55 @@ const BG = {
       Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#3a5a2a', '#2a2a1a', 6);
       for (let i = 0; i < 60; i++) { const x = Math.round((i * 29) % worldW - camX); if (x > -2 && x < W) Gfx.rect(ctx, x, fy - 9, 1, 2 + i % 3, '#5a8a3a'); }
     }
+    else if (kind === 'ferry') {
+      const sway = Math.sin(t * .9) * 2.5;
+      ctx.drawImage(this.layer('o_ferry', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 100, '#0a1430', '#3a4a7a', 10);
+        const r = seeded(21); for (let i = 0; i < 40; i++) { c.fillStyle = '#9aa8d0'; c.fillRect(Math.floor(r() * w), Math.floor(r() * 60), 1, 1); }
+        c.fillStyle = '#141a30'; Gfx.poly(c, [[0, 100], [w * .3, 92], [w * .5, 98], [w * .8, 90], [w, 96], [w, 104], [0, 104]], '#121a34');
+        for (let i = 0; i < 14; i++) { c.fillStyle = '#e8c060'; c.fillRect(Math.floor(w * .15 + i * 22), 97, 2, 2); }
+      }), px, Math.round(sway));
+      for (let x = 0; x < W; x += 2) { const y = 104 + Math.round(sway + Math.sin(x / 13 + t * 2.2) * 2); Gfx.rect(ctx, x, y, 2, 30, x % 6 ? '#1a2a50' : '#22346a'); }
+      const sx = Math.round(W * .55 + px * .2); Gfx.rect(ctx, sx, 54, 16, 50, '#c23b3b'); Gfx.rect(ctx, sx, 60, 16, 4, '#f4efe1'); Gfx.rect(ctx, sx - 2, 50, 20, 4, '#2a2a33');
+      for (let i = 0; i < 4; i++) { const k = (t * .4 + i * .25) % 1; ctx.globalAlpha = .3 * (1 - k); Gfx.circle(ctx, sx + 8 - k * 30, 46 - k * 30, 4 + k * 10, '#8a90a0'); } ctx.globalAlpha = 1;
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#5a4a3a', '#3a2e24', 6);
+      for (let k = 0; k < 30; k++) { const x = Math.round(k * 16 - camX); Gfx.rect(ctx, x, fy - 8, 1, 48, '#2e241c'); }
+      Gfx.rect(ctx, 0, fy - 18, W, 2, '#d9d2c2'); for (let k = 0; k < 40; k++) Gfx.rect(ctx, Math.round(k * 14 - camX % 14), fy - 18, 2, 10, '#d9d2c2');
+    } else if (kind === 'market') {
+      ctx.drawImage(this.layer('o_market', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 120, '#0c0a1a', '#2a1a2a', 10);
+        this.bricks(c, 0, 50, w, 70, '#3a2a28', '#1e1412');
+        const r = seeded(33), cols = ['#c23b3b', '#2a7a5a', '#e8b923', '#3a5aa0', '#a04a8a'];
+        for (let i = 0; i < 7; i++) { const x = 10 + i * 56; c.fillStyle = '#2a1e18'; c.fillRect(x, 92, 46, 30); const cc = cols[i % 5]; for (let k = 0; k < 46; k += 6) { c.fillStyle = k % 12 ? cc : '#f4efe1'; c.fillRect(x + k, 84, 6, 8); } for (let k = 0; k < 5; k++) { c.fillStyle = cols[Math.floor(r() * 5)]; c.fillRect(x + 4 + k * 8, 96, 5, 4); } }
+      }), px, 0);
+      for (let row = 0; row < 2; row++) for (let i = 0; i < 16; i++) { const x = Math.round(((i * 30 + row * 15) - camX * .45) % (W + 30) + W + 30) % (W + 30) - 15, y = 26 + row * 18 + Math.round(Math.sin(i * 1.7) * 3); Gfx.rect(ctx, x, y - 6, 1, 6, '#2a2224'); const on = Math.sin(t * 3 + i * 2 + row) > -.85; Gfx.circle(ctx, x, y, 3, on ? (i % 3 ? '#ff9a4a' : '#ffd27a') : '#5a3a2a'); if (on) this.glow(ctx, x, y, 7, '#ff9a4a', .1); }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#4a4048', '#2a242a', 6);
+      for (let i = 0; i < 50; i++) { const x = Math.round((i * 23) % worldW - camX); if (x > -2 && x < W) Gfx.rect(ctx, x, fy - 4 + (i * 11) % 30, 3, 1, '#3a3238'); }
+    } else if (kind === 'garage') {
+      ctx.drawImage(this.layer('o_garage', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 130, '#26282e', '#3a3c44', 8);
+        c.fillStyle = '#1e2026'; c.fillRect(0, 0, w, 16);
+        for (let i = 0; i < 6; i++) { const x = 20 + i * 76; c.fillStyle = '#4a4c54'; c.fillRect(x, 16, 16, 114); c.fillStyle = '#e8b923'; for (let k = 0; k < 4; k++) c.fillRect(x, 100 + k * 6, 16, 3); c.fillStyle = '#f4efe1'; Font.draw(c, 'P' + (i + 1), x + 8, 40, '#c9c2b2', { align: 'center' }); }
+        const cars = ['#a83a2a', '#2a5a8a', '#c9c2b2', '#3a6a3a', '#2a2a2a'];
+        for (let i = 0; i < 5; i++) { const x = 44 + i * 76; c.fillStyle = cars[i]; c.fillRect(x, 112, 40, 12); c.fillRect(x + 8, 104, 24, 9); c.fillStyle = '#7a9ac0'; c.fillRect(x + 10, 106, 9, 6); c.fillRect(x + 21, 106, 9, 6); c.fillStyle = '#111'; c.fillRect(x + 5, 122, 8, 5); c.fillRect(x + 27, 122, 8, 5); }
+      }), px, 0);
+      for (let i = 0; i < 5; i++) { const x = Math.round(W * (i + .5) / 5), on = !(i === 2 && Math.sin(t * 17) > .6 && Math.sin(t * 3) > 0); Gfx.rect(ctx, x - 12, 18, 24, 2, on ? '#e9f4ff' : '#5a6070'); if (on) this.glow(ctx, x, 20, 16, '#e9f4ff', .1); }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, '#55575e', '#33353a', 6);
+      for (let k = 0; k < 10; k++) { const x = Math.round(k * 60 - camX); Gfx.rect(ctx, x, fy - 6, 2, 40, '#e8e0c0'); }
+    } else if (kind === 'forest') {
+      ctx.drawImage(this.layer('o_forest', W + 80, 180, (c, w) => {
+        Gfx.vgrad(c, 0, 0, w, 120, '#0a1a24', '#2a4a4a', 10);
+        Gfx.circle(c, Math.round(w * .7), 30, 11, '#e9e2c8');
+        const tree = (x, y, h, col) => { for (let k = 0; k < 5; k++) { const ww = (5 - k) * h / 9; Gfx.poly(c, [[x, y - h + k * h / 6 - 4], [x - ww, y - h + k * h / 6 + h / 4], [x + ww, y - h + k * h / 6 + h / 4]], col); } c.fillStyle = '#2a1e14'; c.fillRect(x - 2, y - 6, 4, 8); };
+        const r = seeded(9); for (let i = 0; i < 16; i++) tree(Math.floor(r() * w), 110, 50 + r() * 30, '#14302a');
+        for (let i = 0; i < 12; i++) tree(Math.floor(r() * w), 128, 60 + r() * 30, '#1a3e2e');
+      }), px, 0);
+      for (let i = 0; i < 14; i++) { const x = (i * 41 + Math.sin(t * .7 + i) * 18 + W) % W, y = 70 + (i * 23) % 60 + Math.sin(t * 1.3 + i * 2) * 6; if (Math.sin(t * 2 + i * 3) > 0) { Gfx.px(ctx, x, y, '#e8ff9a'); this.glow(ctx, x, y, 3, '#e8ff9a', .2); } }
+      Gfx.vgrad(ctx, 0, fy - 8, W, 48, this.weather === 'snow' ? '#c9d6e6' : '#2e4a24', this.weather === 'snow' ? '#8a9ab0' : '#1e2a16', 6);
+      for (let i = 0; i < 50; i++) { const x = Math.round((i * 31) % worldW - camX); if (x > -2 && x < W) Gfx.rect(ctx, x, fy - 9, 1, 2 + i % 3, this.weather === 'snow' ? '#e9f0fa' : '#4a7a32'); }
+    }
+    const V = VENUES[kind] || {};
+    if (V.covered) return;
     if (dim) { ctx.fillStyle = `rgba(14,20,34,${dim})`; ctx.fillRect(0, 0, W, fy - 8); }
     this.rainDraw(ctx, 0, 0, W, 180, t, .55, 'rgba(170,190,230,.45)');
   },
@@ -446,6 +495,10 @@ const BG = {
       if (kind === 'coast') { Gfx.rect(ctx, x - 2, 120, 5, 32, '#6a4a2a'); Gfx.rect(ctx, x - 1, 120, 1, 32, '#8a6a4a'); Gfx.rect(ctx, bx, 128, 24, 2, '#c9b08a'); Gfx.rect(ctx, bx, 138, 24, 2, '#c9b08a'); }
       else if (kind === 'rooftop') { Gfx.rect(ctx, bx, 118, 24, 34, '#5a5a66'); Gfx.rect(ctx, bx, 118, 24, 2, '#7a7a86'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 3, 124 + k * 6, 18, 1, '#3a3a44'); }
       else if (kind === 'docks') { const c = d < 0 ? '#2a5a8a' : '#a83a2a'; Gfx.rect(ctx, bx - 10, 90, 34, 62, c); for (let k = 2; k < 32; k += 4) Gfx.rect(ctx, bx - 8 + k, 92, 1, 58, shade(c, -.25)); }
+      else if (kind === 'ferry') { Gfx.rect(ctx, bx, 112, 24, 4, '#d9d2c2'); Gfx.rect(ctx, bx + 10, 116, 4, 36, '#b9b2a2'); Gfx.circle(ctx, bx + 12, 128, 7, '#f4efe1'); Gfx.circle(ctx, bx + 12, 128, 4, '#c23b3b'); }
+      else if (kind === 'market') { Gfx.rect(ctx, bx - 4, 126, 30, 26, '#5a4030'); Gfx.rect(ctx, bx - 4, 126, 30, 2, '#7a5a40'); for (let k = 0; k < 4; k++) Gfx.circle(ctx, bx + 2 + k * 7, 124, 3, ['#ff9a4a', '#e8b923', '#c23b3b', '#9fffb0'][k]); }
+      else if (kind === 'garage') { Gfx.rect(ctx, bx + 4, 96, 16, 56, '#5a5c64'); for (let k = 0; k < 4; k++) Gfx.rect(ctx, bx + 4, 132 + k * 5, 16, 2, '#e8b923'); }
+      else if (kind === 'forest') { Gfx.rect(ctx, bx - 4, 132, 34, 8, '#4a3020'); Gfx.circle(ctx, bx - 4, 136, 4, '#6a4a30'); Gfx.rect(ctx, bx + 2, 128, 4, 24, '#3a2414'); }
       else if (kind === 'cliff') { Gfx.poly(ctx, [[bx - 6, 152], [bx + 2, 124], [bx + 16, 118], [bx + 28, 130], [bx + 30, 152]], '#4a4a52'); Gfx.rect(ctx, bx + 6, 124, 8, 2, '#6a6a74'); }
     }
   },
@@ -469,6 +522,10 @@ const VENUES = {
   rooftop: { out: true, n: 'ROOFTOP' },
   docks: { out: true, n: 'DOCKS' },
   cliff: { out: true, n: 'LIGHTHOUSE CLIFF' },
+  ferry: { out: true, n: 'FERRY DECK' },
+  market: { out: true, n: 'NIGHT MARKET' },
+  garage: { out: true, covered: true, n: 'PARKING GARAGE' },
+  forest: { out: true, n: 'PINE CLEARING' },
   gym: { sky1: '#2a1c1a', sky2: '#3a2622', rows: 0, crowd: '#2a2224', light: '#ffd88a', floor: '#2b3a5e', logo: 'MARLOW', bricks: true },
   local: { sky1: '#0a0f22', sky2: '#1f2a4c', rows: 3, crowd: '#2a2a3a', light: '#ffe2a0', floor: '#3a3f52', logo: 'GREYHAVEN', trusses: true, banner: 'CFL LOCAL CARD', bannerC: '#2c5fae' },
   terminal: { sky1: '#0a0f22', sky2: '#24305a', rows: 4, crowd: '#30283a', light: '#ffd88a', floor: '#2f3a5a', logo: 'FERRY BELT', trusses: true, banner: 'THE FERRY BELT', bannerC: '#c23b3b' },

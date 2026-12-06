@@ -495,15 +495,29 @@ class CreditsScene {
 const Ladder = {
   order: ['moreno', 'grady', 'kit', 'bram', 'sora', 'jett', 'moreno2', 'kit2', 'jett2', 'bram'],
   names: ['Back Room', 'Ferry Shed', 'Pier Lights', 'Fish Market', 'Undertow', 'Title Card', 'Hometown Pride', 'Second Wind', 'Golden Kid', 'The Lighthouse'],
+  bosses: [
+    { r: 'bossBram', title: 'THE LIGHTHOUSE', look: { name: 'Bram Okonkwo-Vale', nick: 'The Lighthouse', robe: 'giant', gloves: 'gold', waist: 'gold' } },
+    { r: 'bossVictor', title: 'THE PROMOTER', look: { name: 'Victor Hale', nick: 'The Promoter', clothes: null, gloves: 'gold', shortsPat: 'check', corner: 3, waist: 'gold', shortsCut: 1, robe: 'satin', victory: 'nod', style: 'counter' } },
+    { r: 'bossSoap', title: "TEDDY 'SOAP' ROOK, 1998", look: { name: 'Teddy Rook', nick: 'Soap', clothes: null, gloves: 'ferry', shortsPat: 'stripe', corner: 5, waist: 'rope', shortsCut: 1, robe: 'ferry', victory: 'arms', style: 'counter' } },
+    { r: 'bossAda', title: "ADA MARLOW, '98", look: { name: 'Ada Marlow', nick: "Marlow '98", clothes: null, top: '#1f7f7a', topTrim: '#e8b923', gloves: 'gold', shortsPat: 'solid', corner: 3, waist: 'gold', shortsCut: 0, robe: 'marlow', victory: 'sky', style: 'kicker' } },
+  ],
+  maps: ['terminal', 'coast', 'docks', 'rooftop', 'market', 'tv', 'garage', 'cliff', 'ferry', 'forest', 'defense', 'title'],
   open() { const S = Game.S, st = S.career && S.career.stage; return !!(S.ladderOpen || S.maxed || st === 'done' || st === 'credits' || st === 'complete' || (S.career && S.career.chapter >= 6)); },
   data() { const S = Game.S; S.ladder = S.ladder || { rung: 1, best: 0, wins: 0 }; return S.ladder; },
   // rung n: a known face, stronger each step; past 10 it keeps climbing
   rung(n) {
+    if (n % 5 === 0) { // every fifth rung: a boss
+      const k = (n / 5 - 1) % this.bosses.length, B = this.bosses[k], R = RIVALS[B.r], tier = Math.floor((n / 5 - 1) / this.bosses.length), stats = {};
+      for (const s of ['str', 'kick', 'wres', 'cardio']) stats[s] = R.stats[s] + tier * 2 + Math.floor(n / 10);
+      const look = Object.assign({}, CAST[R.cast].look, B.look);
+      return { r: B.r, R, stats, boss: B.title, look, name: 'BOSS: ' + B.title, venue: R.venue, rounds: 5, pay: 120 + 30 * n,
+        dOver: { react: .13, think: .09, habit: .3, aggro: 1.15, read: true, odmg: Math.min(2.2, 1.3 + .05 * n), pdmg: .74 } };
+    }
     const r = this.order[(n - 1) % this.order.length], R = RIVALS[r], add = Math.ceil(n / 2), stats = {};
     for (const k of ['str', 'kick', 'wres', 'cardio']) stats[k] = R.stats[k] + add;
     const t = Math.min(1, (n - 1) / 9);
     const dOver = { react: .3 - .14 * t, think: .22 - .12 * t, habit: .7 - .45 * t, aggro: .8 + .35 * t, read: true, odmg: Math.min(2, 1.05 + .045 * n), pdmg: Math.max(.82, 1 - .015 * n) };
-    return { r, R, stats, dOver, name: n <= 10 ? this.names[n - 1] : 'Endless ' + (n - 10), venue: n >= 9 ? 'title' : n >= 6 ? 'defense' : n >= 3 ? 'tv' : 'terminal', rounds: n >= 6 ? 5 : 3, pay: 40 + 15 * n };
+    return { r, R, stats, dOver, name: n <= 10 ? this.names[n - 1] : 'Endless ' + (n - 10), venue: this.maps[(n - 1) % this.maps.length], rounds: n >= 6 ? 5 : 3, pay: 40 + 15 * n };
   },
 };
 class LadderScene {
@@ -517,15 +531,17 @@ class LadderScene {
     const lx = 12 + s.l, top = Math.max(1, Math.min(n - 4, 1000));
     for (let i = 0; i < 10; i++) {
       const k = top + i, y = 34 + i * 13, cur = k === n, done = k < n;
-      Gfx.rect(ctx, lx, y, 118, 11, cur ? '#5a3a14' : done ? '#1d3326' : '#141826');
-      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + Ladder.rung(k).name, lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : '#6a7090');
+      const boss = k % 5 === 0;
+      Gfx.rect(ctx, lx, y, 118, 11, cur ? (boss ? '#6a1a14' : '#5a3a14') : done ? '#1d3326' : boss ? '#2a1016' : '#141826');
+      Font.draw(ctx, (done ? '★ ' : cur ? '▶ ' : '  ') + k + '  ' + (boss ? 'BOSS' : Ladder.rung(k).name), lx + 3, y + 2, cur ? '#ffe27a' : done ? '#9fffb0' : boss ? '#ff6a5a' : '#6a7090');
     }
     // opponent card
     const px = 146 + s.l, pw = W - px - 10 - s.r;
     Gfx.rect(ctx, px - 1, 33, pw + 2, 132, '#3b4466'); Gfx.rect(ctx, px, 34, pw, 130, '#10131e');
     ctx.drawImage(Portrait.get(info.R.cast, C.look, 'angry'), px + 6, 40);
-    Font.draw(ctx, 'RUNG ' + n + '  -  ' + info.name.toUpperCase(), px + 50, 42, '#ffe27a');
-    Font.draw(ctx, C.name, px + 50, 54, '#f4efe1');
+    if (info.boss) { Gfx.rect(ctx, px + 6, 76, 36, 9, '#8a1a14'); Font.draw(ctx, 'BOSS', px + 24, 77, '#ffe27a', { align: 'center' }); }
+    Font.draw(ctx, 'RUNG ' + n + '  -  ' + (info.boss ? info.boss : info.name.toUpperCase()), px + 50, 42, info.boss ? '#ff6a5a' : '#ffe27a');
+    Font.draw(ctx, info.look ? info.look.name + ' "' + info.look.nick + '"' : C.name, px + 50, 54, '#f4efe1');
     Font.draw(ctx, STYLES[info.R.style].n + '   ' + info.rounds + ' rounds   pays $' + info.pay, px + 50, 66, '#8a90a8');
     [['STR', 'str'], ['KICK', 'kick'], ['WRES', 'wres'], ['CARDIO', 'cardio']].forEach(([lab, k], i) => {
       const y = 92 + i * 11; Font.draw(ctx, lab, px + 8, y, '#c9c2b2');
@@ -535,9 +551,9 @@ class LadderScene {
     Font.draw(ctx, 'THEM', px + 54, 81, '#ff9a8a', { align: 'center' }); Font.draw(ctx, 'YOU', px + 80, 81, '#9fd3ff', { align: 'center' });
     Font.wrap('Smarter, faster and hitting harder than in the story. Train up from the menu between rungs.', pw - 100).forEach((l, i) => Font.draw(ctx, l, px + 98, 90 + i * 10, '#8a90a8'));
     if (UI.btn(ctx, px + pw - 96, 140, 88, 20, 'FIGHT ▶', { color: '#7a2a1a' })) {
-      Story.fight({ rival: info.r, venue: info.venue, rounds: info.rounds, label: 'Ladder ' + n, exhibition: true, cornerName: 'soap', oStats: info.stats, dOver: info.dOver, after: res => {
+      Story.fight({ rival: info.r, venue: info.venue, rounds: info.rounds, label: 'Ladder ' + n, exhibition: true, cornerName: info.r === 'bossSoap' ? 'ada' : 'soap', oStats: info.stats, dOver: info.dOver, oppLook: info.look, boss: info.boss, after: res => {
         const L2 = Ladder.data();
-        if (res.win) { c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1; G.toast('Rung ' + n + ' cleared! +$' + info.pay, 3.5); if (n === 10) Game.unlock('ladderTop', 'Top of the Ladder'); }
+        if (res.win) { c.money += info.pay; L2.wins++; L2.best = Math.max(L2.best, n); L2.rung = n + 1; G.toast('Rung ' + n + ' cleared! +$' + info.pay, 3.5); if (info.boss) G.toast('BOSS DOWN: ' + info.boss + '!  +$' + info.pay, 4); }
         else G.toast('Rung ' + n + ' holds. Train and try again.', 3.5);
         Game.saveAll(); G.go(new LadderScene());
       } });

@@ -55,15 +55,17 @@ Training is one tap: pick Striking, Kicking, Wrestling or Cardio and it goes up 
 Once you finish the original ending (or use the cheat code), **THE LADDER ★**
 appears on the main menu and in chapter select. Each rung is a familiar face who
 is stronger, smarter and hits harder than in the story. Win to climb and get
-paid. After rung 10 it keeps going ("Endless"). The TRAIN button on the ladder
+paid. Every fifth rung is a **BOSS** (The Lighthouse, The Promoter, Soap in his
+1998 prime, Ada Marlow '98) who hits harder, takes less damage and gets
+ENRAGED when hurt. After rung 10 it keeps going ("Endless"). The TRAIN button on the ladder
 screen raises your stats between rungs.
 
-The title screen shows the version number in the bottom-right corner (now v1.11).
+The title screen shows the version number in the bottom-right corner (now v1.12).
 
 ## Maps and weather
 
 Quick Fight has a **MAP** button (Their gym, Coast, Rooftop, Docks, Lighthouse
-Cliff, and the story arenas) and a weather button (Random, Clear, Rain, Snow, Fog).
+Cliff, Ferry Deck, Night Market, Parking Garage, Pine Forest, and the story arenas) and a weather button (Random, Clear, Rain, Snow, Fog).
 Greyhaven isn't always rainy any more: each story day rolls its own weather.
 
 When a fight ends, the winner's name gets a big reveal in one of four styles
