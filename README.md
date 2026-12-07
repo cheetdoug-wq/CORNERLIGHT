@@ -156,7 +156,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.24).
+The title screen shows the version number in the bottom-right corner (now v1.25).
 
 ## Maps and weather
 
@@ -179,3 +179,5 @@ When a fight ends, the winner's name gets a big reveal in one of four styles
 ## Christmas (v1.19)
 
 All of December: snow, twinkling lights, a countdown to Christmas and a MERRY CHRISTMAS banner on the title screen, a new **Santa Hat** in the shop, and an **OPEN GIFT** button once a day (25 coins; the first gift also gives you the Santa Hat). Random weather comes up snow half the time, and SNOW now works on every map, indoor arenas too. The second gift (or 60 coins in the shop) is an ugly **Holiday Sweater** suit.
+
+**New in v1.25:** a free Christmas map, **Winter Square**: a snowy town square at night with a giant twinkling tree, presents, light strings, shop fronts with wreaths, a snowman, reindeer and carolers in scarves and beanies. It always snows there. Pick it in Quick Fight (MAP), the online lobby, or meet it on the Ladder.
