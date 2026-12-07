@@ -278,7 +278,7 @@ class GymScene {
     } else if (this.tab === 'MAPS') {
       Object.keys(MAP_PRICES).forEach(k => { const own = Game.mapOpen(k); this.row(ctx, y, VENUES[k].n, own ? 'Unlocked in Quick Fight.' : 'Unlock this map for Quick Fight.', 0, 0, 'BUY', MAP_PRICES[k], () => { if (Game.spend(MAP_PRICES[k])) { S.maps[k] = true; G.toast(VENUES[k].n + ' unlocked!', 2.5); Game.saveAll(); } }, own); y += 23; });
     } else {
-      const T = S.trophies || {}, cols = TROPHIES.length > 15 ? 4 : 3, cw = Math.floor((W - 28 - s.l - s.r) / cols);
+      const T = S.trophies || {}, cols = TROPHIES.length > 24 && W >= 340 ? 5 : TROPHIES.length > 15 ? 4 : 3, cw = Math.floor((W - 28 - s.l - s.r) / cols);
       const rh = Math.min(22, Math.floor((G.H - 22 - s.b - y) / Math.ceil(TROPHIES.length / cols)));
       TROPHIES.forEach(([id, n, d], i) => {
         const x = 14 + s.l + (i % cols) * cw, yy = y + Math.floor(i / cols) * rh, got = !!T[id], sel = this.sel === id;

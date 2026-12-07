@@ -170,6 +170,21 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Arcade, part 2 (v1.29)
+
+The Arcade now has six games:
+
+- **Finisher Gallery:** watch any finisher you've landed, on a random map against
+  a random opponent, as many times as you like. The four signature finishers are
+  always open. Each secret one opens once you've landed it in a real fight.
+  Watching doesn't change your counts.
+- **Duck & Hop:** gloves fly at your head, so DUCK. Medicine balls roll at your
+  feet, so HOP. Tap the left or right half of the screen, or use the buttons
+  (keyboard: down / up or space). It speeds up, and three hits ends the run. You
+  earn coins for your score.
+- Two new trophies: **Slick** (score 30 in Duck & Hop) and **Superfan** (watch 5
+  finishers in the Gallery).
+
 ## The Ladder
 
 Once you finish the original ending (or use the cheat code), **THE LADDER ★**
@@ -183,7 +198,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.28).
+The title screen shows the version number in the bottom-right corner (now v1.29).
 
 ## Maps and weather
 
