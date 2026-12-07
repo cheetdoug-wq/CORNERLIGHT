@@ -40,3 +40,12 @@ TitleScene.prototype.draw = function (ctx) {
 // December: half of all random weather rolls come up snow
 const _xmasRoll = BG.rollWeather;
 BG.rollWeather = function (seed) { const r = _xmasRoll.apply(this, arguments); if (XMAS() && seed === undefined && Math.random() < .5) this.weather = 'snow'; return r; };
+// SNOW works on every map: indoor arenas get snow drifting down over the whole fight, and a dusting on the mat
+const _xmasFightDraw = FightScene.prototype.draw;
+FightScene.prototype.draw = function (ctx) {
+  _xmasFightDraw.call(this, ctx);
+  if (BG.weather !== 'snow' || this.phase === 'corner' || (VENUES[this.venue] && VENUES[this.venue].out)) return;
+  const W = G.W, t = G.t, cam = Math.round(this.camX || 0);
+  for (let x = -(cam % 6); x < W; x += 6) Gfx.rect(ctx, x, FLOOR_Y + 1 + ((x + cam) * 7 % 3), 4, 1, 'rgba(236,242,252,.55)');
+  BG.rainDraw(ctx, 0, 0, W, FLOOR_Y, t, .8);
+};
