@@ -170,6 +170,10 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Celebration fix (v1.34)
+
+When you win, the celebration now waits for you: run, hop on the cage, pick emotes, then tap **DONE**. It used to end after 4 seconds, often before you could reach the buttons. If you do nothing it moves on by itself after 25 seconds, and DONE counts down for the last few.
+
 ## Climb the cage (v1.33)
 
 After you win (by KO, TKO, submission or decision), you're free to celebrate.
@@ -256,7 +260,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.33).
+The title screen shows the version number in the bottom-right corner (now v1.34).
 
 ## Maps and weather
 

@@ -160,7 +160,7 @@ FPs.finish = function (res) {
   const big = res.method === 'KO' || res.method === 'TKO' || res.method === 'SUBMISSION';
   if (!this.emoteWait && (big || (res.win && !res.draw && res.method !== 'DRAW')) && !this.done && !this.cfg.scout && !this.showK && this.cfg.mode !== 'drill' && !(typeof OnlineFight !== 'undefined' && this instanceof OnlineFight) && !res.forfeit) {
     const w = res.win ? this.p : this.o;
-    this.emoteWait = { res, t: 0, dur: 4, w };
+    this.emoteWait = { res, t: 0, dur: w === this.p ? 25 : 4, w }; // your win: celebrate until you hit DONE (moves on by itself after 25s)
     for (const f of [this.p, this.o]) this.endEmote(f);
     if (w.state !== 'down') { this.startEmote(w, movesFor(this, w).emote, false); this.floatText(w, w === this.p ? 'TAP AN EMOTE!' : 'SHOWING OFF', '#ffe27a'); }
     return;
@@ -197,7 +197,7 @@ FPs.draw = function (ctx) {
         let lab = e.n.toUpperCase(); if (Font.width(lab) > bw - 4) lab = ({ flex: 'FLEX', wave: 'C\'MON', bow: 'BOW', chest: 'POUND', dance: 'DANCE', pushup: 'PUSHUP', sleep: 'NAP', flip: 'FLIP', worm: 'WORM' })[e.id] || lab.slice(0, 5);
         if (UI.btn(ctx, x0 + i * (bw + 3), y, bw, 16, lab, { color: W.w.emo && W.w.emo.k === e.id ? '#5a2a6a' : '#2a2040' })) { if (this.cel) { this.cel = null; this.p.dy = 0; this.p.drawFace = 0; this.p.x = clamp(this.p.x, FENCE_L, FENCE_R); } this.endEmote(W.w); this.startEmote(W.w, e.id, false); W.t = Math.min(W.t, W.dur - 2.6); }
       });
-      if (UI.btn(ctx, x0 + n * (bw + 3) + 4, y, 52, 16, 'DONE ▶', { color: '#7a2a28' })) W.t = W.dur + 1;
+      if (UI.btn(ctx, x0 + n * (bw + 3) + 4, y, 52, 16, W.dur - W.t < 6 ? 'DONE ' + Math.ceil(W.dur - W.t) : 'DONE ▶', { color: '#7a2a28' })) W.t = W.dur + 1;
     } else if (UI.anyTap()) W.t = W.dur + 1;
   }
 };
