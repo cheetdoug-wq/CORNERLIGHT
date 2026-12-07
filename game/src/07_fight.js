@@ -1436,7 +1436,7 @@ class FightScene {
       Font.draw(ctx, '★ ' + ((Game.S.journal.sigs || {})[k] || 0), x + cw / 2, y + 54, '#8a90a8', { align: 'center' });
       if (UI.btn(ctx, x + 8, y + 64, cw - 16, 20, on ? 'PICK ▶' : 'PICK', { color: on ? '#7a5a14' : '#2a3350' })) this.choosePick(k);
     });
-    Font.draw(ctx, 'Last pick is highlighted. You can still earn the others mid-fight.', W / 2, G.H - 16 - s.b, '#6a7090', { align: 'center' });
+    Font.draw(ctx, 'Last pick is highlighted. Hold off till they are nearly out for a SECRET...', W / 2, G.H - 16 - s.b, '#6a7090', { align: 'center' });
   }
   drawControls(ctx, L) {
     const c = this.ctrl, f = this.me || this.p;

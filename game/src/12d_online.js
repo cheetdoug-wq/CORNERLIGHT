@@ -124,7 +124,7 @@ class RemoteBrain {
     c.up = !!d.up; c.dn = !!d.dn;
     if (d.k === 'm') { c.move = clamp(+d.m || 0, -1, 1); return; }
     if (d.k === 'b') this.press(d.b, !!d.down, !!d.c);
-    if (d.k === 'fin') this.fight.guestSig(d.sig, true);
+    if (d.k === 'fin') { this.fight.secretK = SECRETS[d.sec] ? d.sec : null; this.fight.guestSig(d.sig, true); this.fight.secretK = null; }
   }
   attack(type, charge = 0) { const F = this.fight, f = this.f; if (F.phase !== 'fight' || F.ground) return; if (!f.free) { this.c.buf = { type, t: .22, charge }; return; } F.startAct(f, type, charge); }
   press(b, down, cancelled) {
@@ -235,7 +235,7 @@ class OnlineFight extends FightScene {
     return this.phase === 'fight' && !this.sigUsed && !this.ground && them.hp <= 35 && them.state !== 'down' && me.state !== 'down';
   }
   beginSig(k) {
-    if (this.net === 'guest') { Net.send({ t: 'in', k: 'fin', sig: k }); return; }
+    if (this.net === 'guest') { Net.send({ t: 'in', k: 'fin', sig: k, sec: secretNext() }); return; }
     if (this.swapped) return super.beginSig(k);
     this.sigBy = 'p'; super.beginSig(k);
   }

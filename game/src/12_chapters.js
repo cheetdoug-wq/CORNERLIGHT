@@ -537,7 +537,7 @@ Object.assign(Chapters, {
   post6(res) {
     const W = G.W, c = Game.c(), champ = this.wasChamp(), opp = this.defenseRival();
     c.flags.defended = !!res.win; Game.saveAll();
-    const sig = res.sig ? SIGS[res.sig].n : null;
+    const sig = res.sig ? (SIGS[res.sig] || SECRETS[res.sig] || { n: res.finName }).n : null;
     Story.scene([
       { bg: 'cage', st: { venue: 'defense', cam: 20 }, music: res.win ? 'credits' : 'tension', amb: ['crowd'], actors: { player: { x: Math.round(W * .4), pose: res.win ? 'win_' + (Game.look().victory || 'arms') : 'kneel' }, ada: { x: Math.round(W * .2) }, [opp]: { x: Math.round(W * .66), face: -1, pose: res.win ? 'sit' : 'stand' } } },
       ...(sig === 'LAST FERRY' ? [narr('In the corner, Soap is very still. Then he laughs, once, like something came loose.')] : []),

@@ -40,6 +40,22 @@ you can still earn the others the normal way.
 
 The journal's MOVES tab lists all of this in-game.
 
+### Secret finishers (v1.26)
+
+Don't press FINISH straight away. Keep fighting until the opponent is down to
+**15% health or less**. The gold button then turns into a purple **★ SECRET**
+button. The camera swings around the cage in fake 3D while it plays. Each time
+you land one, the next one comes up:
+
+| Secret | What happens |
+|---|---|
+| **Meteor Flip** | Crouch, front flip, heel drop on their head, eight punches on the mat, then a stomp. |
+| **Cyclone** | Three spinning kicks, then a flying flip into an axe kick and a superhero landing. |
+| **Earthquake** | Lift them overhead, slam them into the floor, five hammerfists, then a roar. |
+
+Secret finishers also work online, for both players. Two new trophies go with
+them: **Secret Keeper** (land one) and **All Three** (land every one).
+
 ## After the ending
 
 Chapters 6 (*First Defense*) and 7 (*Hometown*) follow the original ending. A
@@ -156,7 +172,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.25).
+The title screen shows the version number in the bottom-right corner (now v1.26).
 
 ## Maps and weather
 
