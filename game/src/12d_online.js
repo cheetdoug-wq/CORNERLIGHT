@@ -267,7 +267,7 @@ class OnlineResultScene {
     const me = F.me, them = me === F.p ? F.o : F.p; this.me = me.look; this.them = them.look; this.themName = them.name;
     if (!r.draw) Net.score[r.win ? 0 : 1]++;
     const S = Game.S; S.online = S.online || { w: 0, l: 0, d: 0 };
-    if (r.draw) S.online.d++; else if (r.win) S.online.w++; else S.online.l++;
+    if (r.draw) S.online.d++; else if (r.win) { S.online.w++; if (!r.forfeit) Game.trophy('online'); } else S.online.l++;
     const coins = r.draw ? 8 : r.win ? (r.forfeit ? 5 : 20) : 5; Game.addCoins(coins); this.coins = coins;
     Game.saveAll();
   }

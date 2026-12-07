@@ -98,9 +98,44 @@ The title screen has sprite buttons on both sides:
 - **EVENTS:** three special fights each week (Banana Brawl, Pirate Night, Titan Weekend,
   Dino Derby...). The first win of each pays coins plus a free spin.
 - **PROFILE:** your fighter card with a rank (Rookie up to Legend), XP and lifetime stats.
-- **ONLINE:** online versus is coming soon. It is not playable yet.
+- **ONLINE:** real online versus (see below).
+- **ARCADE:** Survival, Tournament, Speed Bag and Pad Work (see below).
 
 The cheat code also gives 99,999 coins, 99 free spins and every outfit.
+
+## Online versus (v1.18)
+
+Fight a friend on **their own phone**, anywhere. Both phones need internet.
+
+1. One player taps **ONLINE → HOST A GAME** and gets a 5-number room code.
+2. The other taps **ONLINE → JOIN A GAME** and types the code in.
+3. The host picks the map and the number of rounds (1, 3 or 5) and taps **FIGHT**.
+
+Both fighters get the same stats, so it comes down to skill (your outfit still shows). After
+the bell the host can call a **REMATCH** or change the map; the score for the session stays at
+the top. Wins pay 20 coins and count toward an online record.
+
+How it works: the free PeerJS server (0.peerjs.com) introduces the two phones by room code, then
+they talk directly over WebRTC (or through PeerJS's free relay if a network blocks direct links).
+The host's phone runs the fight and streams it to the other phone. The guest's taps travel
+over the network, so on a slow connection the guest feels a little delay. If the phones can't
+connect, try both on Wi-Fi.
+
+## Arcade (v1.18)
+
+The **ARCADE** button on the title screen has four modes:
+
+- **Survival:** one-round fights back to back against tougher and tougher fighters (bosses
+  later). Your health carries over, plus 30 after each win. 8 coins per win when the run ends.
+- **Tournament:** an 8-fighter bracket (quarters, semis, a 3-round final). The cup pays 120
+  coins, a free spin and $500 for your career.
+- **Speed Bag:** a 30-second rhythm game. Tap when the ring closes on the bag; every 10 in a row
+  raises the multiplier.
+- **Pad Work:** Soap shouts JAB, KICK, BLOCK or DUCK; hit the matching button before the bar
+  runs out. It speeds up, and 3 mistakes ends it.
+
+Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
+Fast Hands and Sharp Ears.
 
 ## The Ladder
 
@@ -115,7 +150,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.17).
+The title screen shows the version number in the bottom-right corner (now v1.18).
 
 ## Maps and weather
 

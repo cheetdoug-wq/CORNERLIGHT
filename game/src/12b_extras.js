@@ -34,6 +34,8 @@ const TROPHIES = [
   ['allBoss', 'ALL FOUR BOSSES', 'Clear ladder rung 20.'], ['ferryman', 'LAST BOAT HOME', 'Beat the secret final boss.'], ['belt', 'CHAMPION', 'Win the title belt.'],
   ['defend5', 'FIVE DEFENSES', 'Defend the belt 5 times.'], ['daily', 'DAILY GRIND', 'Win a daily challenge.'], ['daily7', 'WEEK OF WAR', 'Win 7 daily challenges.'],
   ['gymMax', 'DREAM GYM', 'Max every gym upgrade.'], ['team', 'PAID IN FULL', 'Max every trainer.'], ['rich', 'BIG MONEY', 'Have $10,000.'],
+  ['online', 'ONLINE WARRIOR', 'Win an online fight.'], ['cup', 'CUP WINNER', 'Win an Arcade tournament.'], ['surv5', 'SURVIVOR', 'Win 5 in a row in Survival.'],
+  ['surv10', 'UNBREAKABLE', 'Win 10 in a row in Survival.'], ['bag', 'FAST HANDS', 'Score 3000 on the Speed Bag.'], ['pads', 'SHARP EARS', 'Score 25 in Pad Work.'],
 ];
 
 Object.assign(Game, {
@@ -276,16 +278,17 @@ class GymScene {
     } else if (this.tab === 'MAPS') {
       Object.keys(MAP_PRICES).forEach(k => { const own = Game.mapOpen(k); this.row(ctx, y, VENUES[k].n, own ? 'Unlocked in Quick Fight.' : 'Unlock this map for Quick Fight.', 0, 0, 'BUY', MAP_PRICES[k], () => { if (Game.spend(MAP_PRICES[k])) { S.maps[k] = true; G.toast(VENUES[k].n + ' unlocked!', 2.5); Game.saveAll(); } }, own); y += 23; });
     } else {
-      const T = S.trophies || {}, cols = 3, cw = Math.floor((W - 28 - s.l - s.r) / cols);
+      const T = S.trophies || {}, cols = TROPHIES.length > 15 ? 4 : 3, cw = Math.floor((W - 28 - s.l - s.r) / cols);
+      const rh = Math.min(22, Math.floor((G.H - 22 - s.b - y) / Math.ceil(TROPHIES.length / cols)));
       TROPHIES.forEach(([id, n, d], i) => {
-        const x = 14 + s.l + (i % cols) * cw, yy = y + Math.floor(i / cols) * 22, got = !!T[id], sel = this.sel === id;
-        UI.panel(ctx, x, yy, cw - 3, 20, got ? '#2a2410' : '#141826', sel ? '#f4efe1' : got ? '#e8b923' : '#2a3350');
-        const cx = x + 8, cc = got ? '#f2c14e' : '#3a4060'; // little cup
-        Gfx.rect(ctx, cx - 4, yy + 3, 9, 6, cc); Gfx.rect(ctx, cx - 1, yy + 9, 3, 4, cc); Gfx.rect(ctx, cx - 4, yy + 13, 9, 2, cc);
-        Gfx.rect(ctx, cx - 6, yy + 4, 2, 3, cc); Gfx.rect(ctx, cx + 5, yy + 4, 2, 3, cc);
+        const x = 14 + s.l + (i % cols) * cw, yy = y + Math.floor(i / cols) * rh, got = !!T[id], sel = this.sel === id;
+        UI.panel(ctx, x, yy, cw - 3, rh - 2, got ? '#2a2410' : '#141826', sel ? '#f4efe1' : got ? '#e8b923' : '#2a3350');
+        const cx = x + 8, cc = got ? '#f2c14e' : '#3a4060', cy = yy + Math.floor(rh / 2) - 10; // little cup
+        Gfx.rect(ctx, cx - 4, cy + 3, 9, 6, cc); Gfx.rect(ctx, cx - 1, cy + 9, 3, 4, cc); Gfx.rect(ctx, cx - 4, cy + 13, 9, 2, cc);
+        Gfx.rect(ctx, cx - 6, cy + 4, 2, 3, cc); Gfx.rect(ctx, cx + 5, cy + 4, 2, 3, cc);
         const ln = Font.wrap(got ? n : '???', cw - 22).slice(0, 2);
-        ln.forEach((l, k) => Font.draw(ctx, l, x + 16, yy + (ln.length > 1 ? 2 + k * 9 : 7), got ? '#ffe27a' : '#6a7090'));
-        if (UI.clicked(x, yy, cw - 3, 20)) { this.sel = id; Audio_.sfx('ui'); }
+        ln.forEach((l, k) => Font.draw(ctx, l, x + 16, yy + (ln.length > 1 ? 1 + k * 8 : Math.floor(rh / 2) - 4), got ? '#ffe27a' : '#6a7090'));
+        if (UI.clicked(x, yy, cw - 3, rh - 2)) { this.sel = id; Audio_.sfx('ui'); }
       });
       const selT = TROPHIES.find(t => t[0] === this.sel);
       Font.draw(ctx, selT ? (T[selT[0]] ? selT[1] + ': ' : 'HOW TO GET IT: ') + selT[2] : 'Tap a trophy to see how to get it.', W / 2, G.H - 20 - s.b, selT ? '#f4efe1' : '#6a7090', { align: 'center' });
