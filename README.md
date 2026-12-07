@@ -82,6 +82,26 @@ Every upgrade gives a small bonus in every fight you take.
 - **Daily challenge:** one special fight a day with a rule (Kicks Only, Half Health,
   One Round War, No Guard, Giant Killer). Win streaks pay more.
 
+## Shop, prizes, events and profile (v1.16)
+
+The title screen has sprite buttons on both sides:
+
+- **Coins:** every fight pays coins (10 for a win, +5 for a KO or submission, 3 for a loss).
+  Your coins, cash and free spins show in the top-left corner.
+- **SHOP:** funny outfits to fight in: 10 hats (party hat, traffic cone, viking helmet,
+  propeller cap...), 6 face pieces (big shades, clown nose, wrestling mask...) and 8 suits
+  (tutu, super cape, tuxedo, dino suit, banana suit...). Some cost coins, some cost cash.
+  Tap one to try it on first.
+- **PRIZES:** a prize machine. Spin for 50 coins or $400. You can win outfits you can't buy
+  (Halo, Solid Gold, Lucky Chicken, Hot Dog, Pixel Shades), coins, cash, free spins or a
+  500-coin jackpot.
+- **EVENTS:** three special fights each week (Banana Brawl, Pirate Night, Titan Weekend,
+  Dino Derby...). The first win of each pays coins plus a free spin.
+- **PROFILE:** your fighter card with a rank (Rookie up to Legend), XP and lifetime stats.
+- **ONLINE:** online versus is coming soon. It is not playable yet.
+
+The cheat code also gives 99,999 coins, 99 free spins and every outfit.
+
 ## The Ladder
 
 Once you finish the original ending (or use the cheat code), **THE LADDER ★**
@@ -95,7 +115,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.15).
+The title screen shows the version number in the bottom-right corner (now v1.16).
 
 ## Maps and weather
 

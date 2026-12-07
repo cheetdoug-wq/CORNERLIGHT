@@ -170,6 +170,7 @@ function fighterJoints(look, p) {
 }
 
 function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
+  if (look.funSuit === 'gold' && !look.skinHex) look = Object.assign({}, look, { skinHex: '#d8a020', hairHex: '#f2c14e' });
   const B = BUILDS[look.build] || BUILDS.mid;
   const S = (opt.scale || 1), sz = B.size;
   const corner = CORNERS[look.corner || 0] || CORNERS[0];
@@ -213,6 +214,8 @@ function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
     ctx.fillRect(Math.round(g[0] - w / 2), Math.round(Y), Math.round(w), 2); ctx.fillRect(Math.round(g[0] - w / 2 + 2), Math.round(Y) + 2, Math.round(w - 4), 1);
     ctx.globalAlpha = 1;
   }
+  const FX = (look.funSuit && look.funSuit !== 'none') ? { H, N, u, f, C, hu, hf, hr, B, tw, torso, add, sc, L, polyL, cap, circ, pix, col, look, facing } : null;
+  if (FX) FunArt.back(ctx, FX);
   const C_ = look.clothes || {};
   const pantsC = C_.pants, shoeC = C_.shoes || '#2a2228';
   // ---- legs
@@ -229,7 +232,7 @@ function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
   // ---- arms
   const gl = clothed ? null : (GLOVES[look.gloves] || GLOVES.classic)(corner);
   const drawArm = (sh, arm, near) => {
-    const armC = C_.sleeve || (C_.jacket) || null;
+    const armC = C_.sleeve || (C_.jacket) || FunArt.sleeve(look);
     const ac = armC ? (near ? armC : shade(armC, -.2)) : (near ? skin : sD);
     cap(sh, arm.j, B.armR, ac);
     if (!armC && near) { const a = sc(sh), b = sc(arm.j); Gfx.line(ctx, a[0], a[1] - 1, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 1, col(sH)); }
@@ -283,10 +286,12 @@ function drawFighter(ctx, look, pose, X, Y, facing, opt = {}) {
     if (C_.apron) polyL([add(add(H, u, 9), f, -1), add(add(H, u, 9), f, ww / 2 + B.belly + .5), add(add(H, u, -9), f, ww / 2 + 1), add(add(H, u, -9), f, -2)], C_.apron);
     if (C_.tie) { const a = sc(add(add(N, u, -1), f, cw / 2 - .5)), b = sc(add(add(N, u, -9), f, cw / 2 + .2)); Gfx.line(ctx, a[0], a[1], b[0], b[1], col(C_.tie)); }
   }
+  if (FX) { FX.tP = tP; FunArt.torso(ctx, FX); }
   drawLeg(hipN, legN, null, p.aF || 0, true);
   // ---- shorts / pants top
   if (!pantsC) drawShorts(ctx, look, corner, H, u, f, legN, legF, hipN, hipF, B, tw, M, sc, col, X, Y, facing, sz * S);
   else polyL([add(add(H, u, 3), f, -ww / 2 - .3), add(add(H, u, 3), f, ww / 2 + B.belly * .6 + .3), add(add(H, u, -3), f, ww / 2 + 1), add(add(H, u, -3), f, -ww / 2 - 1)], C_.belt || shade(pantsC, -.25));
+  if (FX) FunArt.waist(ctx, FX);
   // ---- neck & head
   cap(add(N, u, -1.5), add(N, u, 2.6), B.neckR, sD);
   drawHead(ctx, look, C, hu, hf, hr, sc, L, col, skin, sD, sDD, sH, hc, opt);
@@ -439,6 +444,7 @@ function drawHead(ctx, look, C, hu, hf, hr, sc, L, col, skin, sD, sDD, sH, hc, o
   const wear = opt.wear | 0;
   if (wear >= 1) pix(r * .58, -.1, shade(skin, -.32));
   if (wear >= 2) { pix(r * .5, .2, '#7a4a6a'); if (opt.blood) { pix(r * .62, 2.4, '#c4141e'); pix(r * .8, 2.6, '#c4141e'); pix(r * .86, 1.6, '#9a0c14'); pix(r * .9, .6, '#9a0c14'); } }
+  if ((look.funHat && look.funHat !== 'none') || (look.funFace && look.funFace !== 'none')) FunArt.head(ctx, look, hp, r, sc, L, col, polyH, pix, opt);
   if (wear >= 3 && opt.blood) { pix(r * 1.0, -1.9, '#b3121c'); pix(r * .95, -2.7, '#8e0c14'); pix(r * .85, -r * .55 - 1.2, '#8e0c14'); pix(r * .3, 2.8, '#c4141e'); }
 }
 

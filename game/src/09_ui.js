@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.15';
+const GAME_VER = '1.16';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -72,6 +72,8 @@ class BootScene {
     if (UI.anyTap()) { Audio_.unlock(); G.go(new TitleScene()); }
   }
 }
+// main menu button width: leaves room at the sides for the sprite dock
+function titleBW() { return Math.min(116, Math.floor((G.W - Math.max(G.safe.l, G.safe.r) * 2 - 96) / 2)); }
 class TitleScene {
   enter() { if (!TitleScene.rolled) { TitleScene.rolled = true; BG.rollWeather(); } Audio_.play('title'); Audio_.ambience(['rain', 'harbor']); }
   update(dt) { Audio_.ambTick(dt, ['harbor']); }
@@ -100,7 +102,7 @@ class TitleScene {
     items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
     Font.draw(ctx, 'v' + GAME_VER, G.W - 4 - G.safe.r, G.H - 10 - G.safe.b, '#4a5070', { align: 'right' });
     if (items.length > 7) { // two columns so the logo keeps its room
-      const rows = Math.ceil(items.length / 2), bw = 116, bh = rows > 5 ? 14 : 16, gap = rows > 5 ? 3 : 4, cx = G.W / 2, y0 = (rows > 5 ? 60 : 64) + G.safe.t;
+      const rows = Math.ceil(items.length / 2), bw = titleBW(), bh = rows > 5 ? 14 : 16, gap = rows > 5 ? 3 : 4, cx = G.W / 2, y0 = (rows > 5 ? 60 : 64) + G.safe.t;
       items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : l.startsWith('THE LADDER') ? '#3a1e2a' : l.startsWith('DAILY') ? '#2a2410' : l.startsWith('MY GYM') ? '#1d3326' : '#1e2438', hi: '#f2c14e', sel: i === 0, text: l.endsWith('!') && Math.sin(G.t * 4) > 0 ? '#ffe27a' : undefined })) fn(); });
       if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, y0 + rows * (bh + gap) + 2, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
       return;
