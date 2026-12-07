@@ -4771,7 +4771,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.22';
+const GAME_VER = '1.23';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -8414,6 +8414,7 @@ TitleScene.prototype.draw = function (ctx) {
     if (UI.clicked(bx, by, 68, 14)) {
       S.xmasDay = day; Game.addCoins(25);
       if (!Game.ownsFun('hat', 'santa')) { Game.giveFun('hat', 'santa'); G.toast('GIFT: a Santa Hat + 25 coins! Wear it in the SHOP.', 4); }
+      else if (!Game.ownsFun('suit', 'sweater')) { Game.giveFun('suit', 'sweater'); G.toast('GIFT: a Holiday Sweater + 25 coins! Wear it in the SHOP.', 4); }
       else G.toast('GIFT: 25 coins! Come back tomorrow for another.', 3);
       Audio_.sfx('chime'); Game.saveAll();
     }
@@ -8430,6 +8431,21 @@ FightScene.prototype.draw = function (ctx) {
   const W = G.W, t = G.t, cam = Math.round(this.camX || 0);
   for (let x = -(cam % 6); x < W; x += 6) Gfx.rect(ctx, x, FLOOR_Y + 1 + ((x + cam) * 7 % 3), 4, 1, 'rgba(236,242,252,.55)');
   BG.rainDraw(ctx, 0, 0, W, FLOOR_Y, t, .8);
+};
+// the ugly Christmas sweater (suit)
+FUN.suit.push({ id: 'sweater', n: 'Holiday Sweater', d: 'Itchy, festive, and somehow intimidating.', coins: 60 });
+const _xmasSleeve = FunArt.sleeve;
+FunArt.sleeve = function (look) { return look.funSuit === 'sweater' ? '#b81e2a' : _xmasSleeve.call(this, look); };
+const _xmasTorso = FunArt.torso;
+FunArt.torso = function (ctx, g) {
+  _xmasTorso.call(this, ctx, g);
+  if (g.look.funSuit !== 'sweater') return;
+  const { H, N, u, f, add, polyL, pix, tP, B } = g, cw = B.cw;
+  polyL(tP, '#b81e2a');
+  for (let k = 0; k < 4; k++) { const x = -cw / 2 + 1 + k * (cw - 2) / 3; pix(add(add(N, u, -7 - (k % 2) * 2), f, x), '#2f9d4f'); pix(add(add(N, u, -8), f, x + .8), '#2f9d4f'); }
+  for (const [a, b] of [[-11, -1], [-13, 2], [-4, 1.5], [-15, -2.5]]) pix(add(add(N, u, a), f, b), '#f4efe1');
+  pix(add(add(H, u, 2), f, 0), '#2f9d4f'); pix(add(add(H, u, 2), f, 1.5), '#2f9d4f'); pix(add(add(H, u, 2), f, -1.5), '#2f9d4f');
+  pix(add(add(N, u, -10), f, 0), '#ffe27a'); // a little gold star
 };
 
 // ==== 13_main.js ====
