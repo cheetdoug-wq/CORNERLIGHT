@@ -2,13 +2,13 @@
 // Hold off on your FINISH button until they're nearly out (15 health or less) and it turns into a
 // purple SECRET button. The camera swings round in fake 3D while it plays. Three of them, in turn.
 const SECRETS = {
-  meteor: { n: 'METEOR FLIP', how: 'Front flip, heel drop, a flurry on the mat, then the stomp.', end: 5.5 },
-  cyclone: { n: 'CYCLONE', how: 'Three spinning kicks, then a flying axe kick from the rafters.', end: 4.6 },
-  quake: { n: 'EARTHQUAKE', how: 'Lift them overhead, slam them through the floor, finish on top.', end: 4.9 },
+  meteor: { n: 'METEOR FLIP', how: 'Front flip, heel drop, a flurry on the mat, then the stomp.', end: 5.5, titleAt: 4.3 },
+  cyclone: { n: 'CYCLONE', how: 'Three spinning kicks, then a flying axe kick from the rafters.', end: 4.6, titleAt: 2.9 },
+  quake: { n: 'EARTHQUAKE', how: 'Lift them overhead, slam them through the floor, finish on top.', end: 4.9, titleAt: 3.2 },
 };
-const SECRET_ORDER = ['meteor', 'cyclone', 'quake'], SECRET_HP = 15;
+const SECRET_ORDER = ['meteor', 'dragon', 'cyclone', 'titan', 'quake', 'skyfall'], SECRET_HP = 15;
 const METEOR_PUNCH = [1.5, 1.68, 1.86, 2.04, 2.22, 2.4, 2.58, 2.8], QUAKE_HAMMER = [1.75, 1.98, 2.21, 2.44, 2.7];
-TROPHIES.push(['secret', 'SECRET KEEPER', 'Land a secret finisher.'], ['secret3', 'ALL THREE', 'Land every secret finisher.']);
+TROPHIES.push(['secret', 'SECRET KEEPER', 'Land a secret finisher.'], ['secret3', 'FULL SET', 'Land every secret finisher.']);
 Object.assign(POSE, {
   tuck: P({ hx: 2, hy: 20, lean: .7, twist: .4, tilt: .3, gFx: 12, gFy: 30, gRx: 9, gRy: 28, fFx: 9, fFy: 12, fRx: 1, fRy: 11, aF: -1.2, aR: -1.2 }),
   axeUp: P({ hx: -2, hy: 29, lean: -.35, twist: .3, fFx: 16, fFy: 52, aF: .1, gFx: 4, gFy: 46, gRx: -6, gRy: 44 }),
@@ -40,7 +40,7 @@ function secretNext() { const n = Game.S.secretN || 0; return SECRET_ORDER[n % S
     beginSig0.call(this, 'storm'); // shared reset: phase, poses, ref, logging
     const p = this.p, o = this.o, dir = p.facing;
     this.sigK = k; this.log[this.log.length - 1].k = k;
-    o.x = clamp(p.x + dir * ({ meteor: 58, cyclone: 38, quake: 22 })[k], FENCE_L + 20, FENCE_R - 20);
+    o.x = clamp(p.x + dir * (({ meteor: 58, cyclone: 38, quake: 22 })[k] || 40), FENCE_L + 20, FENCE_R - 20);
     if ((o.x - p.x) * dir < 18) { p.x = clamp(o.x - dir * 40, FENCE_L, FENCE_R); }
     o.facing = -dir; this.secX0 = p.x;
     this.ref.tx = clamp(p.x - dir * 50, FENCE_L, FENCE_R);
@@ -242,10 +242,10 @@ function secretNext() { const n = Game.S.secretN || 0; return SECRET_ORDER[n % S
     } else if (K === 'cyclone') {
       a = T < 1.4 ? .5 * Math.sin(T * 3.2) : T < 2.08 ? -.5 * ease.inOut((T - 1.4) / .68) : -.5 + .5 * ease.inOut(Math.min(1, (T - 2.08) / .5));
       z = T < 1.4 ? 1.55 : T < 2.08 ? 1.2 : 1.8; fy = T < 1.4 ? 40 : T < 2.08 ? 60 : 24;
-    } else {
+    } else if (K === 'quake') {
       a = T < 1.32 ? .5 * ease.inOut(Math.min(1, T / 1.2)) : .5 - 1.0 * ease.inOut(Math.min(1, (T - 1.32) / 1.6));
       z = T < 1.32 ? 1.3 : 1.75; fy = T < 1.32 ? 52 : 16;
-    }
+    } else { z = 1.45; fy = 20; }
     return { a: a * out, z: lerp(1, z, out), fy, kick: 0 };
   }
   function render3D(ctx, src, a, sx, sy, sw, sh) {
@@ -282,7 +282,7 @@ function secretNext() { const n = Game.S.secretN || 0; return SECRET_ORDER[n % S
     const lb = Math.min(18, T * 60);
     Gfx.rect(ctx, 0, 0, W, lb, '#000'); Gfx.rect(ctx, 0, H - lb, W, lb, '#000');
     if (T < 1.2) { ctx.globalAlpha = Math.min(1, T * 5) * Math.min(1, (1.2 - T) * 4); Font.draw(ctx, '★ SECRET FINISHER ★', W / 2, 5, Math.sin(G.t * 16) > 0 ? '#c99bff' : '#ffffff', { align: 'center', outline: OUTL }); ctx.globalAlpha = 1; }
-    const titleAt = { meteor: 4.3, cyclone: 2.9, quake: 3.2 }[K];
+    const titleAt = SECRETS[K].titleAt;
     if (T > titleAt) {
       ctx.globalAlpha = Math.min(1, (T - titleAt) * 3); ctx.fillStyle = 'rgba(12,6,24,.8)'; ctx.fillRect(0, 22, W, 34);
       Font.draw(ctx, SECRETS[K].n, W / 2, 26, '#e6d2ff', { align: 'center', outline: OUTL, scale: 2 });
