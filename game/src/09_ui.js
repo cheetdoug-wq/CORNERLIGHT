@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.31';
+const GAME_VER = '1.32';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -135,9 +135,10 @@ class SettingsScene {
       ['Difficulty', DIFF[S.difficulty].n.toUpperCase(), () => S.difficulty = (S.difficulty + 1) % 3],
       ['Round length', ['45 SEC', '60 SEC', '90 SEC'][S.roundLen], () => S.roundLen = (S.roundLen + 1) % 3],
       ['Blood', S.blood ? 'ON' : 'OFF', () => S.blood = !S.blood],
+      ['Walkouts', S.walkouts === false ? 'OFF' : 'ON', () => S.walkouts = S.walkouts === false],
       ['Cheat code', Game.S.maxed ? 'MAXED ★' : 'ENTER', () => enterCheat()],
     ];
-    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = 13;
+    const x0 = 30 + s.l, x1 = G.W - 30 - s.r, rh = rows.length > 10 ? 12 : 13;
     rows.forEach((r, i) => {
       const y = 20 + i * (rh + 1) + s.t;
       Font.draw(ctx, r[0], x0, y + 5, '#f4efe1');

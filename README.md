@@ -170,6 +170,16 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Arena walkouts (v1.32)
+
+Before every fight, each fighter walks out of the tunnel with their team: the
+coach, two teammates (one waving a flag in the fighter's colors) and security
+in front. They walk down a lit walkway through a crowd that screams, waves and
+films on their phones, all the way to the cage door. A banner shows the
+fighter's name, nickname and record. Your walkout style from the MOVES tab
+(fireworks, smoke, confetti and so on) plays during the walk. Tap to skip, or
+turn walkouts off in Settings.
+
 ## The Show (v1.31)
 
 - **Walkouts:** pick how you walk out before a fight: Shadowbox, Hype Jump,
@@ -237,7 +247,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.31).
+The title screen shows the version number in the bottom-right corner (now v1.32).
 
 ## Maps and weather
 
