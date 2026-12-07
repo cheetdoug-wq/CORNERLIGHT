@@ -170,6 +170,25 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Fight Night + keyboard controls (v1.35)
+
+**Keyboard (laptops and Chromebooks).** Every menu works with the keyboard: arrows or Tab move the highlight, Enter or Space presses, Esc or Backspace goes back. Press **H** for the full key list (also in the pause menu).
+- Fight: arrows or WASD to move, J/Z punch, K/X kick, L/C block, I/V grab, U/B elbow, F finisher, T taunt, G tag.
+- After a win: arrows to run, Space to hop on the cage, 1-9 for emotes, Enter for DONE.
+
+**FIGHT NIGHT** (on the home screen, where Sandbox was; Sandbox is inside it):
+- **Grudge matches.** Sometimes after a Quick Fight win, a rival climbs into the cage and calls you out. The grudge match shows up at the top of Fight Night. They come in tougher, and the match is worth +150 coins.
+- **Tag Team 2v2.** Pick a partner and fight two rivals. Tap TAG (or press G) to switch fighters. When one fighter is knocked out, their partner comes in. Knock out both to win.
+- **Title Fights.** Three weight classes: Lightweight (fast, lots of stamina, lighter hits), Middleweight, and Heavyweight (slow, hits hard). Win 3 in a row, ending with a 5-round title fight, to win that class's belt.
+- **Fight Camp.** Pay 80 coins to train Power, Kicks, Grappling or Cardio. You get +2 in it for your next fight.
+- **Hall of Fame.** Walk around a trophy room with your belts, best knockouts, record, trophies and tag/grudge wins.
+- **Daily Walkout.** Each day you get a random walkout, victory emote, map and opponent. Win it for 200 coins.
+- **Walkout Songs.** Seven original 8-bit tracks to walk out to. Two are free and the rest cost coins.
+
+**Ring announcer.** Before the walkout, the announcer calls out each fighter's corner, hometown, record, nickname and name. Tap to skip.
+
+**New maps:** Night Rooftop, Parking Deck and The Beach.
+
 ## Celebration fix (v1.34)
 
 When you win, the celebration now waits for you: run, hop on the cage, pick emotes, then tap **DONE**. It used to end after 4 seconds, often before you could reach the buttons. If you do nothing it moves on by itself after 25 seconds, and DONE counts down for the last few.
@@ -260,7 +279,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.34).
+The title screen shows the version number in the bottom-right corner (now v1.35).
 
 ## Maps and weather
 

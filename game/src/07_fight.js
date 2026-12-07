@@ -414,7 +414,7 @@ class FightScene {
     // movement
     if (!this.ground && f.state !== 'down') {
       let want = 0;
-      if (f.free && !f.guarding) want = f.moveIn > 0 ? f.moveIn * 52 : f.moveIn * 46;
+      if (f.free && !f.guarding) want = (f.moveIn > 0 ? f.moveIn * 52 : f.moveIn * 46) * (f.spd || 1);
       else if (f.free && f.guarding) want = f.moveIn * 22;
       if (f.tired) want *= .75;
       if (f.legDmg > 0) want *= 1 - Math.min(.3, f.legDmg * .06);

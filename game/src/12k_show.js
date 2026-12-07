@@ -427,7 +427,7 @@ class SandboxScene {
     ctx.fillStyle = '#0e1418'; ctx.fillRect(0, 0, W, H);
     for (let x = 0; x < W; x += 12) Gfx.rect(ctx, x, H - 6, 6, 6, '#1a2a2a');
     UI.title(ctx, 'SANDBOX');
-    if (UI.back(ctx)) return G.go(new TitleScene());
+    if (UI.back(ctx)) return G.go(new FightNightScene());
     const x0 = 8 + s.l, aw = W - 16 - s.l - s.r, all = SB_FIGHTERS();
     // two fighter pickers with arrows
     const pick = (x, w, label, key, col) => {
