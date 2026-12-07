@@ -3,14 +3,30 @@
 // talk directly over WebRTC (or through PeerJS's free relay when a network blocks direct links).
 // The HOST's phone runs the fight. The GUEST's phone gets ~30 snapshots a second and sends its button presses back.
 const NET_PREFIX = 'cornerlight-v1-';
-const NET_EQ = { str: 4, kick: 4, wres: 4, cardio: 4 }; // everyone fights with the same stats online
+const NET_EQ = { str: 4, kick: 4, wres: 4, cardio: 4 };
+const NET_RANKS = [[0, 'BRONZE', '#c8844a'], [100, 'SILVER', '#c9d6e6'], [250, 'GOLD', '#f2c14e'], [450, 'PLATINUM', '#5ae0ff'], [700, 'DIAMOND', '#9a8aff'], [1000, 'LEGEND', '#ff5a8a']];
+const NetRank = {
+  pts() { return ((Game.S.online || {}).pts) || 0; },
+  of(p) { let r = NET_RANKS[0]; for (const x of NET_RANKS) if (p >= x[0]) r = x; return r; },
+  name(p) { return this.of(p)[1]; }, col(p) { return this.of(p)[2]; },
+};
+const NET_CHAT = ['GG', 'NICE!', 'WOW', 'AGAIN?', 'HAHA', 'LETS GO'];
+function netChatBar(ctx, y) { // a row of quick-chat buttons; returns nothing, sends on tap
+  const W = G.W, s = G.safe, n = NET_CHAT.length, bw = Math.min(46, Math.floor((W - s.l - s.r - 16 - (n - 1) * 3) / n)), x0 = W / 2 - (n * bw + (n - 1) * 3) / 2;
+  NET_CHAT.forEach((m, i) => { if (UI.btn(ctx, x0 + i * (bw + 3), y, bw, 13, m, { color: '#1a2440' })) { if (Date.now() - (Net.chatAt || 0) > 700) { Net.chatAt = Date.now(); Net.send({ t: 'chat', m: i }); Net.said = { m: NET_CHAT[i], t: G.t }; Audio_.sfx('ui'); } } });
+}
+function netBubble(ctx, x, y, b) {
+  if (!b || G.t - b.t > 3) return;
+  const w = Font.width(b.m) + 8; Gfx.rect(ctx, x - w / 2 - 1, y - 1, w + 2, 13, OUTL); Gfx.rect(ctx, x - w / 2, y, w, 11, '#f4efe1'); Gfx.rect(ctx, x - 1, y + 11, 3, 2, '#f4efe1');
+  Font.draw(ctx, b.m, x, y + 2, '#14141c', { align: 'center' });
+} // everyone fights with the same stats online
 const Net = {
   peer: null, conn: null, role: null, code: null, status: 'idle', err: null, opp: null, score: [0, 0], ping: 0,
   reset(keepErr) {
     clearTimeout(this.timer); clearInterval(this.pinger);
     const c = this.conn, p = this.peer; this.conn = null; this.peer = null;
     try { c && c.close(); } catch (e) {} try { p && p.destroy(); } catch (e) {}
-    Object.assign(this, { role: null, code: null, status: 'idle', opp: null, score: [0, 0], ping: 0 });
+    Object.assign(this, { role: null, code: null, status: 'idle', opp: null, score: [0, 0], ping: 0, heard: null, said: null });
     if (!keepErr) this.err = null;
   },
   ok() { if (window.Peer && window.RTCPeerConnection) return true; this.status = 'error'; this.err = 'This browser cannot play online.'; return false; },
@@ -45,7 +61,7 @@ const Net = {
     c.on('open', () => {
       if (this.conn !== c) return;
       clearTimeout(this.timer); this.status = 'connected'; this.err = null;
-      this.send({ t: 'hello', look: Game.look(), style: (Game.S.quick && Game.S.quick.style) || Game.look().style || 'counter', ver: GAME_VER });
+      this.send({ t: 'hello', pts: NetRank.pts(), look: Game.look(), style: (Game.S.quick && Game.S.quick.style) || Game.look().style || 'counter', ver: GAME_VER });
       Audio_.sfx('chime');
       this.pinger = setInterval(() => this.send({ t: 'ping', at: performance.now() }), 2000);
     });
@@ -75,6 +91,7 @@ const Net = {
     if (!d || !d.t) return;
     if (d.t === 'ping') return this.send({ t: 'pong', at: d.at });
     if (d.t === 'pong') { this.ping = Math.round(performance.now() - d.at); return; }
+    if (d.t === 'chat') { this.heard = { m: NET_CHAT[d.m | 0] || '...', t: G.t }; Audio_.sfx('chime', .5); return; }
     if (d.t === 'hello') { this.opp = d; if (d.ver !== GAME_VER) G.toast('Your friend has v' + d.ver + '. Update both games if anything looks odd.', 4); return; }
     if (d.t === 'full') { this.fail({ type: 'full' }); return; }
     if (d.t === 'start' && this.role === 'guest') { BG.weather = d.weather || 'clear'; G.go(new OnlineFight(d, 'guest')); return; }
@@ -107,6 +124,7 @@ class RemoteBrain {
     c.up = !!d.up; c.dn = !!d.dn;
     if (d.k === 'm') { c.move = clamp(+d.m || 0, -1, 1); return; }
     if (d.k === 'b') this.press(d.b, !!d.down, !!d.c);
+    if (d.k === 'fin') this.fight.guestSig(d.sig, true);
   }
   attack(type, charge = 0) { const F = this.fight, f = this.f; if (F.phase !== 'fight' || F.ground) return; if (!f.free) { this.c.buf = { type, t: .22, charge }; return; } F.startAct(f, type, charge); }
   press(b, down, cancelled) {
@@ -117,6 +135,7 @@ class RemoteBrain {
     if (F.phase !== 'fight' || F.done) { if (!down) { c.btn[b] = null; f.charging = null; if (b === 'guard') F.intentGuard(f, false); } return; }
     if (down) {
       c.btn[b] = true;
+      if (F.gSig && b === SIGS[F.gSig].btn) { c.btn[b] = null; F.guestSig(F.gSig); return; }
       if (b === 'elbow') { c.btn[b] = null; if (F.ground) F.trySub(f); else this.attack('elbow'); return; }
       if (b === 'guard') F.intentGuard(f, true);
       if (b === 'grapple') F.intentGrapple(f);
@@ -136,7 +155,7 @@ class RemoteBrain {
 }
 
 // ---- snapshots: the fight's state as plain data (fighters become {$f:0|1})
-const SNAP_SKIP = new Set(['cfg', 'ctrl', 'rec', 'btnA', 'net', 'me', 'inbox', 'sfxQ', 'rival', 'D', 'hud', 'cornerTips', 'sendT', 'lastMv', 'shout', 'afterPick', 'camX', 'p', 'o', 'online', 'cornerAdvice', 'log', 'openings', 'recStop', 'pausable', 'quitLabel', 'acc', 'sentEnd']);
+const SNAP_SKIP = new Set(['m', 'pickFin', 'swapped', 'lateFinish', 'cfg', 'ctrl', 'rec', 'btnA', 'net', 'me', 'inbox', 'sfxQ', 'rival', 'D', 'hud', 'cornerTips', 'sendT', 'lastMv', 'shout', 'afterPick', 'camX', 'p', 'o', 'online', 'cornerAdvice', 'log', 'openings', 'recStop', 'pausable', 'quitLabel', 'acc', 'sentEnd']);
 const FIGHTER_SKIP = new Set(['opp', 'ai', 'look', 'rs', 'stats', 'perk', 'headgear', 'name', 'style', 'side', 'isPlayer', 'human2']);
 function snapVal(v, F, depth) {
   if (v == null || typeof v === 'string' || typeof v === 'boolean') return v;
@@ -159,7 +178,7 @@ class OnlineFight extends FightScene {
   constructor(m, role) {
     const hl = Object.assign({}, m.host, { corner: 0 }), gl = Object.assign({}, m.guest, { corner: 1 });
     super({ mode: 'online', rival: 'moreno', playerLook: hl, oppLook: gl, playerStyle: m.hStyle, playerStats: Object.assign({}, NET_EQ), oStats: Object.assign({}, NET_EQ),
-      noPerks: true, noFinisher: true, noPick: true, difficulty: 1, dOver: { pdmg: 1, odmg: 1, read: false }, rounds: m.rounds || 3, roundLen: 60, venue: m.venue, cornerName: 'soap', music: 'fight' });
+      noPerks: true, noPick: true, difficulty: 1, dOver: { pdmg: 1, odmg: 1, read: false }, rounds: m.rounds || 3, roundLen: 60, venue: m.venue, cornerName: 'soap', music: 'fight' });
     this.online = true; this.net = role; this.m = m; this.quitLabel = 'LEAVE MATCH';
     this.o.style = m.gStyle || 'counter'; this.o.human2 = true; this.o.name = gl.name || 'Guest';
     this.p.stats = Object.assign({}, NET_EQ); // same stats on both phones
@@ -172,13 +191,19 @@ class OnlineFight extends FightScene {
   onNet(d) {
     if (d.t === 'in' && this.net === 'host') this.o.ai.input(d);
     else if (d.t === 'snap' && this.net === 'guest') this.inbox.push(d);
-    else if (d.t === 'end' && this.net === 'guest') { if (this.done) return; this.done = true; const r = d.r; G.go(new OnlineResultScene(this, { win: !r.win && !r.draw, draw: r.draw, method: r.method, round: r.round, forfeit: r.forfeit })); }
+    else if (d.t === 'end' && this.net === 'guest') { if (this.done) return; this.done = true; const r = d.r; G.go(new OnlineResultScene(this, { fin: r.fin, win: !r.win && !r.draw, draw: r.draw, method: r.method, round: r.round, forfeit: r.forfeit })); }
     else if (d.t === 'quit' && this.net === 'host') { if (!this.done) this.finish({ win: true, method: 'FORFEIT', forfeit: true, round: this.round }); }
   }
   // ---- host
   update(dt) {
     if (this.net === 'guest') return this.guestUpdate(dt);
-    super.update(dt);
+    if (this.sigBy === 'o' && this.phase === 'sig') this.asGuest(() => FightScene.prototype.update.call(this, dt));
+    else super.update(dt);
+    if (this.lateFinish) { const r = this.lateFinish; this.lateFinish = null; this.finish(r); return; }
+    if (this.phase === 'fight' && !this.done) { // the guest's signature finishers, checked from their side
+      const mine = this.sigReady; this.sigReady = this.gSig || null;
+      this.asGuest(() => this.checkSig()); this.gSig = this.sigReady; this.sigReady = mine;
+    } else this.gSig = null;
     if (this.phase === 'corner' && this.phaseT > 7) this.nextRound(); // nobody waits on a button online
     this.sendT -= dt;
     if (this.sendT <= 0 && !this.done) { this.sendT = 1 / 30; Net.send({ t: 'snap', s: this.snapshot() }); }
@@ -186,7 +211,11 @@ class OnlineFight extends FightScene {
   snapshot() {
     const sc = {};
     for (const k of Object.keys(this)) { if (SNAP_SKIP.has(k)) continue; const r = snapVal(this[k], this, 1); if (r !== undefined) sc[k] = r; }
-    const out = { sc, p: snapFighter(this.p, this), o: snapFighter(this.o, this), sfx: this.sfxQ };
+    // keep every message small (big ones can break the link): cap the effects lists, then trim harder if needed
+    for (const [k, n] of [['parts', 90], ['stains', 40], ['splats', 16], ['rings', 12], ['streaks', 12], ['texts', 8], ['pools', 6]]) if (Array.isArray(sc[k]) && sc[k].length > n) sc[k] = sc[k].slice(-n);
+    for (const k of ['parts', 'stains']) if (Array.isArray(sc[k])) sc[k] = sc[k].map(q => { if (!q || typeof q !== 'object') return q; const o = {}; for (const j in q) o[j] = typeof q[j] === 'number' ? Math.round(q[j] * 10) / 10 : q[j]; return o; });
+    let out = { sc, p: snapFighter(this.p, this), o: snapFighter(this.o, this), sfx: this.sfxQ };
+    for (let i = 0; i < 4 && JSON.stringify(out).length > 12000; i++) for (const k of ['parts', 'stains', 'splats']) if (Array.isArray(sc[k])) sc[k] = sc[k].slice(-Math.floor(sc[k].length / 2));
     this.sfxQ = [];
     return out;
   }
@@ -195,10 +224,32 @@ class OnlineFight extends FightScene {
     if (s && s.att === this.o) { s.att.isPlayer = true; try { super.updSub(dt); } finally { this.o.isPlayer = false; } }
     else super.updSub(dt);
   }
+  // run fn as if the guest were the player (fighter refs and player flags swapped), for guest finishers
+  asGuest(fn) {
+    const p = this.p, o = this.o; this.p = o; this.o = p; o.isPlayer = true; p.isPlayer = false; this.swapped = true; this.cornerShout = () => {};
+    try { return fn(); } finally { this.p = p; this.o = o; p.isPlayer = true; o.isPlayer = false; this.swapped = false; delete this.cornerShout; }
+  }
+  checkFinisherReady() {} // style finishers (timing ring) stay off online; signature finishers are on for both
+  finBtnOn() {
+    const me = this.me || this.p, them = me === this.p ? this.o : this.p;
+    return this.phase === 'fight' && !this.sigUsed && !this.ground && them.hp <= 35 && them.state !== 'down' && me.state !== 'down';
+  }
+  beginSig(k) {
+    if (this.net === 'guest') { Net.send({ t: 'in', k: 'fin', sig: k }); return; }
+    if (this.swapped) return super.beginSig(k);
+    this.sigBy = 'p'; super.beginSig(k);
+  }
+  guestSig(k, picked) {
+    if (!SIGS[k] || this.sigUsed || this.phase !== 'fight' || this.ground) return;
+    if (picked ? !(this.p.hp <= 35 && this.p.state !== 'down' && this.o.state !== 'down') : k !== this.gSig) return;
+    this.sigBy = 'o'; this.asGuest(() => FightScene.prototype.beginSig.call(this, k));
+  }
   subTap2(f) { const s = this.sub; if (!s) return; s.taps++; s.prog += s.att === f ? 6.5 : -7; s.shake = .1; Audio_.sfx('step', .4); }
   finish(res) {
+    if (this.swapped) { this.lateFinish = res; return; }
     if (this.done) return; this.done = true;
-    const r = { win: !!res.win, draw: res.method === 'DRAW', method: res.method, round: res.round || this.round, forfeit: !!res.forfeit };
+    if (res.finisher && this.sigBy === 'o') res.win = false;
+    const r = { win: !!res.win, fin: res.finName || null, draw: res.method === 'DRAW', method: res.method, round: res.round || this.round, forfeit: !!res.forfeit };
     Net.send({ t: 'snap', s: this.snapshot() }); Net.send({ t: 'end', r });
     G.go(new OnlineResultScene(this, r));
   }
@@ -215,6 +266,7 @@ class OnlineFight extends FightScene {
       this.inbox = [];
       for (const k in last.sc) this[k] = snapRevive(last.sc[k], this);
       Object.assign(this.p, snapRevive(last.p, this)); Object.assign(this.o, snapRevive(last.o, this));
+      this.sigReady = this.gSig || null;
     }
     const mid = (this.p.x + this.o.x) / 2, tx = clamp(mid - G.W / 2, -10, WORLD_W - G.W + 10);
     this.camX += (tx - this.camX) * Math.min(1, dt * 6);
@@ -267,6 +319,9 @@ class OnlineResultScene {
     const me = F.me, them = me === F.p ? F.o : F.p; this.me = me.look; this.them = them.look; this.themName = them.name;
     if (!r.draw) Net.score[r.win ? 0 : 1]++;
     const S = Game.S; S.online = S.online || { w: 0, l: 0, d: 0 };
+    S.online.pts = S.online.pts || 0; const before = S.online.pts;
+    if (!r.draw) S.online.pts = Math.max(0, S.online.pts + (r.win ? 25 : r.forfeit ? -20 : -15)); this.dPts = S.online.pts - before;
+    if (NetRank.of(S.online.pts) !== NetRank.of(before)) this.rankUp = S.online.pts > before ? 'RANK UP: ' : 'RANK DOWN: ';
     if (r.draw) S.online.d++; else if (r.win) { S.online.w++; if (!r.forfeit) Game.trophy('online'); } else S.online.l++;
     const coins = r.draw ? 8 : r.win ? (r.forfeit ? 5 : 20) : 5; Game.addCoins(coins); this.coins = coins;
     Game.saveAll();
@@ -279,7 +334,7 @@ class OnlineResultScene {
     BG.harbor(ctx, t); ctx.fillStyle = 'rgba(5,6,10,.7)'; ctx.fillRect(0, 0, W, H);
     const head = r.draw ? 'DRAW' : r.win ? 'YOU WIN!' : 'YOU LOST';
     Font.draw(ctx, head, W / 2, 10 + s.t, r.win ? '#ffe27a' : r.draw ? '#c9d6e6' : '#ff8a7a', { align: 'center', scale: 2, outline: OUTL });
-    const how = r.forfeit ? (r.win ? 'They left the match.' : 'You left the match.') : r.method === 'DRAW' ? 'The judges could not split you.' : r.method + (r.round ? '  -  ROUND ' + r.round : '');
+    const how = r.fin ? r.fin.toUpperCase() + '!' + (r.round ? '  -  ROUND ' + r.round : '') : r.forfeit ? (r.win ? 'They left the match.' : 'You left the match.') : r.method === 'DRAW' ? 'The judges could not split you.' : r.method + (r.round ? '  -  ROUND ' + r.round : '');
     Font.draw(ctx, how, W / 2, 30 + s.t, '#c9c2b2', { align: 'center' });
     if (!this.cv) [this.cv, this.cx] = makeCanvas(W, 90);
     const c = this.cx; c.clearRect(0, 0, W, 90);
@@ -287,9 +342,12 @@ class OnlineResultScene {
     drawFighter(c, this.me, r.win ? P({ hy: 30 + bob }, POSE.win_sky) : r.draw ? POSE.guard : POSE.tired, W / 2 - 56, 86, 1, { scale: 1.1 });
     drawFighter(c, this.them, !r.win && !r.draw ? P({ hy: 30 + bob }, POSE.win_sky) : r.draw ? POSE.guard : POSE.tired, W / 2 + 56, 86, -1, { scale: 1.1 });
     ctx.drawImage(this.cv, 0, 38);
-    Font.draw(ctx, 'YOU', W / 2 - 56, 130, '#9fffb0', { align: 'center', outline: OUTL }); Font.draw(ctx, (this.themName || 'THEM').toUpperCase(), W / 2 + 56, 130, '#ff9a8a', { align: 'center', outline: OUTL });
+    Font.draw(ctx, 'YOU', W / 2 - 56, 125, '#9fffb0', { align: 'center', outline: OUTL }); Font.draw(ctx, (this.themName || 'THEM').toUpperCase(), W / 2 + 56, 125, '#ff9a8a', { align: 'center', outline: OUTL });
     Font.draw(ctx, Net.score[0] + ' - ' + Net.score[1], W / 2, 84, '#f4efe1', { align: 'center', scale: 2, outline: OUTL });
-    Font.draw(ctx, '+' + this.coins + ' COINS', W / 2, 104, '#f2c14e', { align: 'center', outline: OUTL });
+    Font.draw(ctx, '+' + this.coins + ' COINS', W / 2, 100, '#f2c14e', { align: 'center', outline: OUTL });
+    const pts = NetRank.pts(); Font.draw(ctx, (this.rankUp || '') + NetRank.name(pts) + '  ' + pts + ' (' + (this.dPts >= 0 ? '+' : '') + this.dPts + ')', W / 2, 110, NetRank.col(pts), { align: 'center', outline: OUTL });
+    netBubble(ctx, W / 2 - 56, 40, Net.said); netBubble(ctx, W / 2 + 56, 40, Net.heard);
+    if (Net.status === 'connected') netChatBar(ctx, H - 42 - s.b);
     const by = H - 26 - s.b, live = Net.status === 'connected';
     if (UI.btn(ctx, 8 + s.l, by, 70, 20, 'LEAVE', { color: '#3a1e2a' })) { Net.reset(); G.go(new OnlineScene()); return; }
     if (!live) { Font.draw(ctx, 'Your opponent is gone.', W / 2, by + 6, '#8a90a8', { align: 'center' }); return; }
@@ -388,16 +446,25 @@ class OnlineScene {
     this.fighters(ctx, Game.look(), opp ? opp.look : null, 26, 1.1);
     Font.draw(ctx, 'VS', W / 2, 60, '#ffe27a', { align: 'center', scale: 2, outline: OUTL });
     Font.draw(ctx, 'YOU', W / 2 - 56, 108, '#9fffb0', { align: 'center', outline: OUTL });
+    Font.draw(ctx, NetRank.name(NetRank.pts()), W / 2 - 56, 98, NetRank.col(NetRank.pts()), { align: 'center', outline: OUTL });
+    if (opp && opp.pts != null) Font.draw(ctx, NetRank.name(opp.pts), W / 2 + 56, 98, NetRank.col(opp.pts), { align: 'center', outline: OUTL });
+    netBubble(ctx, W / 2 - 56, 22, Net.said); netBubble(ctx, W / 2 + 56, 22, Net.heard);
+    netChatBar(ctx, H - 46 - s.b);
     Font.draw(ctx, opp ? (opp.look.name || 'FRIEND').toUpperCase() : 'SAYING HI' + dots, W / 2 + 56, 108, '#ff9a8a', { align: 'center', outline: OUTL });
     Font.draw(ctx, 'CONNECTED' + (Net.ping ? '  ' + Net.ping + 'ms' : '') + (Net.score[0] + Net.score[1] ? `   SCORE ${Net.score[0]}-${Net.score[1]}` : ''), W / 2, 120, '#5ac8a8', { align: 'center' });
     const by = H - 28 - s.b;
     if (Net.role === 'host') {
       const Q = Game.S.quick || (Game.S.quick = {}); Q.map = Q.map || 'auto';
       const mi = Math.max(0, QUICK_MAPS.findIndex(m => m[0] === Q.map)), lk = !Game.mapOpen(Q.map);
-      const rl = (Net.rounds || 3) + ' ROUNDS';
-      if (UI.btn(ctx, 8 + s.l, by, 92, 20, lk || Q.map === 'auto' ? 'MAP: RANDOM' : 'MAP: ' + QUICK_MAPS[mi][1], { color: '#1d3326' })) { MapPickScene.backTo = () => G.go(new OnlineScene()); G.go(new MapPickScene()); return; }
-      if (UI.btn(ctx, W / 2 - 34, by, 68, 20, rl, { color: '#1a2440' })) { Net.rounds = (Net.rounds || 3) === 3 ? 1 : (Net.rounds || 3) === 1 ? 5 : 3; Audio_.sfx('ui'); }
-      if (UI.btn(ctx, W - 92 - s.r, by, 84, 20, opp ? 'FIGHT ▶' : 'WAIT...', { color: opp ? '#7a2a28' : '#22262e' }) && opp) Net.startFight();
+      const rl = (Net.rounds || 3) + ' ROUNDS', x0 = 8 + s.l, aw = W - s.r - 8 - x0, g = 3;
+      const ww = [.33, .22, .17, .28].map(k => Math.floor((aw - 3 * g) * k)); let bx = x0;
+      const slot = i => { const x = bx; bx += ww[i] + g; return x; };
+      let ml = lk || Q.map === 'auto' ? 'MAP: RANDOM' : 'MAP: ' + QUICK_MAPS[mi][1]; if (Font.width(ml) > ww[0] - 6) ml = lk || Q.map === 'auto' ? 'RANDOM' : QUICK_MAPS[mi][1];
+      if (UI.btn(ctx, slot(0), by, ww[0], 20, ml, { color: '#1d3326' })) { MapPickScene.backTo = () => G.go(new OnlineScene()); G.go(new MapPickScene()); return; }
+      if (UI.btn(ctx, slot(1), by, ww[1], 20, Font.width(rl) > ww[1] - 6 ? (Net.rounds || 3) + ' RND' : rl, { color: '#1a2440' })) { Net.rounds = (Net.rounds || 3) === 3 ? 1 : (Net.rounds || 3) === 1 ? 5 : 3; Audio_.sfx('ui'); }
+      Q.sky = Q.sky || 'random'; const si = Math.max(0, QUICK_SKY.findIndex(m => m[0] === Q.sky));
+      if (UI.btn(ctx, slot(2), by, ww[2], 20, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+      if (UI.btn(ctx, slot(3), by, ww[3], 20, opp ? 'FIGHT ▶' : 'WAIT...', { color: opp ? '#7a2a28' : '#22262e' }) && opp) Net.startFight();
     } else Font.draw(ctx, 'The host picks the map and starts' + dots, W / 2, by + 6, '#ffe27a', { align: 'center' });
   }
 }

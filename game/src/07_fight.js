@@ -456,10 +456,10 @@ class FightScene {
       if (def.guardT <= PARRY_WIN) {
         // PARRY: perfect timing opens a counter window
         a.rc += .3; att.hitT = .18; def.counterT = COUNTER_WIN; def.r.parries++;
-        if (!(def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher)) this.floatText(def, 'PARRY', '#9fd3ff');
+        if (!((def.isPlayer || def.human2) && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher)) this.floatText(def, 'PARRY', '#9fd3ff');
         Audio_.sfx('parry'); this.spark(def, '#9fd3ff', 6);
         if (def.isPlayer) this.cornerTipOnce('parry', 'That timing! Now answer - Strike while the window is open.');
-        if (def.isPlayer && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher) { att.caughtT = 1.1; att.act = null; att.x = def.x + def.facing * 38; this.floatText(att, 'LEG CAUGHT', '#ffe27a'); Audio_.sfx('block'); }
+        if ((def.isPlayer || def.human2) && A.kind === 'kick' && att.hp <= 45 && !this.sigUsed && !this.cfg.noFinisher) { att.caughtT = 1.1; att.act = null; att.x = def.x + def.facing * 38; this.floatText(att, 'LEG CAUGHT', '#ffe27a'); Audio_.sfx('block'); }
         if (def.ai) def.ai.onParry();
         return;
       }
@@ -530,9 +530,9 @@ class FightScene {
     if (big) this.hitstop = Math.max(this.hitstop, a.counter && A.heavy ? .11 : A.heavy ? .08 : .06); // tiny pause; shake is saved for finishers
     else if (A.low === 'body' || A.low === 'leg') this.hitstop = Math.max(this.hitstop, .035);
     if (G.haptic) G.haptic(big ? 25 : 8);
-    if (att.isPlayer && A.low === 'body') att.sig.bodies++;
-    if (att.isPlayer && A.low === 'leg') att.sig.legs++;
-    if (att.isPlayer && A === ACT.elbow) att.sig.elbows = (att.sig.elbows || 0) + 1;
+    if ((att.isPlayer || att.human2) && A.low === 'body') att.sig.bodies++;
+    if ((att.isPlayer || att.human2) && A.low === 'leg') att.sig.legs++;
+    if ((att.isPlayer || att.human2) && A === ACT.elbow) att.sig.elbows = (att.sig.elbows || 0) + 1;
     // weight: big shots move people. How depends on the stamina they have left.
     if (def.hp > 0 && ((a.counter && A.heavy) || (A.snap && dmg > 3) || (A.heavy && def.stun > 45))) this.stagger(def, att);
   }

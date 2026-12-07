@@ -121,6 +121,12 @@ The host's phone runs the fight and streams it to the other phone. The guest's t
 over the network, so on a slow connection the guest feels a little delay. If the phones can't
 connect, try both on Wi-Fi.
 
+**New in v1.24:** signature finishers work online for **both** players (earn them in the fight,
+or use the gold ★ FINISH button once they are hurt; your pick is the one you last chose before a
+fight). Quick chat buttons (GG, NICE!, WOW, AGAIN?...) in the lobby and after each fight, an
+**online rank** (Bronze, Silver, Gold, Platinum, Diamond, Legend: +25 for a win, -15 for a loss),
+and the host can pick the **weather** in the lobby.
+
 ## Arcade (v1.18)
 
 The **ARCADE** button on the title screen has four modes:
@@ -150,7 +156,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.23).
+The title screen shows the version number in the bottom-right corner (now v1.24).
 
 ## Maps and weather
 

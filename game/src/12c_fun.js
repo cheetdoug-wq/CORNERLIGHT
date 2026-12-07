@@ -409,7 +409,7 @@ class ProfileScene {
     const rows = [
       ['FIGHTS', Pr.fights], ['RECORD', Pr.wins + ' - ' + Pr.losses], ['WIN RATE', Pr.fights ? Math.round(Pr.wins / Pr.fights * 100) + '%' : '-'],
       ['KNOCKOUTS', Pr.ko], ['SUBMISSIONS', Pr.sub], ['BEST STREAK', Pr.best], ['LADDER BEST', 'RUNG ' + ((S.ladder || {}).best || 0)],
-      ['BELT', B.held ? 'CHAMPION (' + B.def + ' def.)' : B.won ? 'FORMER CHAMP' : 'NOT YET'], ['DAILY WINS', (S.daily || {}).total || 0],
+      ['BELT', B.held ? 'CHAMPION (' + B.def + ' def.)' : B.won ? 'FORMER CHAMP' : 'NOT YET'], ['ONLINE RANK', NetRank.name(NetRank.pts()) + ' ' + NetRank.pts()], ['DAILY WINS', (S.daily || {}).total || 0],
       ['TROPHIES', Object.keys(S.trophies || {}).length + ' / ' + TROPHIES.length], ['OUTFITS', Math.min(owned, totalFun) + ' / ' + totalFun], ['PRIZE SPINS', Pr.spins || 0],
     ];
     const two = tw > 200, colW = two ? Math.floor(tw / 2) : tw, rh = two ? 12 : 10;
