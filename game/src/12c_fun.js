@@ -427,44 +427,14 @@ class ProfileScene {
 }
 
 // ------------------------------------------------------------------ online versus: coming soon
-class OnlineScene {
-  constructor(back) { this.back = back || (() => G.go(new TitleScene())); this.opp = ['moreno', 'kit', 'bram', 'sora', 'jett'][Math.floor(Math.random() * 5)]; }
-  enter() { Audio_.play('title'); }
-  draw(ctx) {
-    const W = G.W, H = G.H, s = G.safe, t = G.t;
-    ctx.fillStyle = '#080a18'; ctx.fillRect(0, 0, W, H);
-    for (let y = 0; y < H; y += 6) Gfx.rect(ctx, 0, y, W, 1, 'rgba(90,224,255,.05)');
-    for (let i = 0; i < 40; i++) { const x = (i * 71 + t * (10 + i % 4 * 6)) % W, y = (i * 43) % 120; Gfx.px(ctx, x, y, '#2a3a6a'); }
-    if (UI.back(ctx)) return this.back();
-    Font.draw(ctx, 'ONLINE VERSUS', W / 2, 10, '#5ae0ff', { align: 'center', scale: 2, outline: OUTL });
-    // two fighters squaring up over a spinning globe
-    Spr.globe(ctx, W / 2 - 10, 32, t);
-    const C = CAST[RIVALS[this.opp].cast];
-    if (!this.pv) [this.pv, this.pvc] = makeCanvas(W, 110);
-    const c = this.pvc; c.clearRect(0, 0, W, 110);
-    drawFighter(c, Game.look(), P({ hy: 27 + Math.sin(t * 2.4) * .6 }, POSE.guard), W / 2 - 50, 104, 1, { scale: 1.3 });
-    drawFighter(c, C.look, P({ hy: 27 + Math.sin(t * 2.4 + 1) * .6 }, POSE.guard), W / 2 + 50, 104, -1, { scale: 1.3 });
-    ctx.drawImage(this.pv, 0, 16);
-    // lightning VS
-    const fl = Math.sin(t * 9) > 0;
-    Font.draw(ctx, 'VS', W / 2, 72, fl ? '#ffe27a' : '#ff5a5a', { align: 'center', scale: 2, outline: OUTL });
-    Font.draw(ctx, 'YOU', W / 2 - 50, 124, '#9fffb0', { align: 'center' }); Font.draw(ctx, 'A PLAYER SOMEWHERE', W / 2 + 50, 124, '#ff9a8a', { align: 'center' });
-    if (Math.sin(t * 4) > -.3) Font.draw(ctx, '- COMING SOON -', W / 2, 135, '#ffe27a', { align: 'center', outline: OUTL });
-    Font.draw(ctx, W < 360 ? 'Fight friends online. Ranked seasons.' : 'Fight friends online. Ranked seasons. Show off your outfits.', W / 2, 146, '#8a90a8', { align: 'center' });
-    const on = !!Game.S.notifyOnline;
-    if (UI.btn(ctx, W / 2 - 48, H - 22 - s.b, 96, 18, on ? 'NOTIFY: ON ★' : 'NOTIFY ME', { color: on ? '#1d3326' : '#1a2a4a', sel: on })) {
-      Game.S.notifyOnline = !on; Game.saveAll(); G.toast(on ? 'Okay, no reminder.' : 'Deal. A NEW badge will show on the menu when it is ready.', 3);
-    }
-  }
-}
+// OnlineScene now lives in 12d_online.js (real online versus)
 
-// ------------------------------------------------------------------ title screen: side dock with sprite buttons
 const DOCK = [
   { side: 0, n: 'SHOP', sh: 'SHOP', ic: 'shop', col: '#3a1e2a', go: () => G.go(new ShopScene()), badge: () => null },
   { side: 0, n: 'PRIZES', sh: 'WIN', ic: 'gacha', col: '#3a1a3a', go: () => G.go(new PrizeScene()), badge: () => (Game.S.tickets > 0 ? 'FREE' : null) },
   { side: 0, n: 'EVENTS', sh: 'EVENT', ic: 'star', col: '#3a2a10', go: () => G.go(new EventsScene()), badge: () => (Events.anyOpen() ? '!' : null) },
   { side: 1, n: 'PROFILE', sh: 'ME', ic: 'card', col: '#1a2a4a', go: () => G.go(new ProfileScene()), badge: () => null },
-  { side: 1, n: 'ONLINE', sh: 'VS', ic: 'globe', col: '#10283a', go: () => G.go(new OnlineScene()), badge: () => 'SOON' },
+  { side: 1, n: 'ONLINE', sh: 'VS', ic: 'globe', col: '#10283a', go: () => G.go(new OnlineScene()), badge: () => (Game.S.seenOnline ? null : 'NEW') },
 ];
 function drawTitleDock(ctx) {
   const W = G.W, s = G.safe, t = G.t, menuHalf = titleBW() + 3;
@@ -481,7 +451,7 @@ function drawTitleDock(ctx) {
       const lab = Font.width(d.n) <= tw - 2 ? d.n : Font.width(d.sh) <= tw - 2 ? d.sh : '';
       if (lab) Font.draw(ctx, lab, x + tw / 2, y + 22 + down, '#f4efe1', { align: 'center' });
       const b = d.badge();
-      if (b) { const bw = Font.width(b) + 4, bx = x + tw - bw + 2, by = y - 3; Gfx.rect(ctx, bx, by, bw, 9, b === 'SOON' ? '#2a6ad8' : '#e8302a'); if (b !== '!' || Math.sin(t * 6) > 0) Font.draw(ctx, b, bx + 2, by + 1, '#ffffff'); }
+      if (b) { const bw = Font.width(b) + 4, bx = x + tw - bw + 2, by = y - 3; Gfx.rect(ctx, bx, by, bw, 9, b === 'SOON' || b === 'NEW' ? '#2a6ad8' : '#e8302a'); if (b !== '!' || Math.sin(t * 6) > 0) Font.draw(ctx, b, bx + 2, by + 1, '#ffffff'); }
       if (UI._r && UI._r.length) UI._r[UI._r.length - 1].label = d.n;
       if (r) d.go();
     });

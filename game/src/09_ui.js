@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.17';
+const GAME_VER = '1.18';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -200,7 +200,7 @@ class QuickFightScene {
     const fw = Math.min(90, Math.floor(aw * .25)), ww = Math.min(80, Math.floor(aw * .2)), skw = Math.min(56, Math.floor(aw * .16)), mw = aw - fw - ww - skw - 9;
     if (UI.btn(ctx, x0, by, ww, 20, ww >= 66 ? 'WARDROBE' : 'CLOTHES')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
     let ml = (lk ? 'LOCKED: ' : 'MAP: ') + QUICK_MAPS[mi][1]; if (Font.width(ml) > mw - 6) ml = QUICK_MAPS[mi][1];
-    if (UI.btn(ctx, x0 + ww + 3, by, mw, 20, ml, { color: lk ? '#3a2a2a' : '#1d3326' })) G.go(new MapPickScene());
+    if (UI.btn(ctx, x0 + ww + 3, by, mw, 20, ml, { color: lk ? '#3a2a2a' : '#1d3326' })) { MapPickScene.backTo = null; G.go(new MapPickScene()); }
     if (UI.btn(ctx, x0 + ww + mw + 6, by, skw, 20, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
     if (UI.btn(ctx, x1 - fw, by, fw, 20, 'FIGHT ▶', { color: '#7a2a28' })) { if (lk) { Audio_.sfx('bad'); G.toast('That map is locked. Buy it in MY GYM, or pick another.', 3); } else QuickFightScene.start(); }
     if (UI.back(ctx)) G.go(new TitleScene());
@@ -217,6 +217,7 @@ class QuickFightScene {
 // ------------------------------------------------------------------ map picker: every map as a little picture
 const NEW_MAPS = { village: 1, farm: 1, savanna: 1, glacier: 1, jungle: 1 };
 class MapPickScene {
+  static ret() { if (MapPickScene.backTo) MapPickScene.backTo(); else G.go(new QuickFightScene()); }
   enter() { Audio_.play('title'); }
   thumb(k) {
     MapPickScene.cache = MapPickScene.cache || {};
@@ -233,7 +234,7 @@ class MapPickScene {
     const W = G.W, H = G.H, s = G.safe, Q = Game.S.quick;
     ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, W, H);
     UI.title(ctx, 'PICK A MAP');
-    if (UI.back(ctx)) return G.go(new QuickFightScene());
+    if (UI.back(ctx)) return MapPickScene.ret();
     const x0 = 6 + s.l, aw = W - 12 - s.l - s.r, n = QUICK_MAPS.length;
     const cols = Math.max(Math.ceil(n / 4), Math.min(7, Math.floor((aw + 4) / 58))), rows = Math.ceil(n / cols);
     const tw = Math.floor((aw - (cols - 1) * 4) / cols), th = Math.min(40, Math.floor((H - 26 - s.t - 4 - s.b) / rows) - 3);
@@ -248,7 +249,7 @@ class MapPickScene {
       if (NEW_MAPS[k] && Math.sin(G.t * 5) > -.4) { Gfx.rect(ctx, x + tw - 19, y - 2, 20, 8, '#e8302a'); Font.draw(ctx, 'NEW', x + tw - 17, y - 2, '#ffffff'); }
       if (UI.clicked(x, y, tw, th)) {
         if (!open) { Audio_.sfx('bad'); G.toast(name + ' is locked. Buy it in MY GYM for $' + MAP_PRICES[k] + '.', 3); }
-        else { Q.map = k; Game.saveAll(); Audio_.sfx('good'); G.go(new QuickFightScene()); }
+        else { Q.map = k; Game.saveAll(); Audio_.sfx('good'); MapPickScene.ret(); }
       }
     });
   }

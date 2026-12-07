@@ -628,7 +628,7 @@ class FightScene {
   updGround(dt) {
     const g = this.ground; g.t += dt; g.idle += dt;
     const { top, bot } = g;
-    const aiF = top.ai ? top : bot.ai ? bot : null;
+    const aiF = top.ai && !top.ai.human ? top : bot.ai && !bot.ai.human ? bot : null;
     if (aiF && aiF.free && !this.cfg.scout) {
       const rate = aiF === top ? (g.pos >= 1 && aiF.opp.hp < 60 ? .22 + (g.pos === 2 ? .12 : 0) : 0) : (aiF.opp.hp < 40 ? .05 : 0);
       if (rate && Math.random() < rate * dt * [.5, 1, 1.4][this.diffIdx]) { this.trySub(aiF); if (this.phase === 'sub') return; }
@@ -714,9 +714,9 @@ class FightScene {
     this.count += dt;
     if (Math.floor(this.count) !== prevCount) Audio_.sfx('ui');
     let need;
-    if (f.isPlayer) need = 6 + (100 - f.hp) * .12 - f.downT * 2.2;
+    if (f.isPlayer || f.human2) need = 6 + (100 - f.hp) * .12 - f.downT * 2.2;
     else { const base = [3.2, 4.6, 5.6][this.diffIdx]; f.aiUp = f.aiUp || (base + (100 - f.hp) * .055 + rnd(-.6, .6)); need = f.aiUp - f.downT; f.getUp = 0; }
-    if (f.isPlayer ? f.getUp >= need : need <= 0) {
+    if (f.isPlayer || f.human2 ? f.getUp >= need : need <= 0) {
       if (this.count < 9.5) { f.state = 'idle'; f.aiUp = 0; f.hitT = .3; this.phase = 'fight'; this.phaseT = 0; this.floatText(f, 'UP AT ' + Math.max(1, Math.floor(this.count)), '#f4efe1'); f.st = Math.max(f.st, 30); this.ref.tx = (this.p.x + this.o.x) / 2; return; }
     }
     if (this.count >= 10) this.stoppage(f.opp, f, 'KO');
@@ -837,7 +837,7 @@ class FightScene {
   }
   drawSub(ctx) {
     const s = this.sub; if (!s) return;
-    const W = G.W, bw = Math.min(200, W - 80), x = W / 2 - bw / 2, y = 46, mine = s.att.isPlayer;
+    const W = G.W, bw = Math.min(200, W - 80), x = W / 2 - bw / 2, y = 46, mine = this.me ? s.att === this.me : s.att.isPlayer;
     UI.panel(ctx, x - 4, y - 14, bw + 8, 34, '#1a1020', mine ? '#e8b923' : '#c23b3b');
     Font.draw(ctx, (mine ? 'YOUR ' : 'THEIR ') + s.kind, W / 2, y - 11, mine ? '#ffe27a' : '#ff8a7a', { align: 'center' });
     Gfx.rect(ctx, x, y, bw, 8, '#05060a'); Gfx.rect(ctx, x, y, Math.round(bw * clamp(s.prog, 0, 100) / 100), 8, mine ? '#e8b923' : '#c23b3b');
@@ -1402,7 +1402,7 @@ class FightScene {
     else if (this.p.fin.ready && !this.p.fin.used) Font.draw(ctx, '★ ' + STYLES[this.p.style].fin + ' READY', W / 2, ty + 26, Math.sin(G.t * 8) > 0 ? '#ffe27a' : '#f2c14e', { align: 'center', outline: OUTL });
     // phase banners
     if (this.phase === 'ready') { const txt = this.phaseT < 1.1 ? 'ROUND ' + this.round : 'FIGHT!'; Font.draw(ctx, txt, W / 2, 66, '#f4efe1', { align: 'center', scale: 2, outline: OUTL }); }
-    if (this.phase === 'knockdown') { Font.draw(ctx, String(Math.min(10, Math.max(1, Math.floor(this.count) + 1))), W / 2, 56, '#ff6a6a', { align: 'center', scale: 3, outline: OUTL }); if (this.downF.isPlayer) Font.draw(ctx, 'TAP TAP TAP TO GET UP', W / 2, 86, '#f4efe1', { align: 'center', outline: OUTL }); }
+    if (this.phase === 'knockdown') { Font.draw(ctx, String(Math.min(10, Math.max(1, Math.floor(this.count) + 1))), W / 2, 56, '#ff6a6a', { align: 'center', scale: 3, outline: OUTL }); if (this.me ? this.downF === this.me : this.downF.isPlayer) Font.draw(ctx, 'TAP TAP TAP TO GET UP', W / 2, 86, '#f4efe1', { align: 'center', outline: OUTL }); }
     if (this.phase === 'roundEnd') Font.draw(ctx, 'END OF ROUND ' + this.round, W / 2, 66, '#f4efe1', { align: 'center', scale: 2, outline: OUTL });
     // corner shout bubble
     if (this.shout && this.phase !== 'corner') {
@@ -1439,7 +1439,7 @@ class FightScene {
     Font.draw(ctx, 'Last pick is highlighted. You can still earn the others mid-fight.', W / 2, G.H - 16 - s.b, '#6a7090', { align: 'center' });
   }
   drawControls(ctx, L) {
-    const c = this.ctrl, f = this.p;
+    const c = this.ctrl, f = this.me || this.p;
     const cam = this.camX, near = (bx, by, br) => [this.p, this.o].some(q => { const sx = q.x - cam, top = FLOOR_Y - (q.state === 'down' ? 18 : 72) - (q.dy || 0); return bx + br > sx - (q.state === 'down' ? 46 : 18) && bx - br < sx + (q.state === 'down' ? 46 : 18) && by + br > top && by - br < FLOOR_Y + 4; });
     this.btnA = this.btnA || {};
     const fade = (k, on) => { const cur = this.btnA[k] == null ? 1 : this.btnA[k]; return this.btnA[k] = cur + ((on ? .32 : 1) - cur) * Math.min(1, G.dt * 10 || .16); };
