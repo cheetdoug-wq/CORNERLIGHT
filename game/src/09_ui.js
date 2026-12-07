@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.29';
+const GAME_VER = '1.30';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -162,9 +162,20 @@ class QuickFightScene {
     const x0 = 6 + s.l, x1 = W - 6 - s.r, aw = x1 - x0; // everything lives inside the safe area
     UI.title(ctx, 'QUICK FIGHT');
     // rival cards, sized to fit
-    const gap = 4, n = QUICK_RIVALS.length, cw = Math.min(52, Math.floor((aw - (n - 1) * gap) / n)), total = n * cw + (n - 1) * gap;
+    // more fighters than fit in a row: show a page at a time, with arrows
+    const gap = 4, all = QUICK_RIVALS.length, fitN = Math.max(3, Math.floor((aw - 28 + gap) / (46 + gap)));
+    const pages = Math.ceil(all / fitN), per = Math.ceil(all / pages);
+    if (this.pg === undefined) this.pg = Math.max(0, Math.floor(QUICK_RIVALS.indexOf(Q.rival) / per));
+    this.pg = Math.min(this.pg, pages - 1);
+    const list = QUICK_RIVALS.slice(this.pg * per, this.pg * per + per), n = list.length;
+    const cw = Math.min(52, Math.floor((aw - (pages > 1 ? 28 : 0) - (per - 1) * gap) / per)), total = n * cw + (n - 1) * gap;
     const cx0 = Math.round(W / 2 - total / 2), y0 = 22 + s.t, chh = 54;
-    QUICK_RIVALS.forEach((id, i) => {
+    if (pages > 1) {
+      if (UI.btn(ctx, x0, y0 + 16, 12, 22, '<', { color: '#1a2440' })) { this.pg = (this.pg + pages - 1) % pages; Audio_.sfx('ui'); }
+      if (UI.btn(ctx, x1 - 12, y0 + 16, 12, 22, '>', { color: '#1a2440' })) { this.pg = (this.pg + 1) % pages; Audio_.sfx('ui'); }
+      for (let k = 0; k < pages; k++) Gfx.rect(ctx, W / 2 - pages * 3 + k * 6, y0 - 4, 4, 2, k === this.pg ? '#f2c14e' : '#3b4466');
+    }
+    list.forEach((id, i) => {
       const R = RIVALS[id], c = CAST[R.cast], x = cx0 + i * (cw + gap), sel = Q.rival === id;
       UI.panel(ctx, x, y0, cw, chh, sel ? '#2a2440' : '#141826', sel ? '#f2c14e' : '#3b4466');
       const pw = Math.min(36, cw - 4);
@@ -172,6 +183,7 @@ class QuickFightScene {
       Font.draw(ctx, c.look.name.split(' ')[0].toUpperCase(), x + cw / 2, y0 + 37, sel ? '#f2c14e' : '#f4efe1', { align: 'center' });
       const st = STYLES[R.style].n.split(' ')[0]; Font.draw(ctx, Font.width(st) <= cw - 2 ? st : ({ counter: 'Counter', pressure: 'Press', kicker: 'Kicker', grapple: 'Grapple' })[R.style], x + cw / 2, y0 + 45, '#8a90a8', { align: 'center' });
       if (Rematch.get(id)) { Gfx.rect(ctx, x + 2, y0 + 27, cw - 4, 8, '#7a2a14'); Font.draw(ctx, cw >= 46 ? 'REMATCH' : 'AGAIN', x + cw / 2, y0 + 28, '#ffd2a0', { align: 'center' }); }
+      if (typeof NEW_RIVALS !== 'undefined' && NEW_RIVALS.includes(id) && !(Game.S.beaten || {})[R.cast] && !Rematch.get(id)) { Gfx.rect(ctx, x + 2, y0 + 2, 18, 8, '#c22a2a'); Font.draw(ctx, 'NEW', x + 11, y0 + 3, '#ffffff', { align: 'center' }); }
       if (UI.clicked(x, y0, cw, chh)) { Q.rival = id; Audio_.sfx('ui'); }
     });
     const R = RIVALS[Q.rival], c = CAST[R.cast];

@@ -170,6 +170,19 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## New fighters and a bigger shop (v1.30)
+
+- **8 new people to fight** in Quick Fight, Survival and the Tournament:
+  Banana Bob (in a banana suit and a rubber chicken), Ziggy "Firecracker" Park,
+  Milo "Static" Vance, Tobi "Smokestack" Ash, Oona "Cold Front" Frost,
+  Petra "The Wall" Rook, The Gull (a masked wrestler), and Mack "The Mountain"
+  Stone. Quick Fight shows them a page at a time, with arrows and a NEW tag.
+  Beat all 8 for the **New Blood** trophy.
+- **The shop costs more:** every price is doubled.
+- **14 new things to buy:** Top Hat, Bunny Ears, Shark Fin, Wizard Hat, Head on
+  Fire, Royal Crown; Eye Patch, Cat Whiskers, Ski Goggles, Wizard Beard; and
+  Ninja Gi, Skeleton Suit, Robot Suit and Astronaut suits.
+
 ## Arcade, part 2 (v1.29)
 
 The Arcade now has six games:
@@ -198,7 +211,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.29).
+The title screen shows the version number in the bottom-right corner (now v1.30).
 
 ## Maps and weather
 
