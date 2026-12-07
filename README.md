@@ -115,12 +115,19 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.16).
+The title screen shows the version number in the bottom-right corner (now v1.17).
 
 ## Maps and weather
 
 Quick Fight has a **MAP** button that opens a map picker with a picture of every map (Their gym, Coast, Rooftop, Docks, Lighthouse
 Cliff, Ferry Deck, Night Market, Parking Garage, Pine Forest, Mirror Lake, Bloom Ridge, Sunset River, and the story arenas) and a weather button (Random, Clear, Rain, Snow, Fog).
+**New in v1.17:** five detailed maps with their own crowds: **Harvest Village** (villagers,
+bunting, a windmill), **Barnyard** (cows, pigs, sheep, chickens, horses, farmers), **Savanna**
+(elephants, giraffes, zebras, lions, meerkats), **Penguin Glacier** (penguins, seals, polar
+bears, an aurora) and **Jungle Temple** (monkeys, parrots, toucans, frogs, a waterfall). Every
+outdoor map now has a crowd that fits it (deer and owls in the forest, beachgoers on the coast,
+dock workers, shoppers, gulls...), and crowds go wild on big hits and knockdowns.
+
 **New in v1.15:** three free nature maps. **Mirror Lake** has snowy peaks and pines reflected in still water.
 **Bloom Ridge** is a sunrise meadow of pink flowers under hazy ridges. **Sunset River** has a river winding through a
 green field under a blue-and-gold sky. Greyhaven isn't always rainy any more: each story day rolls its own weather.

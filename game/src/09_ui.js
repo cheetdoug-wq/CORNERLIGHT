@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.16';
+const GAME_VER = '1.17';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -152,7 +152,7 @@ class SettingsScene {
 
 // ------------------------------------------------------------------ Quick Fight
 const QUICK_RIVALS = ['moreno', 'kit', 'grady', 'bram', 'sora', 'jett'];
-const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['ferry', 'FERRY DECK'], ['market', 'MARKET'], ['garage', 'GARAGE'], ['forest', 'FOREST'], ['lake', 'LAKE'], ['bloom', 'MEADOW'], ['river', 'RIVER'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
+const QUICK_MAPS = [['auto', 'THEIR GYM'], ['coast', 'COAST'], ['rooftop', 'ROOFTOP'], ['docks', 'DOCKS'], ['cliff', 'CLIFF'], ['ferry', 'FERRY DECK'], ['market', 'MARKET'], ['garage', 'GARAGE'], ['forest', 'FOREST'], ['lake', 'LAKE'], ['bloom', 'MEADOW'], ['river', 'RIVER'], ['village', 'VILLAGE'], ['farm', 'BARNYARD'], ['savanna', 'SAVANNA'], ['glacier', 'GLACIER'], ['jungle', 'JUNGLE'], ['local', 'GREYHAVEN'], ['terminal', 'TERMINAL'], ['tv', 'CFL LIVE'], ['title', 'TITLE NIGHT'], ['hometown', 'HOMETOWN']];
 const QUICK_SKY = [['random', 'RANDOM'], ['clear', 'CLEAR'], ['rain', 'RAIN'], ['snow', 'SNOW'], ['fog', 'FOG']];
 class QuickFightScene {
   enter() { Audio_.play('title'); }
@@ -215,7 +215,7 @@ class QuickFightScene {
 }
 
 // ------------------------------------------------------------------ map picker: every map as a little picture
-const NEW_MAPS = { lake: 1, bloom: 1, river: 1 };
+const NEW_MAPS = { village: 1, farm: 1, savanna: 1, glacier: 1, jungle: 1 };
 class MapPickScene {
   enter() { Audio_.play('title'); }
   thumb(k) {
@@ -235,7 +235,7 @@ class MapPickScene {
     UI.title(ctx, 'PICK A MAP');
     if (UI.back(ctx)) return G.go(new QuickFightScene());
     const x0 = 6 + s.l, aw = W - 12 - s.l - s.r, n = QUICK_MAPS.length;
-    const cols = Math.max(4, Math.min(6, Math.floor((aw + 4) / 58))), rows = Math.ceil(n / cols);
+    const cols = Math.max(Math.ceil(n / 4), Math.min(7, Math.floor((aw + 4) / 58))), rows = Math.ceil(n / cols);
     const tw = Math.floor((aw - (cols - 1) * 4) / cols), th = Math.min(40, Math.floor((H - 26 - s.t - 4 - s.b) / rows) - 3);
     const ih = th - 10;
     QUICK_MAPS.forEach(([k, name], i) => {
@@ -243,7 +243,7 @@ class MapPickScene {
       UI.panel(ctx, x, y, tw, th, '#141826', sel ? '#f2c14e' : '#3b4466');
       const t = this.thumb(k); ctx.drawImage(t, 0, Math.max(0, Math.floor((32 - ih * 64 / (tw - 2)) / 2)), 64, Math.min(32, Math.round(ih * 64 / (tw - 2))), x + 1, y + 1, tw - 2, ih);
       if (!open) { ctx.fillStyle = 'rgba(5,6,10,.6)'; ctx.fillRect(x + 1, y + 1, tw - 2, ih); Font.draw(ctx, '$' + MAP_PRICES[k], x + tw / 2, y + ih / 2 - 3, '#ff9a8a', { align: 'center' }); }
-      let nm = name; while (Font.width(nm) > tw - 2 && nm.length > 3) nm = nm.slice(0, -1);
+      let nm = name; if (Font.width(nm) > tw - 2) nm = ({ auto: 'GYM', ferry: 'FERRY', farm: 'FARM', local: 'TOWN', terminal: 'PIER', title: 'TITLE', hometown: 'HOME', tv: 'CFL', savanna: 'SAFARI', glacier: 'ICE', village: 'VILLAGE' })[k] || nm; while (Font.width(nm) > tw - 2 && nm.length > 3) nm = nm.slice(0, -1);
       Font.draw(ctx, nm, x + tw / 2, y + th - 9, sel ? '#f2c14e' : open ? '#f4efe1' : '#8a90a8', { align: 'center' });
       if (NEW_MAPS[k] && Math.sin(G.t * 5) > -.4) { Gfx.rect(ctx, x + tw - 19, y - 2, 20, 8, '#e8302a'); Font.draw(ctx, 'NEW', x + tw - 17, y - 2, '#ffffff'); }
       if (UI.clicked(x, y, tw, th)) {

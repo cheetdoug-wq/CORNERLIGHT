@@ -509,7 +509,7 @@ const Ladder = {
     { r: 'bossSoap', title: "TEDDY 'SOAP' ROOK, 1998", look: { name: 'Teddy Rook', nick: 'Soap', clothes: null, gloves: 'ferry', shortsPat: 'stripe', corner: 5, waist: 'rope', shortsCut: 1, robe: 'ferry', victory: 'arms', style: 'counter' } },
     { r: 'bossAda', title: "ADA MARLOW, '98", look: { name: 'Ada Marlow', nick: "Marlow '98", clothes: null, top: '#1f7f7a', topTrim: '#e8b923', gloves: 'gold', shortsPat: 'solid', corner: 3, waist: 'gold', shortsCut: 0, robe: 'marlow', victory: 'sky', style: 'kicker' } },
   ],
-  maps: ['terminal', 'coast', 'docks', 'rooftop', 'market', 'tv', 'garage', 'cliff', 'ferry', 'forest', 'defense', 'title'],
+  maps: ['terminal', 'coast', 'docks', 'rooftop', 'market', 'tv', 'garage', 'cliff', 'ferry', 'forest', 'lake', 'bloom', 'river', 'village', 'farm', 'savanna', 'glacier', 'jungle', 'defense', 'title'],
   open() { const S = Game.S, st = S.career && S.career.stage; return !!(S.ladderOpen || S.maxed || st === 'done' || st === 'credits' || st === 'complete' || (S.career && S.career.chapter >= 6)); },
   data() { const S = Game.S; S.ladder = S.ladder || { rung: 1, best: 0, wins: 0 }; return S.ladder; },
   // rung n: a known face, stronger each step; past 10 it keeps climbing
