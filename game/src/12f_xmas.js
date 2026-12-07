@@ -37,3 +37,6 @@ TitleScene.prototype.draw = function (ctx) {
     }
   }
 };
+// December: half of all random weather rolls come up snow
+const _xmasRoll = BG.rollWeather;
+BG.rollWeather = function (seed) { const r = _xmasRoll.apply(this, arguments); if (XMAS() && seed === undefined && Math.random() < .5) this.weather = 'snow'; return r; };
