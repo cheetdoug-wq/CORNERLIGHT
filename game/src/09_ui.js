@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.35';
+const GAME_VER = '1.36';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -81,40 +81,51 @@ class TitleScene {
     BG.harbor(ctx, G.t);
     drawLogo(ctx, G.W / 2, 18 + G.safe.t);
     const S = Game.S, hasCareer = !!(S.career && S.career.stage !== 'prologue_new');
-    const items = [];
     const fresh = hasCareer && (S.career.stage === 'done' || S.career.stage === 'credits');
-    if (hasCareer) items.push([fresh ? 'CONTINUE ★ CH.6' : 'CONTINUE', () => Story.resume()]);
-    items.push(['NEW CAREER', () => {
-      if (hasCareer) G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, S.career.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new TitleScene()), 'OVERWRITE', 'KEEP IT'), { instant: true });
-      else Story.newCareer();
-    }]);
-    items.push(['TRAINING', () => {
-      if (!hasCareer) return G.go(new ConfirmScene('Training raises your career fighter. Start a career first?', () => Story.newCareer(), () => G.go(new TitleScene()), 'START', 'BACK'), { instant: true });
-      G.go(new TrainScene({ n: Math.max(1, Math.min(5, S.career.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } }));
-    }]);
-    if (Ladder.open()) items.push(['THE LADDER ★', () => G.go(new LadderScene())]);
-    items.push([Daily.done() ? 'DAILY CHALLENGE' : 'DAILY CHALLENGE !', () => G.go(new DailyScene())]);
-    items.push(['MY GYM $', () => G.go(new GymScene())]);
-    items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
-    items.push(['FIGHT NIGHT ★', () => G.go(new FightNightScene())]);
-    { const lp = typeof leaguePos === 'function' ? leaguePos() : null; items.push([lp && lp.i ? 'LEADERBOARD #' + lp.i : 'LEADERBOARD', () => G.go(new LeaderScene())]); }
-    items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
-    items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
-    if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);
-    items.push(['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))]);
+    // v1.36: a tidier menu. Six big buttons, then a small row for the rest.
+    const lp = typeof leaguePos === 'function' ? leaguePos() : null;
+    const big = [
+      [hasCareer ? (fresh ? 'CAREER ★ NEW' : 'CAREER') : 'START CAREER', () => hasCareer ? G.go(new CareerMenuScene()) : Story.newCareer(), '#3a2e18'],
+      ['QUICK FIGHT', () => G.go(new QuickFightScene()), '#4a1e1c'],
+      ['FIGHT NIGHT ★', () => G.go(new FightNightScene()), '#1e2c4a'],
+      [Daily.done() ? 'DAILY CHALLENGE' : 'DAILY CHALLENGE !', () => G.go(new DailyScene()), '#2a2410'],
+      ['MY GYM $', () => G.go(new GymScene()), '#1d3326'],
+      [lp && lp.i ? 'LEADERBOARD #' + lp.i : 'LEADERBOARD', () => G.go(new LeaderScene()), '#2a1e3a'],
+    ];
+    const small = [
+      ['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))],
+      ['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))],
+      ['SETTINGS', () => G.go(new SettingsScene(() => G.go(new TitleScene())))],
+      ['HOW TO PLAY', () => G.go(new HowToScene(() => G.go(new TitleScene())))],
+    ];
     Font.draw(ctx, 'v' + GAME_VER, G.W - 4 - G.safe.r, G.H - 10 - G.safe.b, '#4a5070', { align: 'right' });
-    if (items.length > 7) { // two columns so the logo keeps its room
-      const rows = Math.ceil(items.length / 2), bw = titleBW(), bh = rows > 5 ? 14 : 16, gap = rows > 5 ? 3 : 4, cx = G.W / 2, y0 = (rows > 5 ? 60 : 64) + G.safe.t;
-      items.forEach(([l, fn], i) => { const col = i % 2, row = i >> 1, x = col ? cx + 3 : cx - 3 - bw; if (UI.btn(ctx, x, y0 + row * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : l === 'TRAINING' ? '#1d3326' : l.startsWith('THE LADDER') ? '#3a1e2a' : l.startsWith('DAILY') ? '#2a2410' : l.startsWith('MY GYM') ? '#1d3326' : '#1e2438', hi: '#f2c14e', sel: i === 0, text: l.endsWith('!') && Math.sin(G.t * 4) > 0 ? '#ffe27a' : undefined })) fn(); });
-      if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, y0 + rows * (bh + gap) + 2, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
-      return;
-    }
-    const bw = 124, bh = items.length > 6 ? 13 : 15, gap = items.length > 6 ? 2 : 3, x = G.W / 2 - bw / 2;
-    let y = 66 + G.safe.t;
-    const maxY = G.H - 6 - G.safe.b, need = items.length * (bh + gap);
-    if (y + need > maxY) y = maxY - need;
-    items.forEach(([l, fn], i) => { if (UI.btn(ctx, x, y + i * (bh + gap), bw, bh, l, { color: i === 0 ? '#3a2e18' : '#1e2438', hi: '#f2c14e', sel: i === 0 })) fn(); });
-    if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, x + bw + 6, y + 3, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { outline: OUTL });
+    const bw = titleBW(), bh = 19, gap = 4, cx = G.W / 2, y0 = 58 + G.safe.t;
+    big.forEach(([l, fn, col], i) => {
+      const x = i % 2 ? cx + 3 : cx - 3 - bw, y = y0 + (i >> 1) * (bh + gap);
+      if (UI.btn(ctx, x, y, bw, bh, l, { color: col, hi: '#f2c14e', sel: i === 0, text: (l.endsWith('!') || l.includes('NEW')) && Math.sin(G.t * 4) > 0 ? '#ffe27a' : undefined })) fn();
+    });
+    const sy = y0 + 3 * (bh + gap) + 2, sw = Math.floor((bw * 2 + 6 - 3 * 3) / 4);
+    small.forEach(([l, fn], i) => { if (UI.btn(ctx, cx - 3 - bw + i * (sw + 3), sy, sw, 14, l, { color: '#1a1f30' })) fn(); });
+    if (hasCareer) Font.draw(ctx, fresh ? 'NEW: CHAPTERS 6 + 7' : 'Chapter ' + Math.max(1, S.career.chapter) + ' - ' + Game.look().name, cx, sy + 18, fresh ? (Math.sin(G.t * 4) > 0 ? '#ffe27a' : '#f2c14e') : '#8a90a8', { align: 'center', outline: OUTL });
+  }
+}
+
+// the career buttons, grouped together
+class CareerMenuScene {
+  update() {}
+  draw(ctx) {
+    BG.harbor(ctx, G.t); Gfx.rect(ctx, 0, 0, G.W, G.H, 'rgba(5,6,10,.7)');
+    UI.title(ctx, 'CAREER', 8);
+    const S = Game.S, c = S.career, fresh = c.stage === 'done' || c.stage === 'credits';
+    Font.draw(ctx, 'Chapter ' + Math.max(1, c.chapter) + '  -  ' + Game.look().name + '  -  ' + (c.wins || 0) + '-' + (c.losses || 0), G.W / 2, 24 + G.safe.t, '#8a90a8', { align: 'center' });
+    const items = [[fresh ? 'CONTINUE ★ CH.6' : 'CONTINUE', () => Story.resume(), '#3a2e18'],
+      ['TRAINING', () => G.go(new TrainScene({ n: Math.max(1, Math.min(5, c.chapter || 1)), menu: true, useSlot() { Game.saveAll(); } })), '#1d3326']];
+    if (Ladder.open()) items.push(['THE LADDER ★', () => G.go(new LadderScene()), '#3a1e2a']);
+    if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene()), '#1e2438']);
+    items.push(['NEW CAREER', () => G.go(new ConfirmScene('Start a new career? Your current career (Chapter ' + Math.max(1, c.chapter) + ') will be overwritten. Outfits, unlocks and the journal are kept.', () => Story.newCareer(), () => G.go(new CareerMenuScene()), 'OVERWRITE', 'KEEP IT'), { instant: true }), '#2a1a1a']);
+    const bw = 160, x = G.W / 2 - bw / 2;
+    items.forEach(([l, fn, col], i) => { if (UI.btn(ctx, x, 40 + G.safe.t + i * 25, bw, 21, l, { color: col, sel: i === 0 })) fn(); });
+    if (UI.back(ctx)) G.go(new TitleScene());
   }
 }
 

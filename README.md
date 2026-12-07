@@ -170,6 +170,12 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Cleaner menu + How to Play (v1.36)
+
+- **Home screen:** six big buttons (Career, Quick Fight, Fight Night, Daily Challenge, My Gym, Leaderboard) and a small row for Wardrobe, Journal, Settings and How to Play. Continue, Training, The Ladder, Chapter Select and New Career are now inside **CAREER**.
+- **How to Play:** 8 short pages. Each shows a fighter doing the move, the touch button and the keyboard key. The last page has a **PRACTICE** fight against a dummy that doesn't hit back.
+- It's optional. The game only offers it if you sit on the home screen for 20 seconds or come back after 3+ days away, and you can pick Show Me, Not Now or Never Ask.
+
 ## Fight Night + keyboard controls (v1.35)
 
 **Keyboard (laptops and Chromebooks).** Every menu works with the keyboard: arrows or Tab move the highlight, Enter or Space presses, Esc or Backspace goes back. Press **H** for the full key list (also in the pause menu).
@@ -279,7 +285,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.35).
+The title screen shows the version number in the bottom-right corner (now v1.36).
 
 ## Maps and weather
 
