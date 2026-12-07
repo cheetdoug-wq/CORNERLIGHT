@@ -158,7 +158,7 @@ const _showFinish = FPs.finish;
 FPs._showFinish = function (res) { return _showFinish.call(this, res); };
 FPs.finish = function (res) {
   const big = res.method === 'KO' || res.method === 'TKO' || res.method === 'SUBMISSION';
-  if (!this.emoteWait && big && !this.done && !this.cfg.scout && !this.showK && this.cfg.mode !== 'drill' && !(typeof OnlineFight !== 'undefined' && this instanceof OnlineFight) && !res.forfeit) {
+  if (!this.emoteWait && (big || (res.win && !res.draw && res.method !== 'DRAW')) && !this.done && !this.cfg.scout && !this.showK && this.cfg.mode !== 'drill' && !(typeof OnlineFight !== 'undefined' && this instanceof OnlineFight) && !res.forfeit) {
     const w = res.win ? this.p : this.o;
     this.emoteWait = { res, t: 0, dur: 4, w };
     for (const f of [this.p, this.o]) this.endEmote(f);
@@ -195,7 +195,7 @@ FPs.draw = function (ctx) {
       const n = Math.min(list.length, 9), bw = Math.min(52, Math.floor((G.W - 20 - s.l - s.r - 60) / n) - 3), tot = n * (bw + 3) + 56, x0 = Math.round(G.W / 2 - tot / 2), y = G.H - 22 - s.b;
       list.slice(0, n).forEach((e, i) => {
         let lab = e.n.toUpperCase(); if (Font.width(lab) > bw - 4) lab = ({ flex: 'FLEX', wave: 'C\'MON', bow: 'BOW', chest: 'POUND', dance: 'DANCE', pushup: 'PUSHUP', sleep: 'NAP', flip: 'FLIP', worm: 'WORM' })[e.id] || lab.slice(0, 5);
-        if (UI.btn(ctx, x0 + i * (bw + 3), y, bw, 16, lab, { color: W.w.emo && W.w.emo.k === e.id ? '#5a2a6a' : '#2a2040' })) { this.endEmote(W.w); this.startEmote(W.w, e.id, false); W.t = Math.min(W.t, W.dur - 2.6); }
+        if (UI.btn(ctx, x0 + i * (bw + 3), y, bw, 16, lab, { color: W.w.emo && W.w.emo.k === e.id ? '#5a2a6a' : '#2a2040' })) { if (this.cel) { this.cel = null; this.p.dy = 0; this.p.drawFace = 0; this.p.x = clamp(this.p.x, FENCE_L, FENCE_R); } this.endEmote(W.w); this.startEmote(W.w, e.id, false); W.t = Math.min(W.t, W.dur - 2.6); }
       });
       if (UI.btn(ctx, x0 + n * (bw + 3) + 4, y, 52, 16, 'DONE ▶', { color: '#7a2a28' })) W.t = W.dur + 1;
     } else if (UI.anyTap()) W.t = W.dur + 1;

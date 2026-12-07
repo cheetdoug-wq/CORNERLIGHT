@@ -170,6 +170,15 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## Climb the cage (v1.33)
+
+After you win (by KO, TKO, submission or decision), you're free to celebrate.
+Run with the < > buttons (or the arrow keys) and press HOP (or space). Hop near
+the edge and you jump up onto the cage. In the ring you stand on the corner
+post, in the alley on a barrel, and outside on a crate or log. The crowd goes
+wild and confetti falls. Hop again to jump down. You can still tap emotes, and
+DONE moves on. Your first climb earns the TOP OF THE CAGE trophy.
+
 ## Arena walkouts (v1.32)
 
 Before every fight, each fighter walks out of the tunnel with their team: the
@@ -247,7 +256,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.32).
+The title screen shows the version number in the bottom-right corner (now v1.33).
 
 ## Maps and weather
 
