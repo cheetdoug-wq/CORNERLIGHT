@@ -4771,7 +4771,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.19';
+const GAME_VER = '1.20';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -8399,8 +8399,13 @@ TitleScene.prototype.draw = function (ctx) {
   if (!XMAS() || G.scene !== this) return;
   const W = G.W, H = G.H, t = G.t;
   for (let i = 0; i < 70; i++) { const x = (i * 97 + Math.sin(t + i) * 6 + t * 6) % W, y = (i * 53 + t * (14 + i % 5 * 5)) % H; Gfx.rect(ctx, Math.round(x), Math.round(y), i % 7 ? 1 : 2, i % 7 ? 1 : 2, '#ffffff'); }
+  // twinkling string of lights along the top edge
+  for (let x = 4, i = 0; x < W; x += 12, i++) { const y = 1 + Math.round(Math.sin(x * .09) * 2) + 2; Gfx.rect(ctx, x, y - 2, 4, 1, '#2f5a3a'); const on = (Math.floor(t * 2.5) + i) % 3; Gfx.rect(ctx, x + 1, y, 2, 3, on ? ['#ff4a4a', '#ffe27a', '#5ac8ff', '#5ac85a'][i % 4] : '#3a3040'); }
   const lab = 'MERRY CHRISTMAS', fl = Math.floor(t * 3) % 2;
-  Font.draw(ctx, lab, W / 2, 3 + G.safe.t, fl ? '#ff5a5a' : '#5ac85a', { align: 'center', outline: OUTL });
+  Font.draw(ctx, lab, W / 2, 8 + G.safe.t, fl ? '#ff5a5a' : '#5ac85a', { align: 'center', outline: OUTL });
+  const now = new Date(), d = 25 - now.getDate();
+  const cd = d > 1 ? d + ' DAYS TO CHRISTMAS' : d === 1 ? 'CHRISTMAS EVE!' : d === 0 ? 'IT IS CHRISTMAS!' : 'HAPPY HOLIDAYS';
+  Font.draw(ctx, cd, 4 + G.safe.l, H - 10 - G.safe.b, '#f4efe1', { outline: OUTL });
   const S = Game.S, day = new Date().toDateString();
   if (S.xmasDay !== day) {
     const bx = W / 2 - 34, by = H - 18 - G.safe.b;
