@@ -40,7 +40,7 @@ function secretNext() { const n = Game.S.secretN || 0; return SECRET_ORDER[n % S
     beginSig0.call(this, 'storm'); // shared reset: phase, poses, ref, logging
     const p = this.p, o = this.o, dir = p.facing;
     this.sigK = k; this.log[this.log.length - 1].k = k;
-    o.x = clamp(p.x + dir * (({ meteor: 58, cyclone: 38, quake: 22 })[k] || 40), FENCE_L + 20, FENCE_R - 20);
+    o.x = clamp(p.x + dir * (({ meteor: 58, cyclone: 38, quake: 22 })[k] || SECRETS[k].gap || 40), FENCE_L + 20, FENCE_R - 20);
     if ((o.x - p.x) * dir < 18) { p.x = clamp(o.x - dir * 40, FENCE_L, FENCE_R); }
     o.facing = -dir; this.secX0 = p.x;
     this.ref.tx = clamp(p.x - dir * 50, FENCE_L, FENCE_R);
@@ -236,7 +236,8 @@ function secretNext() { const n = Game.S.secretN || 0; return SECRET_ORDER[n % S
   function camOf(K, T) {
     const S = SECRETS[K], out = Math.max(0, Math.min(1, (S.end - .9 - T) / .6));
     let a = 0, z = 1.5, fy = 38;
-    if (K === 'meteor') {
+    if (S.cam) { const c = S.cam(T); a = c.a; z = c.z; fy = c.fy; }
+    else if (K === 'meteor') {
       a = T < 1.06 ? -.55 * Math.sin(Math.min(1, T / 1.06) * Math.PI / 2) : T < 3.4 ? -.55 + 1.0 * ease.inOut(Math.min(1, (T - 1.06) / 2.2)) : .45 - .45 * ease.inOut(Math.min(1, (T - 3.4) / .46));
       z = T < 1.06 ? 1.35 : T < 3.4 ? 1.75 : T < 3.86 ? 1.6 : 1.95; fy = T > 1.2 ? 16 : 40;
     } else if (K === 'cyclone') {

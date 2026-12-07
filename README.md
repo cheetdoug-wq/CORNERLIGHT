@@ -53,15 +53,13 @@ you land one, the next one comes up:
 | **Cyclone** | Three spinning kicks, then a flying flip into an axe kick and a superhero landing. |
 | **Earthquake** | Lift them overhead, slam them into the floor, five hammerfists, then a roar. |
 
-**New in v1.27: real 3D secrets.** Three more secret finishers cut away from the 2D
-cage into a real 3D one. Both fighters are rebuilt as 3D figures in their own
-skin, shorts and glove colors, and the camera flies around them. At the end it
-fades back to the 2D cage with the opponent down:
+**Three more (v1.28):** these play like the ones above, with the real pixel
+fighters on whatever map you're on and the swinging camera:
 
-| 3D secret | What happens |
+| Secret | What happens |
 |---|---|
-| **Rising Dragon** | A 540 spinning kick in slow motion. The camera circles while they spin to the mat. |
-| **Titan Drop** | Lift them overhead, airplane spin, jump and slam, with cracks in the mat. The camera cranes up to a top-down view. |
+| **Rising Dragon** | Leap, spin one and a half times in the air, heel kick to the jaw; they spin to the mat. |
+| **Titan Drop** | Lift them overhead, airplane spin, jump and slam them into the mat. |
 | **Sky Fall** | Two punches, run and climb the cage, then backflip off into a flying elbow. |
 
 All six come up in turn: Meteor Flip, Rising Dragon, Cyclone, Titan Drop,
@@ -185,7 +183,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.27).
+The title screen shows the version number in the bottom-right corner (now v1.28).
 
 ## Maps and weather
 
