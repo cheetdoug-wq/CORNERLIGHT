@@ -170,6 +170,32 @@ The **ARCADE** button on the title screen has four modes:
 Six new trophies go with them (21 in all): Online Warrior, Cup Winner, Survivor, Unbreakable,
 Fast Hands and Sharp Ears.
 
+## The Show (v1.31)
+
+- **Walkouts:** pick how you walk out before a fight: Shadowbox, Hype Jump,
+  Robot Walk, Backwards Walk, Fireworks, Smoke Machine or a Royal Entrance with
+  gold confetti. Every opponent has their own walkout too.
+- **Taunts:** a TAUNT button next to pause. Taunt from a safe distance for a
+  burst of stamina. If you get hit, the taunt stops. The CPU taunts you when
+  it's winning.
+- **Emotes after a knockout:** the winner shows off. Tap an emote button: Flex,
+  Come On, Bow, Chest Pound, Dance, Push-Ups, Nap Time, Backflip or The Worm.
+- All of these are in the shop's new **MOVES** tab.
+- **5 new maps:** Pro Cage (an eight-sided cage with big screens), Ring Dome
+  (a ring with ropes), Neon Strip (casino lights and lasers), Grand Hall (an old
+  boxing hall with balconies) and Back Alley (a street fight with burning
+  barrels). The names are made up, not real venues.
+- **Sandbox:** play as anyone against anyone. You can turn on infinite health,
+  make the CPU a punching bag, turn off the clock, and pick 1, 3 or 5 rounds. No
+  coins or records are earned there.
+- **Leaderboard:** your rank in the league against every fighter, the players
+  on this device, and your arcade bests. The title screen button shows your
+  rank.
+- **Players (optional sign in):** the button at the top right of the title
+  screen. Add up to 5 players on one device, each with their own save and an
+  optional 4-digit PIN. Players are stored on the device only. There is no
+  online account or worldwide leaderboard, because that needs a server.
+
 ## New fighters and a bigger shop (v1.30)
 
 - **8 new people to fight** in Quick Fight, Survival and the Tournament:
@@ -211,7 +237,7 @@ screen raises your stats between rungs.
 Clear rung 10 to get a **TITLE SHOT**. Win it to become champion, then defend the
 belt; lose and you need another title shot. Rung 30 is a secret final boss.
 
-The title screen shows the version number in the bottom-right corner (now v1.30).
+The title screen shows the version number in the bottom-right corner (now v1.31).
 
 ## Maps and weather
 

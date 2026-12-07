@@ -36,7 +36,7 @@ const Game = {
     this.saveAll();
   },
 };
-const GAME_VER = '1.30';
+const GAME_VER = '1.31';
 const CHEAT_CODES = ['CHEETKIT', 'MAXOUT'];
 function enterCheat() {
   askText('ENTER CHEAT CODE', '', 12, v => {
@@ -96,6 +96,8 @@ class TitleScene {
     items.push([Daily.done() ? 'DAILY CHALLENGE' : 'DAILY CHALLENGE !', () => G.go(new DailyScene())]);
     items.push(['MY GYM $', () => G.go(new GymScene())]);
     items.push(['QUICK FIGHT', () => G.go(new QuickFightScene())]);
+    items.push(['SANDBOX', () => G.go(new SandboxScene())]);
+    { const lp = typeof leaguePos === 'function' ? leaguePos() : null; items.push([lp && lp.i ? 'LEADERBOARD #' + lp.i : 'LEADERBOARD', () => G.go(new LeaderScene())]); }
     items.push(['WARDROBE', () => G.go(new WardrobeScene({ back: () => G.go(new TitleScene()) }))]);
     items.push(['JOURNAL', () => G.go(new JournalScene(() => G.go(new TitleScene())))]);
     if (S.chapterSelect) items.push(['CHAPTER SELECT', () => G.go(new ChapterSelectScene())]);

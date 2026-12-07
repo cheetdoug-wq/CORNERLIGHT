@@ -157,8 +157,9 @@ class ShopScene {
     drawFighter(this.pvc, look, pose, (pw - 2) / 2, ph - 10, 1, { scale: 1.45 });
     ctx.drawImage(this.pv, px + 1, py + 1);
     // tabs
-    const tabs = [['hat', 'HATS'], ['face', 'FACES'], ['suit', 'SUITS']], gx = px + pw + 8, gw = W - gx - 6 - s.r, tw = Math.floor(gw / 3);
-    tabs.forEach(([k, n], i) => { if (UI.btn(ctx, gx + i * tw, 24, tw - 3, 14, n, { sel: this.tab === k, color: '#2a2040' })) { this.tab = ShopScene.tab = k; this.sel = null; } });
+    const tabs = [['hat', 'HATS'], ['face', 'FACES'], ['suit', 'SUITS'], ['moves', 'MOVES']], gx = px + pw + 8, gw = W - gx - 6 - s.r, tw = Math.floor(gw / tabs.length);
+    tabs.forEach(([k, n], i) => { if (UI.btn(ctx, gx + i * tw, 24, tw - 3, 14, n, { sel: this.tab === k, color: k === 'moves' ? '#3a1a4a' : '#2a2040' })) { this.tab = ShopScene.tab = k; this.sel = null; } });
+    if (this.tab === 'moves') return this.drawMoves(ctx, px, py, pw, ph, gx, gw);
     // item tiles
     const list = FUN[this.tab], cols = Math.max(3, Math.floor((gw + 3) / 40)), tile = Math.floor((gw + 3) / cols) - 3;
     const nrow = Math.ceil(list.length / cols), th = Math.min(40, Math.floor((G.H - 36 - s.b - 44) / nrow) - 3), ih = th - 10;
