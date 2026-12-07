@@ -4421,37 +4421,51 @@ class QuickFightScene {
   enter() { Audio_.play('title'); }
   draw(ctx) {
     ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, G.W, G.H);
+    const Q = Game.S.quick, s = G.safe, W = G.W, H = G.H;
+    const x0 = 6 + s.l, x1 = W - 6 - s.r, aw = x1 - x0; // everything lives inside the safe area
     UI.title(ctx, 'QUICK FIGHT');
-    const Q = Game.S.quick, s = G.safe;
-    const cw = 52, gap = 6, total = QUICK_RIVALS.length * cw + (QUICK_RIVALS.length - 1) * gap;
-    const x0 = Math.round(G.W / 2 - total / 2), y0 = 22 + s.t;
+    // rival cards, sized to fit
+    const gap = 4, n = QUICK_RIVALS.length, cw = Math.min(52, Math.floor((aw - (n - 1) * gap) / n)), total = n * cw + (n - 1) * gap;
+    const cx0 = Math.round(W / 2 - total / 2), y0 = 22 + s.t, chh = 54;
     QUICK_RIVALS.forEach((id, i) => {
-      const R = RIVALS[id], c = CAST[R.cast], x = x0 + i * (cw + gap), sel = Q.rival === id;
-      UI.panel(ctx, x, y0, cw, 64, sel ? '#2a2440' : '#141826', sel ? '#f2c14e' : '#3b4466');
-      ctx.drawImage(Portrait.get(R.cast, c.look, sel ? 'amused' : 'neutral'), 2, 0, 36, 40, x + 8, y0 + 3, 36, 40);
-      Font.draw(ctx, c.look.name.split(' ')[0].toUpperCase(), x + cw / 2, y0 + 45, sel ? '#f2c14e' : '#f4efe1', { align: 'center' });
-      Font.draw(ctx, STYLES[R.style].n.split(' ')[0], x + cw / 2, y0 + 54, '#8a90a8', { align: 'center' });
-      if (Rematch.get(id)) { Gfx.rect(ctx, x + 4, y0 + 34, cw - 8, 8, '#7a2a14'); Font.draw(ctx, 'REMATCH', x + cw / 2, y0 + 35, '#ffd2a0', { align: 'center' }); }
-      if (UI.clicked(x, y0, cw, 64)) { Q.rival = id; Audio_.sfx('ui'); }
+      const R = RIVALS[id], c = CAST[R.cast], x = cx0 + i * (cw + gap), sel = Q.rival === id;
+      UI.panel(ctx, x, y0, cw, chh, sel ? '#2a2440' : '#141826', sel ? '#f2c14e' : '#3b4466');
+      const pw = Math.min(36, cw - 4);
+      ctx.drawImage(Portrait.get(R.cast, c.look, sel ? 'amused' : 'neutral'), 2 + Math.floor((36 - pw) / 2), 0, pw, 33, Math.round(x + cw / 2 - pw / 2), y0 + 2, pw, 33);
+      Font.draw(ctx, c.look.name.split(' ')[0].toUpperCase(), x + cw / 2, y0 + 37, sel ? '#f2c14e' : '#f4efe1', { align: 'center' });
+      const st = STYLES[R.style].n.split(' ')[0]; Font.draw(ctx, Font.width(st) <= cw - 2 ? st : ({ counter: 'Counter', pressure: 'Press', kicker: 'Kicker', grapple: 'Grapple' })[R.style], x + cw / 2, y0 + 45, '#8a90a8', { align: 'center' });
+      if (Rematch.get(id)) { Gfx.rect(ctx, x + 2, y0 + 27, cw - 4, 8, '#7a2a14'); Font.draw(ctx, cw >= 46 ? 'REMATCH' : 'AGAIN', x + cw / 2, y0 + 28, '#ffd2a0', { align: 'center' }); }
+      if (UI.clicked(x, y0, cw, chh)) { Q.rival = id; Audio_.sfx('ui'); }
     });
     const R = RIVALS[Q.rival], c = CAST[R.cast];
-    Font.draw(ctx, `"${c.look.nick}"  ${R.record || ''}  -  ${STYLES[R.style].n}`, G.W / 2, y0 + 70, '#c9c2b2', { align: 'center' });
-    const y1 = y0 + 84;
-    Font.draw(ctx, 'DIFFICULTY', 40 + s.l, y1 + 5, '#8a90a8');
-    DIFF.forEach((d, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1, 54, 17, d.n.toUpperCase(), { sel: Settings.data.difficulty === i })) { Settings.data.difficulty = i; Game.saveAll(); } });
-    Font.draw(ctx, 'YOUR STYLE', 40 + s.l, y1 + 26, '#8a90a8');
-    const sk = Object.keys(STYLES);
-    sk.forEach((k, i) => { if (UI.btn(ctx, 110 + s.l + i * 58, y1 + 21, 54, 17, STYLES[k].n.split(' ')[0].toUpperCase(), { sel: Q.style === k })) { Q.style = k; Game.saveAll(); } });
-    const lk = Q.map && !Game.mapOpen(Q.map);
-    Font.draw(ctx, lk ? 'THAT MAP IS LOCKED - BUY IT IN MY GYM FOR $' + MAP_PRICES[Q.map] : STYLES[Q.style].desc, G.W / 2, Math.min(y1 + 42, G.H - 40 - s.b), lk ? '#ff9a8a' : '#6a7090', { align: 'center' });
-    if (UI.btn(ctx, G.W - 110 - s.r, G.H - 28 - s.b, 100, 22, 'FIGHT ▶', { color: '#7a2a28' })) { if (!Game.mapOpen(Q.map || 'auto')) { Audio_.sfx('bad'); G.toast('That map is locked. Buy it in MY GYM, or pick another.', 3); } else QuickFightScene.start(); }
+    let line = `"${c.look.nick}"  ${R.record || ''}  -  ${STYLES[R.style].n}`; if (Font.width(line) > aw) line = `"${c.look.nick}"  ${R.record || ''}`;
+    Font.draw(ctx, line, W / 2, y0 + chh + 4, '#c9c2b2', { align: 'center' });
+    // difficulty + style rows: a label column, then evenly split buttons
+    const lw = 56, bx0 = x0 + lw, bArea = x1 - bx0, y1 = y0 + chh + 14;
+    const row = (y, label, opts, isSel, pick) => {
+      Font.draw(ctx, label, x0, y + 4, '#8a90a8');
+      const bw = Math.floor((bArea - (opts.length - 1) * 3) / opts.length);
+      opts.forEach((o, i) => { if (UI.btn(ctx, bx0 + i * (bw + 3), y, bw, 15, o, { sel: isSel(i) })) pick(i); });
+      return bw;
+    };
+    row(y1, 'DIFFICULTY', DIFF.map(d => d.n.toUpperCase()), i => Settings.data.difficulty === i, i => { Settings.data.difficulty = i; Game.saveAll(); });
+    const sk = Object.keys(STYLES), sbw = Math.floor((bArea - 9) / 4);
+    const sName = k => { const full = STYLES[k].n.split(' ')[0].toUpperCase(); return Font.width(full) <= sbw - 4 ? full : ({ counter: 'COUNTER', pressure: 'PRESSURE', kicker: 'KICKER', grapple: 'WRESTLER' }[k] || k.toUpperCase()); };
+    row(y1 + 18, 'YOUR STYLE', sk.map(sName), i => Q.style === sk[i], i => { Q.style = sk[i]; Game.saveAll(); });
+    // description (wrapped, never under the buttons)
     Q.map = Q.map || 'auto'; Q.sky = Q.sky || 'random';
+    const lk = !Game.mapOpen(Q.map);
+    const by = H - 26 - s.b, desc = lk ? 'That map is locked. Buy it in MY GYM for $' + MAP_PRICES[Q.map] + '.' : STYLES[Q.style].desc;
+    const dl = Font.wrap(desc, aw).slice(0, Math.max(0, Math.floor((by - 1 - (y1 + 37)) / 9)));
+    dl.forEach((l, i) => Font.draw(ctx, l, W / 2, y1 + 37 + i * 9, lk ? '#ff9a8a' : '#6a7090', { align: 'center' }));
+    // bottom bar: WARDROBE | MAP | WEATHER | FIGHT, sized to the safe width
     const mi = Math.max(0, QUICK_MAPS.findIndex(m => m[0] === Q.map)), si = Math.max(0, QUICK_SKY.findIndex(m => m[0] === Q.sky));
-    const lockedMap = !Game.mapOpen(Q.map);
-    if (UI.btn(ctx, 106 + s.l, G.H - 28 - s.b, 82, 22, (lockedMap ? 'LOCK: ' : 'MAP: ') + QUICK_MAPS[mi][1], { color: lockedMap ? '#3a2a2a' : '#1d3326' })) { Q.map = QUICK_MAPS[(mi + 1) % QUICK_MAPS.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
-
-    if (UI.btn(ctx, 192 + s.l, G.H - 28 - s.b, 50, 22, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
-    if (UI.btn(ctx, 10 + s.l, G.H - 28 - s.b, 90, 22, 'WARDROBE')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
+    const fw = Math.min(90, Math.floor(aw * .25)), ww = Math.min(80, Math.floor(aw * .2)), skw = Math.min(56, Math.floor(aw * .16)), mw = aw - fw - ww - skw - 9;
+    if (UI.btn(ctx, x0, by, ww, 20, ww >= 66 ? 'WARDROBE' : 'CLOTHES')) G.go(new WardrobeScene({ back: () => G.go(new QuickFightScene()) }));
+    let ml = (lk ? 'LOCKED: ' : 'MAP: ') + QUICK_MAPS[mi][1]; if (Font.width(ml) > mw - 6) ml = QUICK_MAPS[mi][1];
+    if (UI.btn(ctx, x0 + ww + 3, by, mw, 20, ml, { color: lk ? '#3a2a2a' : '#1d3326' })) G.go(new MapPickScene());
+    if (UI.btn(ctx, x0 + ww + mw + 6, by, skw, 20, QUICK_SKY[si][1], { color: '#1a2440' })) { Q.sky = QUICK_SKY[(si + 1) % QUICK_SKY.length][0]; Audio_.sfx('ui'); Game.saveAll(); }
+    if (UI.btn(ctx, x1 - fw, by, fw, 20, 'FIGHT ▶', { color: '#7a2a28' })) { if (lk) { Audio_.sfx('bad'); G.toast('That map is locked. Buy it in MY GYM, or pick another.', 3); } else QuickFightScene.start(); }
     if (UI.back(ctx)) G.go(new TitleScene());
   }
   static start() {
@@ -4460,6 +4474,46 @@ class QuickFightScene {
     if (!Q.sky || Q.sky === 'random') BG.rollWeather(); else BG.weather = Q.sky;
     G.go(new FightScene(Rematch.apply({ mode: 'quick', rival: Q.rival, venue: Q.map && Q.map !== 'auto' ? Q.map : undefined, playerLook: look, playerStyle: Q.style, playerStats: { str: 1, kick: 1, wres: 1, cardio: 1 }, rounds: 3, cornerName: 'soap',
       onEnd: res => { Game.record(res, 'Quick Fight'); G.go(new QuickFightScene()); } }, Q.rival)));
+  }
+}
+
+// ------------------------------------------------------------------ map picker: every map as a little picture
+const NEW_MAPS = { lake: 1, bloom: 1, river: 1 };
+class MapPickScene {
+  enter() { Audio_.play('title'); }
+  thumb(k) {
+    MapPickScene.cache = MapPickScene.cache || {};
+    const key = k + G.W; if (MapPickScene.cache[key]) return MapPickScene.cache[key];
+    const venue = k === 'auto' ? (RIVALS[Game.S.quick.rival] || {}).venue || 'gym' : k;
+    const [cv, c] = makeCanvas(G.W, G.H), keep = BG.weather; BG.weather = 'clear';
+    try { BG.venue(c, 20, 3, venue, WORLD_W); BG.venueFront(c, 20, WORLD_W, venue); } catch (e) { c.fillStyle = '#222'; c.fillRect(0, 0, G.W, G.H); }
+    BG.weather = keep;
+    const [tv, tc] = makeCanvas(64, 32); tc.imageSmoothingEnabled = true; tc.drawImage(cv, 0, 10, G.W, G.H - 30, 0, 0, 64, 32);
+    if (k !== 'auto') MapPickScene.cache[key] = tv;
+    return tv;
+  }
+  draw(ctx) {
+    const W = G.W, H = G.H, s = G.safe, Q = Game.S.quick;
+    ctx.fillStyle = '#10131e'; ctx.fillRect(0, 0, W, H);
+    UI.title(ctx, 'PICK A MAP');
+    if (UI.back(ctx)) return G.go(new QuickFightScene());
+    const x0 = 6 + s.l, aw = W - 12 - s.l - s.r, n = QUICK_MAPS.length;
+    const cols = Math.max(4, Math.min(6, Math.floor((aw + 4) / 58))), rows = Math.ceil(n / cols);
+    const tw = Math.floor((aw - (cols - 1) * 4) / cols), th = Math.min(40, Math.floor((H - 26 - s.t - 4 - s.b) / rows) - 3);
+    const ih = th - 10;
+    QUICK_MAPS.forEach(([k, name], i) => {
+      const x = x0 + (i % cols) * (tw + 4), y = 24 + s.t + Math.floor(i / cols) * (th + 3), sel = Q.map === k, open = Game.mapOpen(k);
+      UI.panel(ctx, x, y, tw, th, '#141826', sel ? '#f2c14e' : '#3b4466');
+      const t = this.thumb(k); ctx.drawImage(t, 0, Math.max(0, Math.floor((32 - ih * 64 / (tw - 2)) / 2)), 64, Math.min(32, Math.round(ih * 64 / (tw - 2))), x + 1, y + 1, tw - 2, ih);
+      if (!open) { ctx.fillStyle = 'rgba(5,6,10,.6)'; ctx.fillRect(x + 1, y + 1, tw - 2, ih); Font.draw(ctx, '$' + MAP_PRICES[k], x + tw / 2, y + ih / 2 - 3, '#ff9a8a', { align: 'center' }); }
+      let nm = name; while (Font.width(nm) > tw - 2 && nm.length > 3) nm = nm.slice(0, -1);
+      Font.draw(ctx, nm, x + tw / 2, y + th - 9, sel ? '#f2c14e' : open ? '#f4efe1' : '#8a90a8', { align: 'center' });
+      if (NEW_MAPS[k] && Math.sin(G.t * 5) > -.4) { Gfx.rect(ctx, x + tw - 19, y - 2, 20, 8, '#e8302a'); Font.draw(ctx, 'NEW', x + tw - 17, y - 2, '#ffffff'); }
+      if (UI.clicked(x, y, tw, th)) {
+        if (!open) { Audio_.sfx('bad'); G.toast(name + ' is locked. Buy it in MY GYM for $' + MAP_PRICES[k] + '.', 3); }
+        else { Q.map = k; Game.saveAll(); Audio_.sfx('good'); G.go(new QuickFightScene()); }
+      }
+    });
   }
 }
 

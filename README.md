@@ -119,7 +119,7 @@ The title screen shows the version number in the bottom-right corner (now v1.16)
 
 ## Maps and weather
 
-Quick Fight has a **MAP** button (Their gym, Coast, Rooftop, Docks, Lighthouse
+Quick Fight has a **MAP** button that opens a map picker with a picture of every map (Their gym, Coast, Rooftop, Docks, Lighthouse
 Cliff, Ferry Deck, Night Market, Parking Garage, Pine Forest, Mirror Lake, Bloom Ridge, Sunset River, and the story arenas) and a weather button (Random, Clear, Rain, Snow, Fog).
 **New in v1.15:** three free nature maps. **Mirror Lake** has snowy peaks and pines reflected in still water.
 **Bloom Ridge** is a sunrise meadow of pink flowers under hazy ridges. **Sunset River** has a river winding through a
